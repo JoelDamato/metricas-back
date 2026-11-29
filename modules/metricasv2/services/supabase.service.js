@@ -255,7 +255,11 @@ function applyDateFilter(params, from, to, dateField) {
 const MATERIALIZED_VIEWS = {
   ranking_closers_mensual: { source: 'mv_ranking_closers_mensual', order: 'anio.desc,mes.desc,ranking_posicion.asc' },
   setters: { source: 'mv_setters' },
-  agenda_detalle_por_origen_closer: { source: 'mv_agenda_detalle_por_origen_closer' }
+  agenda_detalle_por_origen_closer: { source: 'mv_agenda_detalle_por_origen_closer' },
+  // 29-11-2026: copias de agenda_totales (~5,4 s en vivo) y kpi_closers_mensual; las refresca el cron
+  // refresh-mv-metricas-agendas cada 15 min. Para volver atrás, sacar estas dos entradas.
+  agenda_totales: { source: 'mv_agenda_totales' },
+  kpi_closers_mensual: { source: 'mv_kpi_closers_mensual', order: 'anio.desc,mes.desc,closer.asc' }
 };
 
 async function listRows(resourceName, options = {}) {
@@ -303,7 +307,8 @@ async function listRows(resourceName, options = {}) {
   // agenda_detalle_por_origen_closer se lee de su copia materializada (mv_agenda_detalle_por_origen_closer,
   // ~0,6 s contra ~3,6-8,5 s de la vista en vivo). La RPC closer_agendas_read pisaba esa copia y la vista
   // se recalculaba en cada pedido; queda en la base como reserva, pero ya no se usa.
-  const agendaRpc = resource === 'agenda_totales' ? 'agenda_totales_read' : null;
+  // agenda_totales_read (RPC) recalculaba la vista entera en cada pedido; queda en la base como reserva.
+  const agendaRpc = resource === 'agenda_totales' && !materialized ? 'agenda_totales_read' : null;
   const url = `${env.supabaseUrl}/rest/v1/${agendaRpc ? `rpc/${agendaRpc}` : source}`;
 
   try {
