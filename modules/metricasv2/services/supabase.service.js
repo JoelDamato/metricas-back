@@ -300,8 +300,10 @@ async function listRows(resourceName, options = {}) {
   if (materialized && !params.order && materialized.order) params.order = materialized.order;
   const source = resource === 'comprobantes' && options.dateField === 'fecha_de_agendamiento'
     ? 'comprobantes_agenda_metricas' : (materialized ? materialized.source : resource);
-  const agendaRpc = resource === 'agenda_totales' ? 'agenda_totales_read'
-    : resource === 'agenda_detalle_por_origen_closer' ? 'closer_agendas_read' : null;
+  // agenda_detalle_por_origen_closer se lee de su copia materializada (mv_agenda_detalle_por_origen_closer,
+  // ~0,6 s contra ~3,6-8,5 s de la vista en vivo). La RPC closer_agendas_read pisaba esa copia y la vista
+  // se recalculaba en cada pedido; queda en la base como reserva, pero ya no se usa.
+  const agendaRpc = resource === 'agenda_totales' ? 'agenda_totales_read' : null;
   const url = `${env.supabaseUrl}/rest/v1/${agendaRpc ? `rpc/${agendaRpc}` : source}`;
 
   try {

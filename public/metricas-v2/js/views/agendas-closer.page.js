@@ -969,18 +969,22 @@ function buildKpis(rows) {
   });
 }
 
+let preloadedAgendaRows = null;
+
 async function initFilters() {
   const status = document.getElementById('status');
   status.textContent = 'Cargando opciones de filtros...';
 
+  // Una sola lectura (la vista es chica: ~500 filas en total). Sirve para armar los filtros y,
+  // en la primera carga, también para los números; así no se pide dos veces la misma tabla.
   const response = await window.metricasApi.fetchAllRows(RESOURCE, {
-    select: 'anio,origen,closer',
     limit: 1000,
     orderBy: 'anio',
     orderDir: 'desc'
   });
+  preloadedAgendaRows = response.rows || [];
 
-  const rows = normalizeCloserRows(response.rows || []);
+  const rows = normalizeCloserRows(preloadedAgendaRows);
   const current = getCurrentPeriod();
   const years = uniqueValues(rows, 'anio')
     .map((year) => Number(year))
@@ -1050,6 +1054,7 @@ async function loadAgendaCloser() {
       return;
     }
 
+    // Un solo pedido por año: origen y closer se filtran acá (applyLocalFilters), sin repetir la lectura.
     const query = {
       limit: 1000,
       orderBy: 'mes',
@@ -1057,36 +1062,25 @@ async function loadAgendaCloser() {
       eq_anio: selectedYear
     };
 
-    if (filters.origen) query.eq_origen = filters.origen;
-    if (filters.closer) query.eq_closer = filters.closer;
-
     const yearRange = getYearRange(selectedYear);
-    const totalsQuery = {
-      limit: 1000,
-      orderBy: 'mes',
-      orderDir: 'asc',
-      eq_anio: selectedYear
-    };
-    if (filters.origen) totalsQuery.eq_origen = filters.origen;
+    const preloaded = preloadedAgendaRows;
+    preloadedAgendaRows = null; // sólo vale para la primera carga; "Aplicar filtros" vuelve a leer
 
     const responses = await runAgendaRequests([
-      () => window.metricasApi.fetchAllRows(RESOURCE, query),
+      () => preloaded ? Promise.resolve({ rows: preloaded }) : window.metricasApi.fetchAllRows(RESOURCE, query),
       () => fetchAovDia1ForFilters(yearRange, filters),
-      () => fetchInvestmentForFilters(yearRange, filters),
-      ...(filters.closer ? [() => window.metricasApi.fetchAllRows(RESOURCE, totalsQuery)] : [])
+      () => fetchInvestmentForFilters(yearRange, filters)
     ], () => revision === agendaLoadRevision);
     if (revision !== agendaLoadRevision) return;
 
     const response = responses[0];
     const totalAovDia1Response = responses[1];
     const totalInvestmentResponse = responses[2];
-    const totalsResponse = responses[3] || response;
 
-    const rows = applyLocalFilters(
-      sanitizeRowsForYear(normalizeCloserRows(response.rows || []), selectedYear),
-      filters
-    );
-    const totalsBaseRows = sanitizeRowsForYear(normalizeCloserRows(totalsResponse.rows || []), selectedYear);
+    const yearRows = sanitizeRowsForYear(normalizeCloserRows(response.rows || []), selectedYear);
+    const rows = applyLocalFilters(yearRows, filters);
+    // La base de agendas para el costo se filtra sólo por origen (no por closer).
+    const totalsBaseRows = applyLocalFilters(yearRows, { origen: filters.origen });
     // The matrix and its cost denominator use the same origin attribution as
     // the closer detail. agenda_totales uses a different current-origin rule.
     const totalsRows = rows;
