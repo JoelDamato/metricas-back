@@ -849,11 +849,11 @@ async function readAgendaCheckpointsFromStorage({
   if (!skipBucketEnsure) await ensureReportesPersonalesDataBucket();
   const safeArea = normalizeAgendaCheckpointArea(area);
   const meta = getAgendaCheckpointStorageMeta({ anio, mes, area: safeArea });
-  const url = `${env.supabaseUrl}/storage/v1/object/${meta.bucket}/${encodeStoragePath(meta.objectPath)}`;
+  const url = `${env.supabaseUrl}/storage/v1/object/${meta.bucket}/${encodeStoragePath(meta.objectPath)}?v=${Date.now()}`;
 
   try {
     const response = await axios.get(url, {
-      headers: buildStorageHeaders(),
+      headers: buildStorageHeaders({ 'cache-control': 'no-cache' }),
       responseType: 'text'
     });
     const raw = typeof response.data === 'string'
@@ -919,7 +919,7 @@ async function writeAgendaCheckpointsToStorage(data = {}, user) {
     headers: buildStorageHeaders({
       'Content-Type': 'application/json',
       'x-upsert': 'true',
-      'cache-control': '120'
+      'cache-control': '0'
     }),
     maxBodyLength: Infinity
   });
