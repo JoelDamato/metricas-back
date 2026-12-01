@@ -2031,7 +2031,7 @@
         <div id="commissionWebinarBreakdown"></div>
       </section>
       <section class="card comisiones-webinar-marketing"><h2>Marketing · Nahuel Randazzo</h2>
-        <p>Porcentaje sobre todo el cash collected del webinar en ARS, del mes seleccionado. Incluye ventas y cobranzas conciliadas con los filtros de verificación del mes.</p>
+        <p>Cash collected de webinar acreditado en ${escapeHtml(getMonthLabel(state.month))}. Se incluyen las ventas y cobranzas conciliadas con origen webinar en el comprobante o en la venta vinculada.</p>
         <p>Este cálculo mensual no cambia con los filtros de campaña o persona de arriba.</p>
         <div class="table-wrap"><table><thead><tr><th>Persona</th><th>% comisión</th><th>Cash collected webinar</th><th>Comisión</th></tr></thead>
         <tbody><tr><td>Nahuel Randazzo</td><td><input id="commissionWebinarNahuelPct" aria-label="Porcentaje de comisión de Nahuel Randazzo" type="number" min="0" max="100" step="0.01" required value="${Number((nahuel.pct * 100).toFixed(8))}" ${disabled}></td><td>${formatCurrency(nahuel.cashArs)}</td><td id="commissionWebinarNahuelAmount">${formatCurrency(nahuel.commissionAmount)}</td></tr></tbody></table></div>

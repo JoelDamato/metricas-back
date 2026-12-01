@@ -1,5 +1,5 @@
 const { buildAgendaCredits } = require('./commission-agenda-credits');
-const { webinarTransactionCredit, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary,
+const { hasRecordedWebinarOrigin, webinarTransactionCredit, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary,
   canMatchNovemberBooking, withVerifiedNovemberBookings } = require('./webinar-commissions');
 const { getSnapshot: getWebinarNovemberBookings } = require('../../commercial-objectives/webinar-bookings');
 const { extractWebinarSetters, extractWebinarContact, effectiveSetter, belongsToOtherWebinarSetter, isNahuelClubSale, retryRead } = require('./webinar-setter.service');
@@ -1672,23 +1672,26 @@ function hasProductInReceiptChain(row, byId, predicate) {
 
 function buildWebinarNahuelSummary({ monthKey, config, comprobantesRows = [] }) {
   const rows = normalizeComprobanteRows(comprobantesRows);
-  const sales = buildHistoricalSaleIndex(rows);
-  const unique = new Map();
-  const isWebinar = row => row && (row.webinarSetters?.length > 0
-    || /webinar/i.test(`${row.origen_actual} ${row.primer_origen}`));
+  const rowsById = new Map(rows.map(row => [row.id, row]));
+  const receipts = new Map();
+
   for (const row of rows) {
-    if (!row.id || unique.has(row.id)) continue;
-    if (!['venta', 'cobranza'].includes(normalizeText(row.tipo))) continue;
-    if (!matchesMonth(row.f_acreditacion_only, monthKey)) continue;
-    if (normalizeText(row.estado) !== 'conciliado' || ['true', '1'].includes(String(row.rebotar_pago || '').toLowerCase())) continue;
+    const type = normalizeText(row.tipo);
+    if (!row.id || receipts.has(row.id) || !['venta', 'cobranza'].includes(type)) continue;
+    if (!matchesMonth(row.f_acreditacion_only, monthKey) || !isSettledCommissionReceipt(row)) continue;
     if (config.global.includeOnlyVerified && !row.verified_for_commissions) continue;
-    const sale = normalizeText(row.tipo) === 'cobranza' ? findRelatedSale(row, sales) : null;
-    if (!isWebinar(row) && !isWebinar(sale)) continue;
-    unique.set(row.id, row);
+
+    // A contact can join several launches. Use the receipt's history, not its
+    // contact's current assignment, to determine which cash came from a webinar.
+    if (!hasRecordedWebinarOrigin(row)) {
+      const saleId = type === 'cobranza' ? saleOverrides.saleIdFor(row, rowsById) : null;
+      if (!saleId || !hasRecordedWebinarOrigin(rowsById.get(saleId))) continue;
+    }
+    receipts.set(row.id, row);
   }
-  const cashArs = [...unique.values()].reduce((sum, row) => sum + safeNumber(row.cash_collected_ars), 0);
+  const cashArs = [...receipts.values()].reduce((sum, row) => sum + safeNumber(row.cash_collected_ars), 0);
   const pct = config.global.webinarNahuelRandazzoPct;
-  return { person: 'Nahuel Randazzo', cashArs, pct, commissionAmount: cashArs * pct, transactions: unique.size };
+  return { person: 'Nahuel Randazzo', cashArs, pct, commissionAmount: cashArs * pct, transactions: receipts.size };
 }
 
 function buildMarketingAreaSummary({ monthKey, config, comprobantesRows = [] }) {

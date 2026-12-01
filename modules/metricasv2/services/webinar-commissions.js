@@ -9,12 +9,17 @@ const setterAliases = new Map([
 ]);
 const webinarSetterName = name => setterAliases.get(key(name)) || name;
 
+function hasRecordedWebinarOrigin(row) {
+  return Boolean(row && [row.receiptOrigin ?? row.origen_actual, row.receiptFirstOrigin ?? row.primer_origen]
+    .some(origin => /webinar/i.test(String(origin || ''))));
+}
+
 function webinarReceiptCredit(row) {
   if (!row) return null;
   const origins = [row.origen_actual, row.primer_origen];
   const hasWebinarOrigin = origins.some(origin => /webinar/i.test(String(origin || '')));
   const recordedOrigins = [row.receiptOrigin ?? row.origen_actual, row.receiptFirstOrigin ?? row.primer_origen];
-  const recordedWebinar = recordedOrigins.some(origin => /webinar/i.test(String(origin || '')));
+  const recordedWebinar = hasRecordedWebinarOrigin(row);
   const originCampaign = recordedOrigins.map(webinarCampaign).find(Boolean) || origins.map(webinarCampaign).find(Boolean);
   const names = row.webinarSetters || [];
   if (!hasWebinarOrigin && !names.length) return null;
@@ -99,4 +104,4 @@ function buildWebinarSummary(details) {
   }
   return [...people.values()].map(person => ({ cashArs: 0, commissionAmount: 0, transactions: 0, ...person, pct: webinarPct(person.agendas) })).sort((a,b) => a.person.localeCompare(b.person,'es'));
 }
-module.exports = { webinarReceiptCredit, webinarTransactionCredit, canMatchNovemberBooking, withVerifiedNovemberBookings, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary };
+module.exports = { hasRecordedWebinarOrigin, webinarReceiptCredit, webinarTransactionCredit, canMatchNovemberBooking, withVerifiedNovemberBookings, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary };
