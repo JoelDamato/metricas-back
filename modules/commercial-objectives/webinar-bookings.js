@@ -154,7 +154,7 @@ function scopedSales(sales, legacyRows, bookings, webinar) {
     if (keys.some(key=>bookingDays.has(key))) return webinar===WEBINAR;
     const explicit=/webinar[^0-9]*(26[/ -]11|28[/ -]10)/i.exec(sale.origen)?.[1];
     if (explicit) return webinar===(explicit.startsWith('26')?WEBINAR:'webinar-1');
-    const possible=new Set((leadDays.get(keys[0])||[]).map(row=>row.webinar_id));
+    const possible=new Set(keys.flatMap(key=>leadDays.get(key)||[]).map(row=>row.webinar_id));
     return webinar===(possible.size===1?[...possible][0]:'unassigned');
   });
 }

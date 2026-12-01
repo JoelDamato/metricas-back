@@ -28,3 +28,10 @@ test('matching contact and day transfers attribution without losing other agenda
  assert.deepEqual(scopedSales([sale],[lead],bookings,'webinar-2'),[sale]);
  assert.deepEqual(scopedSales([sale],[lead],bookings,'unassigned'),[]);
 });
+
+test('a sale stamped at UTC midnight still matches the lead of that appointment day (Argentina is UTC-3)',()=>{
+ const lead={id:'l',ghlid:'z',origen:'Webinar',webinar_id:'webinar-2',fecha_agenda:'2026-11-28T00:00:00',fecha_llamada:'2026-11-28',llamada_meg:'Efectuada',aplica:'Aplica'};
+ const sale={id:'s',ghlid:'z',origen:'Webinar',fecha_de_agendamiento:'2026-11-28T00:00:00+00:00'};
+ assert.deepEqual(scopedSales([sale],[lead],[],'webinar-2'),[sale]);
+ assert.deepEqual(scopedSales([sale],[lead],[],'unassigned'),[]);
+});
