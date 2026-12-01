@@ -24,13 +24,15 @@
 .commission-area-audit :focus-visible{outline:2px solid #92c1ff;outline-offset:3px}
 @media(max-width:600px){.commission-area-audit{padding:16px}.commission-area-audit h2{font-size:1.2rem}}
 
+#commissionWebinarPanel{min-width:0;max-width:100%}
+#commissionWebinarPanel .card{min-width:0;max-width:100%;box-sizing:border-box}
 #commissionWebinarPanel .card + .card{margin-top:24px}
 #commissionWebinarPanel .comisiones-webinar-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
 #commissionWebinarPanel .comisiones-webinar-kpis>div{padding:16px;border:1px solid #304d70;border-radius:12px;background:#10243d;display:grid;gap:8px;align-content:start}
 #commissionWebinarPanel .comisiones-webinar-kpis span{color:#bcd2ed;font-size:.85rem}
 #commissionWebinarPanel .comisiones-webinar-kpis strong{font-size:1.2rem;overflow-wrap:anywhere;color:#edf4ff}
-#commissionWebinarPanel .comisiones-webinar-toolbar{margin:24px 0;align-items:end}
-#commissionWebinarPanel .comisiones-webinar-toolbar label{min-width:190px}
+#commissionWebinarPanel .comisiones-webinar-toolbar{margin:24px 0;align-items:end;grid-template-columns:repeat(3,minmax(0,1fr));max-width:840px}
+#commissionWebinarPanel .comisiones-webinar-toolbar label{min-width:0}
 #commissionWebinarPanel .comisiones-webinar-table{overflow:auto;margin:14px 0 24px}
 #commissionWebinarPanel .comisiones-webinar-table table{width:100%;min-width:1000px;border-collapse:collapse}
 #commissionWebinarPanel .comisiones-webinar-table th,#commissionWebinarPanel .comisiones-webinar-table td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #304d70}
@@ -44,4 +46,4 @@
 #commissionWebinarPanel .comisiones-webinar-pending summary{cursor:pointer;font-weight:700}
 #commissionWebinarPanel :focus-visible{outline:2px solid #92c1ff;outline-offset:3px}
 @media(max-width:900px){#commissionWebinarPanel .comisiones-webinar-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#commissionWebinarPanel .comisiones-webinar-kpis{grid-template-columns:1fr}#commissionWebinarPanel .comisiones-webinar-toolbar label{width:100%;min-width:0}}
+@media(max-width:600px){#commissionWebinarPanel .comisiones-webinar-kpis,#commissionWebinarPanel .comisiones-webinar-toolbar{grid-template-columns:1fr}#commissionWebinarPanel .comisiones-webinar-toolbar label{width:100%;min-width:0}}
