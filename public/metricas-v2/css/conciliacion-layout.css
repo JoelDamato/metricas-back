@@ -1,0 +1,118 @@
+/* Scoped to Administration reconciliation, including cheques and ARCA. */
+.conciliacion-page {
+  --recon-surface: #ffffff;
+  --recon-soft: #f4f7fc;
+  --recon-field: #ffffff;
+  --recon-border: #d8e2ef;
+  --recon-text: #192f50;
+  --recon-muted: #536a85;
+  --recon-accent: #255ed3;
+  --recon-active: #e9f0ff;
+  --recon-hover: #f0f5fc;
+  color: var(--recon-text);
+}
+:root[data-theme='dark'] .conciliacion-page {
+  --recon-surface: #102138;
+  --recon-soft: #13283f;
+  --recon-field: #0c1b2d;
+  --recon-border: #314960;
+  --recon-text: #e4edf9;
+  --recon-muted: #afc2da;
+  --recon-accent: #92baff;
+  --recon-active: #203b62;
+  --recon-hover: #19324d;
+  color-scheme: dark;
+}
+.conciliacion-page [hidden] { display: none !important; }
+.conciliacion-page .carga-comprobantes-layout { padding-top: 28px; min-width: 0; }
+.conciliacion-page .nav { margin: 0 0 20px; }
+.conciliacion-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 26px; }
+.conciliacion-eyebrow { color: var(--recon-muted); font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.conciliacion-header h1 { margin: 8px 0; font-size: clamp(1.55rem, 2.5vw, 2.15rem); line-height: 1.2; letter-spacing: -.035em; color: var(--recon-text); }
+.conciliacion-header p { margin: 0; color: var(--recon-muted); font-size: .94rem; line-height: 1.6; }
+.conciliacion-header .metric-chip { flex-shrink: 0; background: var(--recon-soft); border-color: var(--recon-border); color: var(--recon-muted); font-size: .8rem; }
+.conciliacion-page .conciliacion-views { padding: 0; margin: 0; gap: 24px; border: 0; border-bottom: 1px solid var(--recon-border); border-radius: 0; background: transparent; }
+.conciliacion-page .conciliacion-views .mis-comprobantes-tab { border-radius: 0; padding: 14px 2px; border: 0; border-bottom: 3px solid transparent; color: var(--recon-muted); background: transparent; box-shadow: none; }
+.conciliacion-page .conciliacion-views .mis-comprobantes-tab.is-active { color: var(--recon-accent); border-bottom-color: var(--recon-accent); }
+.conciliacion-page .conciliacion-panel { min-width: 0; padding: 24px; margin-top: 20px; border: 1px solid var(--recon-border); border-radius: 18px; background: var(--recon-surface); box-shadow: 0 8px 24px #06152a08; }
+.conciliacion-page .conciliacion-panel > .mis-comprobantes-tabs { background: var(--recon-soft); border: 1px solid var(--recon-border); border-radius: 12px; padding: 5px; gap: 4px; margin: 0 0 24px; }
+.conciliacion-page .mis-comprobantes-tab { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; border-radius: 8px; padding: 9px 14px; color: var(--recon-muted); font-size: .85rem; }
+.conciliacion-page .mis-comprobantes-tab:hover { background: var(--recon-hover); }
+.conciliacion-page .conciliacion-panel .mis-comprobantes-tab.is-active { background: var(--recon-active); color: var(--recon-accent); box-shadow: none; border-color: var(--recon-border); }
+.conciliacion-page .mis-comprobantes-tab strong { margin: 0; min-width: 26px; padding: 3px 7px; background: var(--recon-surface); color: var(--recon-muted); font-size: .75rem; font-variant-numeric: tabular-nums; border-radius: 6px; }
+.conciliacion-page .mis-comprobantes-tab.is-active strong { background: var(--recon-accent); color: var(--recon-surface); }
+.conciliacion-page .mis-comprobantes-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 18px; margin: 0; }
+.conciliacion-page .carga-comprobantes-toolbar-copy { min-width: 0; }
+.conciliacion-page .carga-comprobantes-toolbar-copy strong { display: block; color: var(--recon-text); font-size: 1rem; }
+.conciliacion-page .carga-comprobantes-toolbar-copy p { max-width: 100%; margin: 6px 0 0; color: var(--recon-muted); font-size: .84rem; line-height: 1.6; }
+.conciliacion-page .conciliacion-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end; width: 100%; padding: 18px; background: var(--recon-soft); border: 1px solid var(--recon-border); border-radius: 12px; }
+.conciliacion-page .conciliacion-filter-grid > label { display: flex; flex-direction: column; gap: 7px; min-width: 0; color: var(--recon-muted); font-size: .78rem; font-weight: 700; }
+.conciliacion-page .conciliacion-filter-grid :is(input, select) { width: 100%; min-width: 0; height: 44px; min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--recon-border); background: var(--recon-field); color: var(--recon-text); font: inherit; font-size: .86rem; font-weight: 400; box-shadow: none; }
+.conciliacion-page .conciliacion-filter-grid input::placeholder { color: var(--recon-muted); opacity: 1; }
+.conciliacion-page .conciliacion-filter-grid .conciliacion-search-field { grid-column: 1 / -2; }
+.conciliacion-page #chequeScopeLabel { grid-column: 1 / 3; grid-row: 2; }
+.conciliacion-page #chequeFromLabel { grid-column: 3; grid-row: 2; }
+.conciliacion-page #chequeToLabel { grid-column: 4; grid-row: 2; }
+.conciliacion-page .conciliacion-filter-grid:has(#conciliacionMonthLabel[hidden]) .conciliacion-products-field { grid-column: span 2; }
+.conciliacion-page .arca-responsible-field, .conciliacion-page .arca-month-field { grid-column: span 2; }
+.conciliacion-page #arcaReload { grid-column: 4; }
+.conciliacion-page .conciliacion-filter-grid > button { min-height: 44px; height: 44px; border-radius: 8px; font-size: .85rem; }
+.conciliacion-page :is(button, input, select, textarea, a, [tabindex]):focus-visible { outline: 3px solid var(--recon-accent); outline-offset: 3px; }
+.conciliacion-page .mis-comprobantes-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+.conciliacion-page #arcaSummary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.conciliacion-page .mis-comprobantes-summary-card { padding: 14px 18px; gap: 6px; border-radius: 10px; background: var(--recon-soft); border: 1px solid var(--recon-border); box-shadow: none; min-width: 0; }
+.conciliacion-page .mis-comprobantes-summary-card span { color: var(--recon-muted); font-size: .72rem; letter-spacing: .04em; }
+.conciliacion-page .mis-comprobantes-summary-card strong { color: var(--recon-text); font-size: clamp(1.1rem, 1.8vw, 1.6rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.conciliacion-table-help { color: var(--recon-muted); font-size: .78rem; margin: 0 0 10px; }
+.conciliacion-page .conciliacion-table-wrap { max-width: 100%; max-height: 68vh; overflow: auto; border: 1px solid var(--recon-border); border-radius: 10px; scrollbar-color: var(--recon-muted) var(--recon-soft); scrollbar-width: auto; }
+.conciliacion-page .conciliacion-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .82rem; }
+.conciliacion-page .conciliacion-table :is(th, td) { padding: 14px 16px; max-width: 300px; border-bottom: 1px solid var(--recon-border); color: var(--recon-text); text-align: left; vertical-align: top; white-space: normal; background: var(--recon-surface); }
+.conciliacion-page .conciliacion-table th { position: sticky; top: 0; z-index: 2; background: var(--recon-soft); color: var(--recon-muted); font-size: .73rem; letter-spacing: .025em; font-weight: 700; white-space: nowrap; }
+.conciliacion-page .conciliacion-table :is(th, td):first-child { position: sticky; left: 0; min-width: 190px; max-width: 230px; box-shadow: 1px 0 var(--recon-border); z-index: 1; }
+.conciliacion-page .conciliacion-table th:first-child { z-index: 3; }
+.conciliacion-page .conciliacion-table tbody tr:hover td { background: var(--recon-hover); }
+.conciliacion-page .conciliacion-table a { color: var(--recon-accent); }
+.conciliacion-page .conciliacion-table td small { display: inline-block; margin-top: 7px; color: var(--recon-muted); }
+.conciliacion-page .conciliacion-row-actions { display: grid; gap: 8px; min-width: 150px; }
+.conciliacion-page .conciliacion-table :is(.metricas-primary-button, .metricas-secondary-button) { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; margin: 0; padding: 8px 12px; border-radius: 7px; font-size: .78rem; line-height: 1.3; text-decoration: none; box-shadow: none; }
+.conciliacion-page .metricas-secondary-button { background: var(--recon-field); color: var(--recon-text); border: 1px solid var(--recon-border); }
+.conciliacion-page .conciliacion-table .metricas-primary-button { background: #2864d8; color: #fff; }
+.conciliacion-page .conciliacion-table button:disabled { opacity: .45; cursor: not-allowed; }
+.conciliacion-page .conciliacion-note-cell { min-width: 260px; }
+.conciliacion-page .conciliacion-note-cell label { display: block; color: var(--recon-muted); font-size: .75rem; margin-bottom: 7px; }
+.conciliacion-page .conciliacion-note-cell textarea { display: block; box-sizing: border-box; min-width: 220px; width: 100%; resize: vertical; margin: 0 0 8px; padding: 10px; border: 1px solid var(--recon-border); border-radius: 7px; background: var(--recon-field); color: var(--recon-text); font: inherit; }
+.conciliacion-page .conciliacion-state-control { grid-template-columns: 1fr; min-width: 200px; gap: 8px; }
+.conciliacion-page .conciliacion-state-control select { background: var(--recon-field); color: var(--recon-text); border: 1px solid var(--recon-border); border-radius: 7px; font-size: .8rem; }
+:root[data-theme='dark'] .conciliacion-page .conciliacion-state-badge.is-conciliated { color: #89e7bb; background: #163f37; }
+:root[data-theme='dark'] .conciliacion-page .conciliacion-state-badge.is-not_conciliated { color: #f4ce82; background: #443823; }
+:root[data-theme='dark'] .conciliacion-page .conciliacion-state-badge.is-bounced { color: #ffa9b1; background: #492c3c; }
+.conciliacion-page .arca-check { min-height: 36px; }
+.conciliacion-page .arca-check input { accent-color: #2864d8; }
+@media (max-width: 1100px) {
+  .conciliacion-page .conciliacion-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .conciliacion-page #chequeScopeLabel { grid-column: 1 / -1; grid-row: auto; }
+  .conciliacion-page #chequeFromLabel, .conciliacion-page #chequeToLabel { grid-column: auto; grid-row: auto; }
+  .conciliacion-page .conciliacion-filter-grid .conciliacion-search-field { grid-column: 1 / -1; }
+  .conciliacion-page .arca-responsible-field, .conciliacion-page .arca-month-field { grid-column: auto; }
+  .conciliacion-page .conciliacion-filter-grid:has(#conciliacionMonthLabel[hidden]) .conciliacion-products-field { grid-column: auto; }
+  .conciliacion-page #arcaReload { grid-column: auto; }
+  .conciliacion-page .conciliacion-filter-grid > button { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .conciliacion-page .carga-comprobantes-layout { padding-top: 24px; }
+  .conciliacion-header { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+  .conciliacion-header h1 { font-size: 1.65rem; }
+  .conciliacion-page .conciliacion-panel { padding: 14px; border-radius: 14px; }
+  .conciliacion-page .conciliacion-views { gap: 18px; }
+  .conciliacion-page .conciliacion-views .mis-comprobantes-tab { font-size: .8rem; }
+  .conciliacion-page .conciliacion-panel > .mis-comprobantes-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .conciliacion-page .mis-comprobantes-tab { justify-content: space-between; padding: 8px 10px; gap: 6px; font-size: .76rem; }
+  .conciliacion-page #arcaTabs .mis-comprobantes-tab:first-child { grid-column: 1 / -1; }
+  .conciliacion-page .conciliacion-filter-grid { padding: 12px; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  .conciliacion-page .conciliacion-filter-grid > *, .conciliacion-page #arcaPanel .conciliacion-search-field { grid-column: 1 / -1; grid-row: auto; }
+  .conciliacion-page .mis-comprobantes-summary, .conciliacion-page #arcaSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .conciliacion-page #arcaSummary .mis-comprobantes-summary-card:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .conciliacion-page .mis-comprobantes-summary-card { padding: 12px; }
+  .conciliacion-page .conciliacion-table :is(th, td):first-child { min-width: 140px; max-width: 170px; }
+  .conciliacion-page .conciliacion-table :is(th, td) { padding: 12px; }
+}

@@ -98,7 +98,7 @@
       return;
     }
     refs.table.innerHTML = `
-      <div class="table-wrap csm-table-wrap conciliacion-table-wrap">
+      <div class="table-wrap csm-table-wrap conciliacion-table-wrap" tabindex="0" role="region" aria-label="Listado de facturación ARCA, desplazamiento horizontal">
         <table class="csm-table mis-comprobantes-table conciliacion-table arca-table">
           <thead><tr>
             <th>Facturado en ARCA</th><th>Cliente</th><th>DNI / CUIT</th><th>Responsable</th><th>Producto</th><th>Acreditación</th>

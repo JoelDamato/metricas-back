@@ -267,7 +267,7 @@
     }
 
     refs.table.innerHTML = `
-      <div class="table-wrap csm-table-wrap conciliacion-table-wrap">
+      <div class="table-wrap csm-table-wrap conciliacion-table-wrap" tabindex="0" role="region" aria-label="Listado de conciliación, desplazamiento horizontal">
         <table class="csm-table mis-comprobantes-table conciliacion-table">
           <thead>
             <tr>
@@ -298,7 +298,7 @@
               return `
                 <tr data-conciliacion-row="${escapeHtml(row.id)}">
                   <td>${renderContact(row)}</td>
-                  <td><button type="button" class="metricas-secondary-button conciliacion-open-file" data-open-files="${escapeHtml(row.id)}" aria-label="Ver comprobante de ${escapeHtml(row.cliente_format || 'cliente')}">Ver comprobante</button>${state.canEditOthers ? `<a class="metricas-secondary-button" href="/views/mis-comprobantes.html?editar=${encodeURIComponent(row.id)}&desde=conciliacion">Editar</a>` : ''}${state.canEditOthers && ['venta', 'cobranza'].includes(String(row.tipo).toLowerCase()) ? `<button type="button" class="metricas-secondary-button" data-sale-commission="${escapeHtml(row.id)}">Comisión especial</button>` : ''}</td>
+                  <td><div class="conciliacion-row-actions"><button type="button" class="metricas-secondary-button conciliacion-open-file" data-open-files="${escapeHtml(row.id)}" aria-label="Ver comprobante de ${escapeHtml(row.cliente_format || 'cliente')}">Ver comprobante</button>${state.canEditOthers ? `<a class="metricas-secondary-button" href="/views/mis-comprobantes.html?editar=${encodeURIComponent(row.id)}&desde=conciliacion">Editar</a>` : ''}${state.canEditOthers && ['venta', 'cobranza'].includes(String(row.tipo).toLowerCase()) ? `<button type="button" class="metricas-secondary-button" data-sale-commission="${escapeHtml(row.id)}">Comisión especial</button>` : ''}</div></td>
                   <td>${escapeHtml(row.dni_cuit || 'Sin informar')}</td>
                   <td>${row.mail ? `<a href="mailto:${escapeHtml(row.mail)}">${escapeHtml(row.mail)}</a>` : '—'}</td>
                   <td>${escapeHtml(row.responsable_venta || row.creado_por || '—')}</td>
@@ -312,14 +312,14 @@
                   <td>${parseNumber(row.tc) > 0 ? escapeHtml(new Intl.NumberFormat('es-AR', { maximumFractionDigits: 6 }).format(parseNumber(row.tc))) : 'Sin informar'}</td>
                   <td>${stateBadge(currentState)}${row.motivo_rebote ? `<p style="white-space:pre-wrap;max-width:280px">${escapeHtml(row.motivo_rebote)}</p>` : ''}</td>
                   <td class="conciliacion-observaciones"><p style="white-space:pre-wrap;min-width:200px;max-width:280px;margin:0">${escapeHtml(row.observaciones_closer || '—')}</p></td>
-                  <td>
+                  <td class="conciliacion-note-cell">
                     <label for="note-${escapeHtml(row.id)}">Visible para el closer</label>
-                      <textarea id="note-${escapeHtml(row.id)}" data-note="${escapeHtml(row.id)}" maxlength="4000" rows="3" style="min-width:230px;width:100%">${escapeHtml(row.nota_conciliacion || '')}</textarea>
+                      <textarea id="note-${escapeHtml(row.id)}" data-note="${escapeHtml(row.id)}" maxlength="4000" rows="3">${escapeHtml(row.nota_conciliacion || '')}</textarea>
                       <button type="button" class="metricas-primary-button" data-save-note="${escapeHtml(row.id)}">Guardar nota</button>
                       ${row.nota_conciliacion_autor ? `<small>${escapeHtml(row.nota_conciliacion_autor)}</small>` : ''}
                   </td><td>
                     <div class="conciliacion-state-control">
-                      <select data-state-select="${escapeHtml(row.id)}" data-original-state="${currentState}" ${saving ? 'disabled' : ''}>
+                      <select aria-label="Estado de ${escapeHtml(row.cliente_format || 'comprobante')}" data-state-select="${escapeHtml(row.id)}" data-original-state="${currentState}" ${saving ? 'disabled' : ''}>
                         ${stateOptions(currentState, isCheque(row))}
                       </select>
                       <button type="button" class="metricas-primary-button" data-save-state="${escapeHtml(row.id)}" disabled>${saving ? 'Guardando...' : 'Guardar'}</button>
@@ -345,6 +345,8 @@
     const selectedMonth = refs.month.value ? refs.month.value.split('-').reverse().join('/') : '';
     refs.totalChip.textContent = `${state.rows.length} comprobantes`;
     refs.status.hidden = true;
+    const listTitle = document.getElementById('conciliacionListTitle');
+    if (listTitle) listTitle.textContent = refs.kind?.value === 'cheques' ? 'Gestión de cheques' : 'Revisión de comprobantes';
     if (refs.kind?.value === 'cheques') {
       const { from, to } = chequeRange();
       const rangeText = from && to ? ` con acreditación del ${formatDate(from)} al ${formatDate(to)}`
@@ -358,7 +360,7 @@
         + ' Elegí Acreditado / conciliado y Guardar al confirmar el ingreso. Los pendientes no suman al cash conciliado.';
       return;
     }
-    refs.hint.textContent = `${state.filteredRows.length} comprobantes visibles de ${state.rows.length} totales en Supabase.${selectedMonth ? ` Mes de acreditación: ${selectedMonth}.` : ''}`;
+    refs.hint.textContent = `${state.filteredRows.length} comprobantes visibles de ${state.rows.length} totales.${selectedMonth ? ` Mes de acreditación: ${selectedMonth}.` : ''}`;
   }
 
   function setStatus(message, mode = '') {
@@ -368,7 +370,7 @@
   }
 
   async function loadRows() {
-    setStatus('Cargando todos los comprobantes desde Supabase...', 'loading');
+    setStatus('Cargando comprobantes…', 'loading');
     refs.reload.disabled = true;
     try {
       const response = await api.fetchReconciliationComprobantes();
@@ -478,6 +480,8 @@
     const cheques = refs.kind.value === 'cheques';
     refs.month.disabled = cheques;
     refs.month.hidden = cheques;
+    const monthLabel = document.getElementById('conciliacionMonthLabel');
+    if (monthLabel) monthLabel.hidden = cheques;
     refs.chequeScopeLabel.hidden = !cheques;
     if (refs.chequeFromLabel) refs.chequeFromLabel.hidden = !cheques;
     if (refs.chequeToLabel) refs.chequeToLabel.hidden = !cheques;
