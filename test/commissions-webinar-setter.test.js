@@ -202,3 +202,19 @@ test('una venta etiquetada octubre puede corresponder a noviembre si hay reserva
   assert.equal(webinarReceiptCredit(matched).campaign, '2026-11-26');
   assert.equal(webinarReceiptCredit(matched).setter, 'María Eugenia Soliz');
 });
+
+test('ventas del webinar del doc: cruza cada una con su comprobante y avisa qué le falta',()=>{
+ const doc=require('../modules/commercial-objectives/webinar-doc').doc.rows.filter(r=>r.venta==='Vendido');
+ const club=doc.find(r=>r.club&&r.nombre.startsWith('Laura'));
+ const becq=doc.find(r=>r.nombre==='Cesar Becq');
+ const rows=[
+  {...base,id:'club1',ghlid:club.ghlid,producto_format:'Club',setter:'',origen_actual:'Webinar',f_venta:'2026-11-28',f_acreditacion:'2026-11-28'},
+  {...base,id:'becq1',ghlid:becq.ghlid,setter:'Nahuel Iasci',origen_actual:'Postulación MEG - RT',f_venta:'2026-11-27',f_acreditacion:'2026-11-27'}
+ ];
+ const out=service._test.buildWebinarDocSales({monthKey:'2026-11',comprobantesRows:rows,details:[{transactionId:'becq1',role:'Setter',sector:'comercial',area:'Comercial',commissionAmount:22500}],pending:[],reference:[]});
+ assert.equal(out.length,doc.length);
+ assert.match(out.find(r=>r.clientName===club.nombre).status,/no tiene setter asignado/);
+ assert.match(out.find(r=>r.clientName==='Cesar Becq').status,/origen/);
+ assert.match(out.find(r=>r.clientName==='Facundo Santomé').status,/Sin comprobante/);
+ assert.deepEqual(service._test.buildWebinarDocSales({monthKey:'2026-10',comprobantesRows:rows,details:[],pending:[],reference:[]}),[]);
+});

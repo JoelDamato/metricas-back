@@ -1,6 +1,7 @@
 const { buildAgendaCredits } = require('./commission-agenda-credits');
 const { hasRecordedWebinarOrigin, webinarTransactionCredit, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary,
   canMatchNovemberBooking, withVerifiedNovemberBookings } = require('./webinar-commissions');
+const webinarDoc = require('../../commercial-objectives/webinar-doc');
 const { getSnapshot: getWebinarNovemberBookings } = require('../../commercial-objectives/webinar-bookings');
 const { extractWebinarSetters, extractWebinarContact, effectiveSetter, belongsToOtherWebinarSetter, isNahuelClubSale, retryRead } = require('./webinar-setter.service');
 const saleOverrides = require('./commission-sale-overrides.service');
@@ -1188,6 +1189,38 @@ function buildWebinarReceiptViews({ monthKey, config, comprobantesRows }) {
   return { webinarReferenceDetails: reference, webinarPending: pending };
 }
 
+// Ventas del webinar según el doc de agendas (SOL-261201-52): todas, por setter, cruzadas con
+// el comprobante de cada una para decir en qué situación está su comisión.
+function buildWebinarDocSales({ monthKey, comprobantesRows, details, pending, reference }) {
+  if (monthKey !== '2026-11') return [];
+  const rows = normalizeComprobanteRows(comprobantesRows);
+  return webinarDoc.doc.rows.filter(row => row.venta === 'Vendido').map(row => {
+    const receipts = rows.filter(r => r.ghlid && String(r.ghlid).toLowerCase() === row.ghlid.toLowerCase() && normalizeText(r.tipo) === 'venta');
+    const ids = new Set(receipts.map(r => r.id));
+    const setterDetail = details.find(d => ids.has(d.transactionId) && d.role === 'Setter');
+    const pend = pending.find(d => ids.has(d.transactionId));
+    const ref = reference.find(d => ids.has(d.transactionId));
+    const receipt = receipts[0];
+    let status;
+    const receiptMonth = String(receipt?.f_acreditacion_only || receipt?.f_venta_only || '').slice(0, 7);
+    if (!receipt) status = 'Sin comprobante cargado';
+    else if (receiptMonth && receiptMonth < '2026-11') status = `Comprobante anterior al webinar (${receiptMonth}): no corresponde a esta venta`;
+    else if (pend) status = pend.reason;
+    else if (setterDetail && setterDetail.sector === 'webinar') status = 'Comisión calculada';
+    else if (setterDetail) status = `Comisión calculada en ${setterDetail.area || setterDetail.category || 'otro sector'}` + (hasRecordedWebinarOrigin(receipt) ? '' : `; el comprobante tiene origen «${receipt.origen_actual || 'sin origen'}», no webinar`);
+    else if (ref || isNahuelSetter(row.setter)) status = 'Informativo: se liquida en Setting (Nahuel Iasci)';
+    else if (!hasRecordedWebinarOrigin(receipt)) status = `Sin comisión: el comprobante tiene origen «${receipt.origen_actual || 'sin origen'}», no webinar`;
+    else status = `Sin comisión webinar: el comprobante no tiene setter asignado (en el doc figura ${row.setter})`;
+    return {
+      ghlid: row.ghlid, clientName: row.nombre, setter: row.setter, closer: row.closer, club: !!row.club,
+      product: row.club ? 'Club' : row.productos.join(', '), docAmountUsd: row.monto, callDate: String(row.inicio).slice(0, 10),
+      receiptId: receipt?.id || null, receiptCashArs: receipt ? receipt.cash_collected_ars : null, receiptStatus: receipt?.estado || null,
+      receiptDate: receipt ? (receipt.f_acreditacion_only || receipt.f_venta_only || null) : null, status,
+      commissionAmount: setterDetail ? setterDetail.commissionAmount : null
+    };
+  }).sort((a, b) => a.setter.localeCompare(b.setter, 'es') || a.clientName.localeCompare(b.clientName, 'es'));
+}
+
 function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRows, agendaRows = [], commissionOverrides = [] }) {
   const normalizedRows = normalizeComprobanteRows(comprobantesRows);
   const webinarSaleIndex = buildHistoricalSaleIndex(normalizedRows);
@@ -1890,6 +1923,7 @@ async function buildCommissionDashboard(monthKey, options = {}) {
     config,
     comprobantesRows
   });
+  const webinarViews = buildWebinarReceiptViews({ monthKey: safeMonth, config, comprobantesRows });
   const result = {
     month: safeMonth,
     locked,
@@ -1897,7 +1931,8 @@ async function buildCommissionDashboard(monthKey, options = {}) {
     ...summary,
     marketingArea,
     webinarSetters: buildWebinarSummary(details),
-    ...buildWebinarReceiptViews({ monthKey: safeMonth, config, comprobantesRows }),
+    ...webinarViews,
+    webinarDocSales: buildWebinarDocSales({ monthKey: safeMonth, comprobantesRows, details, pending: webinarViews.webinarPending, reference: webinarViews.webinarReferenceDetails }),
     webinarNahuel: buildWebinarNahuelSummary({ monthKey: safeMonth, config, comprobantesRows }),
     agendaCredits: buildAgendaCredits(commissionOverrides, comprobantesRows, enrichComprobanteOrigins(agendaRows, originLeadRows), safeMonth,
       row => !!resolveAgendaDateForMonth(row.fecha_agenda, safeMonth, row) && hasCommissionAgendaSignals(row)),
@@ -2115,6 +2150,7 @@ module.exports = {
     buildMarketingAreaSummary,
     buildWebinarNahuelSummary,
     buildWebinarReceiptViews,
+    buildWebinarDocSales,
     buildAreaCommissionData,
     buildMarketingCloserPersonalArea,
     buildPersonalCommercialArea,
