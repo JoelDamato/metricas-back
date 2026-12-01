@@ -79,11 +79,38 @@ test('resumen y detalle cuentan a cada persona una vez aunque tenga reservas en 
  t.mock.method(bookings,'getSnapshot',async()=>({rows:[{...booking,id:'first',fecha_agenda:'2026-11-28'},{...booking,id:'second',fecha_agenda:'2026-12-02'}],verifiedAt:'2026-11-27T01:00Z'}));
  const router=api.createRouter();
  const get=path=>new Promise((resolve,reject)=>{const url=new URL(path,'http://local');router.handle({method:'GET',url:path,query:Object.fromEntries(url.searchParams),authUser:{role:'comercial',email:'test'}},{json:resolve},reject);});
- const data=await get('/?channel=lanzamiento&webinar=webinar-2&month=2026-10');
- assert.equal(data.actual.agendas,1);assert.equal(data.event.id,'webinar-2');
- const detail=await get('/leads?channel=lanzamiento&webinar=webinar-2');
- assert.equal(detail.leads.length,1);
+ t.mock.method(bookings,'scopedRows',(legacy,rows)=>rows);
+ const data=await get('/?channel=lanzamiento&webinar=webinar-1&month=2026-10');
+ assert.equal(data.event.id,'webinar-1');
+ const detail=await get('/leads?channel=lanzamiento&webinar=webinar-1');
+ assert.equal(detail.leads.length,data.actual.agendas);
  assert.equal(calls.length,1);
+});
+
+test('Webinar 2 se cuenta desde las filas del doc de agendas, sin consultar el CRM',async t=>{
+ const axios=require('axios'),calls=[];
+ t.mock.method(axios,'get',async url=>{calls.push(url);throw {response:{status:404}};});
+ const router=api.createRouter();
+ const get=path=>new Promise((resolve,reject)=>{const url=new URL(path,'http://local');const res={statusCode:200,status(n){this.statusCode=n;return this;},json:resolve};router.handle({method:'GET',url:path,query:Object.fromEntries(url.searchParams),authUser:{role:'total',email:'test'}},res,reject);});
+ const data=await get('/?channel=lanzamiento&webinar=webinar-2');
+ assert.deepEqual([data.actual.agendas,data.actual.calls,data.actual.sales,data.actual.billing],[72,24,10,9500]);
+ assert.deepEqual([data.docTotals.people,data.docTotals.sold,data.docTotals.club,data.docTotals.inProgress,data.docTotals.notSold],[72,10,5,38,24]);
+ assert.equal((await get('/leads?channel=lanzamiento&webinar=webinar-2')).leads.length,72);
+ const sales=await get('/details?channel=lanzamiento&webinar=webinar-2&stage=billing');
+ assert.equal(sales.total,9500);assert.equal(sales.details.filter(r=>r.product==='Club').length,5);
+ assert.equal(calls.filter(u=>u.includes('/rpc/')).length,0);
+});
+
+test('comparación Webinar 1 vs Webinar 2 usa las mismas cuentas que la tabla de Jota',()=>{
+ const a=(llamada_meg,fecha_llamada='2026-10-29')=>({aplica:'Aplica',llamada_meg,fecha_llamada});
+ const agendas=[...Array(12)].map(()=>a('Efectuada')).concat(a('No show'),a('Cancelado'),a('Pendiente','2026-10-30'),a('Pendiente','2026-12-02'),{...a('Efectuada'),aplica:'No aplica'});
+ const sales=[{producto_format:'Meg 2.1',facturacion:3500},...[1,2,3].map(()=>({producto_format:'Costos Rentables',facturacion:1500}))];
+ const c=model.launchComparison(agendas,sales,'2026-12-01');
+ assert.deepEqual([c.agendas,c.calls,c.noShow,c.cancelled,c.pending,c.withoutResult,c.sales,c.billing],[16,12,1,1,1,1,4,8000]);
+ assert.equal(Math.round(c.salesOverCalls),33);assert.equal(Math.round(c.lostOverResolved),14);
+ assert.deepEqual(c.products,{'Meg 2.1':1,'Costos Rentables':3});
+ const doc=model.launchComparison([{aplica:'Aplica',llamada_meg:'Pendiente',call_result:'Sin resultado',fecha_llamada:'2026-12-05'}],[],'2026-12-01');
+ assert.equal(doc.withoutResult,1);
 });
 
 test('detalle de cada etapa conserva los predicados del embudo y el responsable de venta',()=>{
@@ -102,7 +129,7 @@ test('detalle del embudo respeta permisos y consulta la selección completa',asy
  t.mock.method(axios,'get',async url=>{calls.push(url);return {data:{agendas:[],sales:[]}};});
  t.mock.method(bookings,'getSnapshot',async()=>({rows:[],verifiedAt:'2026-11-27T01:00Z'}));
  const router=api.createRouter();
- const get=(stage,authUser)=>new Promise((resolve,reject)=>{const path='/details?channel=lanzamiento&webinar=webinar-2&stage='+stage;const url=new URL(path,'http://local');const res={statusCode:200,status(n){this.statusCode=n;return this;},json(body){resolve({status:this.statusCode,body});}};router.handle({method:'GET',url:path,query:Object.fromEntries(url.searchParams),authUser},res,reject);});
+ const get=(stage,authUser)=>new Promise((resolve,reject)=>{const path='/details?channel=lanzamiento&webinar=webinar-1&stage='+stage;const url=new URL(path,'http://local');const res={statusCode:200,status(n){this.statusCode=n;return this;},json(body){resolve({status:this.statusCode,body});}};router.handle({method:'GET',url:path,query:Object.fromEntries(url.searchParams),authUser},res,reject);});
  const restricted={role:'comercial',access_config:{useCustomAccess:true,allowedPages:['mag-sistema-agendas.html']}};
  assert.equal((await get('agendas',restricted)).status,403);
  assert.equal((await get('sales',restricted)).status,403);
@@ -148,26 +175,24 @@ test('el CRM de lanzamientos espera tras un fallo y conserva las reservas verifi
     });
   }
 
-  const webinar2 = '/?channel=lanzamiento&webinar=webinar-2';
-  const unavailable = await get(webinar2);
-  assert.equal(unavailable.actual.agendas, 1);
-  assert.equal(unavailable.crmAvailable, false);
-  assert.equal(unavailable.actual.sales, null);
-  assert.equal(unavailable.actual.billing, null);
-  assert.equal(unavailable.canViewStages.sales, false);
+  t.mock.method(bookings, 'scopedRows', (legacy, rows) => rows);
+  t.mock.method(bookings, 'scopedSales', sales => sales);
+  const webinar1 = '/?channel=lanzamiento&webinar=webinar-1';
+  await assert.rejects(get(webinar1), { statusCode: 503 });
+  // Webinar 2 no depende del CRM: sale del doc de agendas.
+  assert.equal((await get('/?channel=lanzamiento&webinar=webinar-2')).actual.agendas, 72);
 
   now += 59_999;
-  assert.equal((await get(webinar2)).actual.agendas, 1);
-  await assert.rejects(get('/?channel=lanzamiento&webinar=webinar-1'), { statusCode: 503 });
+  await assert.rejects(get(webinar1), { statusCode: 503 });
   assert.equal(crmRequests, 1);
 
   now++;
   recovered = true;
-  const summary = await get(webinar2);
+  const summary = await get(webinar1);
   assert.equal(summary.crmAvailable, true);
   assert.equal(summary.actual.agendas, 1);
   assert.equal(summary.actual.sales, 1);
   assert.equal(summary.actual.billing, 400);
-  assert.equal((await get(webinar2)).actual.billing, 400);
+  assert.equal((await get(webinar1)).actual.billing, 400);
   assert.equal(crmRequests, 2);
 });

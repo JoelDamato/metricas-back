@@ -61,9 +61,31 @@ function funnelDetails(records, channel, stage) {
       durationMinutes:r.duration_minutes ?? null,
       otherBookings:(r.otras_reservas || []).map(booking=>({
         date:booking.fecha_llamada, startsAt:booking.starts_at, status:booking.llamada_meg,
-        durationMinutes:booking.duration_minutes, closer:booking.closer
+        durationMinutes:booking.duration_minutes, closer:booking.closer, label:booking.label || null
       }))
     };
   });
 }
 Object.assign(module.exports, {STAGES, stageKey, funnelDetails});
+
+// Tabla Webinar 1 vs Webinar 2: mismas cuentas para los dos (pedido de Jota, 1/12/2026).
+function launchComparison(agendas, sales, today) {
+  const rows=agendas.filter(r=>r.aplica==='Aplica');
+  const result=r=>r.call_result || (r.llamada_meg==='Efectuada'?'Efectuada':r.llamada_meg==='No show'?'No show':
+    r.llamada_meg==='Cancelado'?'Cancelada':String(r.fecha_llamada||'').slice(0,10)<today?'Sin resultado':'Pendiente');
+  const count=status=>rows.filter(r=>result(r)===status).length;
+  const calls=count('Efectuada'), cancelled=count('Cancelada'), noShow=count('No show');
+  const products={};
+  for (const sale of sales) {
+    const product=String(sale.producto_format||'Sin producto').trim()||'Sin producto';
+    products[product]=(products[product]||0)+1;
+  }
+  const resolved=calls+cancelled+noShow;
+  return {
+    agendas:rows.length, cancelled, noShow, calls, pending:count('Pendiente'), withoutResult:count('Sin resultado'),
+    sales:sales.length, products, salesOverCalls:calls?sales.length/calls*100:null,
+    lostOverResolved:resolved?(cancelled+noShow)/resolved*100:null,
+    billing:sales.reduce((sum,s)=>sum+Number(s.facturacion||0),0)
+  };
+}
+Object.assign(module.exports,{launchComparison});
