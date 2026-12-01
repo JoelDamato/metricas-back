@@ -128,3 +128,77 @@ test('Sebastián: aparece en setting de Nahuel por webinar y respeta 3% especial
  const fs=require('fs'),vm=require('vm');const source=fs.readFileSync('public/metricas-v2/js/views/comisiones.page.js','utf8');const start=source.indexOf('  function qualifiesForSettingCount('),end=source.indexOf('  function getSettingComprobantesForPerson(',start);
  const qualifies=vm.runInNewContext(source.slice(start,end)+';qualifiesForSettingCount',{normalizeText:v=>String(v||'').toLowerCase()});assert.equal(qualifies(setting[0]),true);
 });
+
+test('distingue campaña de venta y mes de cobro aunque el contacto se haya reasignado', () => {
+  const { extractWebinarContact } = require('../modules/metricasv2/services/webinar-setter.service');
+  const contact = extractWebinarContact({
+    'Webinar 28/10 Setter': { value: 'María Eugenia Soliz' },
+    'Setter webinar': { value: 'Carol Garay' },
+    'Webinar 26/11 - Comunidad': { value: 'Grupo 1' }
+  });
+  const sale = '10000000-0000-4000-8000-000000000101';
+  const rows = [
+    { ...base, id: sale, ghlid: 'shared', primer_origen: 'WEBINAR 28/10', webinarSetters: contact.names, webinarContact: contact },
+    { ...base, id: 'nov-collection', ghlid: 'shared', tipo: 'Cobranza', venta_relacionada: sale,
+      f_acreditacion: '2026-11-29', primer_origen: 'WEBINAR 26/11', webinarSetters: contact.names, webinarContact: contact },
+    { ...base, id: 'nov-sale', ghlid: 'shared', f_venta: '2026-11-28', f_acreditacion: '2026-11-28',
+      primer_origen: 'WEBINAR 26/11', webinarSetters: contact.names, webinarContact: contact }
+  ];
+  const details = buildTransactionDetails({ monthKey: '2026-11', config, comprobantesRows: rows, settersRows: [] })
+    .filter(d => d.sector === 'webinar');
+  assert.deepEqual(details.map(d => [d.transactionId, d.person, d.webinarCampaign]), [
+    ['nov-collection', 'María Eugenia Soliz', '2026-10-28'],
+    ['nov-sale', 'Carol Garay', '2026-11-26']
+  ]);
+});
+
+test('muestra una venta webinar registrada y sin conciliación sin convertirla en comisión', () => {
+  const november = { ...base, f_venta: '2026-11-28', f_acreditacion: '2026-11-28',
+    primer_origen: 'WEBINAR 26/11', estado: null, webinarSetters: ['María Eugenia Soliz'] };
+  const rows = [{ ...november, id: 'pending' }, { ...november, id: 'club', producto_format: 'Club' }];
+  const details = buildTransactionDetails({ monthKey: '2026-11', config, comprobantesRows: rows, settersRows: [] });
+  const views = service._test.buildWebinarReceiptViews({ monthKey: '2026-11', config, comprobantesRows: rows });
+  assert.deepEqual(details, []);
+  assert.deepEqual(views.webinarPending.map(r => [r.transactionId, r.setter, r.webinarCampaign, r.reason, r.baseAmount]), [
+    ['pending', 'María Eugenia Soliz', '2026-11-26', 'Pendiente de conciliación', 0]
+  ]);
+});
+
+test('Nahuel figura como referencia webinar sin otra comisión ni atribuir ventas APSET por el setter', () => {
+  const november = { ...base, f_venta: '2026-11-28', f_acreditacion: '2026-11-28',
+    origen_actual: 'Webinar', primer_origen: 'WEBINAR 26/11', webinarSetters: ['Nahuel Iasci'] };
+  const rows = [
+    { ...november, id: 'own' },
+    { ...november, id: 'apset', origen_actual: 'APSET', primer_origen: 'Instagram' },
+    { ...november, id: 'foreign', webinarSetters: ['Carol Garay'] }
+  ];
+  const details = buildTransactionDetails({ monthKey: '2026-11', config, comprobantesRows: rows, settersRows: [] });
+  const views = service._test.buildWebinarReceiptViews({ monthKey: '2026-11', config, comprobantesRows: rows });
+  assert.deepEqual(views.webinarReferenceDetails.map(r => [r.transactionId, r.person, r.commissionPct, r.commissionAmount]), [
+    ['own', 'Nahuel Iasci', null, 0]
+  ]);
+  const paid = details.filter(r => r.role === 'Setter' && r.person === 'Nahuel Iasci');
+  assert.equal(paid.length, 2);
+  assert(paid.every(r => !r.sector && r.commissionPct === .045));
+});
+
+test('una venta etiquetada octubre puede corresponder a noviembre si hay reserva efectuada del contacto ese día', () => {
+  const { extractWebinarContact } = require('../modules/metricasv2/services/webinar-setter.service');
+  const { withVerifiedNovemberBookings, webinarReceiptCredit } = require('../modules/metricasv2/services/webinar-commissions');
+  const webinarContact = extractWebinarContact({
+    'Webinar 28/10 Setter': { value: 'Brenda Damato' },
+    'Setter webinar': { value: 'María Eugenia Soliz' },
+    'Webinar 26/11 - Comunidad': { value: 'Grupo 3' }
+  });
+  const olderOrigin = { ...base, ghlid: 'same', tipo: 'Venta', f_venta_only: '2026-11-30',
+    origen_actual: 'Webinar', primer_origen: 'WEBINAR 28/10', webinarContact, webinarSetters: webinarContact.names };
+  const bookings = [
+    { ghlid: 'same', fecha_llamada: '2026-11-29', llamada_meg: 'Efectuada' },
+    { ghlid: 'same', fecha_llamada: '2026-11-30', llamada_meg: 'Cancelado' }
+  ];
+  assert.equal(webinarReceiptCredit(withVerifiedNovemberBookings([olderOrigin], bookings)[0]).campaign, '2026-10-28');
+  const [matched] = withVerifiedNovemberBookings([olderOrigin], [...bookings,
+    { ghlid: 'same', fecha_llamada: '2026-11-30', llamada_meg: 'Efectuada' }]);
+  assert.equal(webinarReceiptCredit(matched).campaign, '2026-11-26');
+  assert.equal(webinarReceiptCredit(matched).setter, 'María Eugenia Soliz');
+});

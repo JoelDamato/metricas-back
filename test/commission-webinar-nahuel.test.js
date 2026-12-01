@@ -45,7 +45,10 @@ test('input previsualiza comisión, guarda un parche mensual y bloquea meses cer
   };
   const saved = [];
   const state = { month: '2026-11', dashboard: { webinarNahuel: { cashArs: 200000, pct: .025, commissionAmount: 5000 }, locked: false } };
-  const context = { state, document: { getElementById: element }, formatCurrency: value => String(value),
+  const context = { state, document: { getElementById: element, querySelectorAll: () => [] }, formatCurrency: value => String(value),
+    formatInteger: value => String(value ?? 0), getMonthLabel: value => value,
+    normalizeText: value => String(value || '').toLowerCase().trim(),
+    isNahuelSetter: value => ['nahuel iasci', 'nahue', 'nahuel'].includes(String(value || '').toLowerCase().trim()),
     formatPercent: value => String(value), escapeHtml: value => String(value), monthInput: {},
     window: { metricasApi: { saveCommissionConfig: async patch => saved.push(patch) } }, loadPage: async () => {} };
   vm.createContext(context);

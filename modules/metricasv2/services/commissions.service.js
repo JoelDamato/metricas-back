@@ -1,6 +1,8 @@
 const { buildAgendaCredits } = require('./commission-agenda-credits');
-const { webinarSoldAgendaCounts, webinarPct, buildWebinarSummary } = require('./webinar-commissions');
-const { extractWebinarSetters, effectiveSetter, belongsToOtherWebinarSetter, isNahuelClubSale, retryRead } = require('./webinar-setter.service');
+const { webinarTransactionCredit, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary,
+  canMatchNovemberBooking, withVerifiedNovemberBookings } = require('./webinar-commissions');
+const { getSnapshot: getWebinarNovemberBookings } = require('../../commercial-objectives/webinar-bookings');
+const { extractWebinarSetters, extractWebinarContact, effectiveSetter, belongsToOtherWebinarSetter, isNahuelClubSale, retryRead } = require('./webinar-setter.service');
 const saleOverrides = require('./commission-sale-overrides.service');
 const {isOwner,buildOwnerOverview}=require('./owner-overview');
 const { validateConfig } = require('./commission-config-validation');
@@ -386,11 +388,18 @@ async function fetchOriginLeadRowsForComprobantes(rows = []) {
       axios.get(`${env.supabaseUrl}/rest/v1/leads_raw`, { headers: buildHeaders(), params: { ...params, select: 'ghlid,primer_origen,origen_actual,last_edited_time,created_time' }, timeout: 20000 }),
       axios.get(`${env.supabaseUrl}/rest/v1/leads_ghl_contacts`, { headers: buildHeaders(), params: { ...params, select: 'ghlid,fields' }, timeout: 20000 })
     ]));
-    const webinarById = new Map((contacts.data || []).map(contact => [String(contact.ghlid).toLowerCase(), extractWebinarSetters(contact.fields)]));
-    const merged = (leads.data || []).map(lead => ({ ...lead, webinarSetters: webinarById.get(String(lead.ghlid).toLowerCase()) || [] }));
+    const webinarById = new Map((contacts.data || []).map(contact => [String(contact.ghlid).toLowerCase(), extractWebinarContact(contact.fields)]));
+    const merged = (leads.data || []).map(lead => {
+      const webinarContact = webinarById.get(String(lead.ghlid).toLowerCase());
+      return { ...lead, webinarContact, webinarSetters: webinarContact?.names || [] };
+    });
     const known = new Set(merged.map(lead => String(lead.ghlid).toLowerCase()));
     for (const contact of contacts.data || []) {
-      if (!known.has(String(contact.ghlid).toLowerCase())) merged.push({ ghlid: contact.ghlid, webinarSetters: extractWebinarSetters(contact.fields) });
+      const id = String(contact.ghlid).toLowerCase();
+      if (!known.has(id)) {
+        const webinarContact = webinarById.get(id);
+        merged.push({ ghlid: contact.ghlid, webinarContact, webinarSetters: webinarContact.names });
+      }
     }
     responses.push(merged);
   }
@@ -404,6 +413,9 @@ function enrichComprobanteOrigins(rows = [], leadRows = []) {
     return {
       ...row,
       webinarSetters: linkedLead?.webinarSetters || row.webinarSetters || [],
+      webinarContact: linkedLead?.webinarContact || row.webinarContact,
+      receiptOrigin: row.receiptOrigin ?? String(row.origen_actual || '').trim(),
+      receiptFirstOrigin: row.receiptFirstOrigin ?? String(row.primer_origen || '').trim(),
       origen_actual: String(row?.origen_actual || linkedLead?.origen_actual || '').trim(),
       primer_origen: String(row?.primer_origen || linkedLead?.primer_origen || '').trim()
     };
@@ -830,6 +842,7 @@ function normalizeComprobanteRows(rows = []) {
         || row.creado_por
       ),
       setter: titleCaseName(row.setter),
+      receiptSetter: titleCaseName(row.receiptSetter ?? row.setter),
       origen_actual: String(row.origen_actual || '').trim(),
       primer_origen: String(row.primer_origen || '').trim(),
       // `medios_de_pago` is the raw Notion relation and can contain a page UUID.
@@ -1126,6 +1139,55 @@ function resolveNahuelClubRule(row, saleNumber) {
   };
 }
 
+function isSettledCommissionReceipt(row) {
+  return normalizeText(row.estado) === 'conciliado' && !['true', '1'].includes(String(row.rebotar_pago || '').toLowerCase());
+}
+
+function getWebinarCredit(row, rowsById, saleIndex) {
+  if (normalizeText(row.tipo) !== 'cobranza') return webinarTransactionCredit(row);
+  const saleId = saleOverrides.saleIdFor(row, rowsById);
+  return webinarTransactionCredit(row, rowsById.get(saleId) || findRelatedSale(row, saleIndex));
+}
+
+function buildWebinarReceiptViews({ monthKey, config, comprobantesRows }) {
+  const rows = normalizeComprobanteRows(comprobantesRows);
+  const rowsById = new Map(rows.map(row => [row.id, row]));
+  const saleIndex = buildHistoricalSaleIndex(rows);
+  const reference = [], pending = [], seen = new Set();
+
+  for (const row of rows) {
+    if (!row.id || seen.has(row.id)) continue;
+    const type = normalizeText(row.tipo);
+    if (type !== 'venta' && type !== 'cobranza') continue;
+    if (!matchesMonth(row.f_acreditacion_only || row.f_venta_only, monthKey)) continue;
+    if (hasProductInReceiptChain(row, rowsById, isClubProduct)) continue;
+    const credit = getWebinarCredit(row, rowsById, saleIndex);
+    if (!credit?.recordedWebinar) continue;
+    seen.add(row.id);
+    const detail = {
+      id: `${row.id}:webinar-reference`, transactionId: row.id, person: credit.setter, setter: credit.setter,
+      sector: 'webinar', role: 'Setter', tipo: row.tipo, product: row.producto_format, clientName: row.cliente_format,
+      ghlid: row.ghlid, closer: row.responsable_venta, date: row.f_venta_only, acreditacionDate: row.f_acreditacion_only,
+      status: row.estado, webinarCampaign: credit.campaign, referenceOnly: isNahuelSetter(credit.setter)
+    };
+
+    let reason;
+    if (['true', '1'].includes(String(row.rebotar_pago || '').toLowerCase())) reason = 'Pago rebotado';
+    else if (!isSettledCommissionReceipt(row)) reason = 'Pendiente de conciliación';
+    else if (config.global.includeOnlyVerified && !row.verified_for_commissions) reason = 'Pendiente de verificación';
+    else if (!row.f_acreditacion_only) reason = 'Sin fecha de acreditación';
+    else if (!credit.setter) reason = credit.conflict ? 'Atribución en conflicto' : 'Setter webinar pendiente de confirmar';
+    else if (row.commission_base_ars <= 0) reason = 'Sin monto comisionable';
+
+    if (reason) {
+      pending.push({ ...detail, reason, baseAmount: 0, recordedCashArs: row.cash_collected_ars });
+    } else if (detail.referenceOnly) {
+      reference.push({ ...detail, baseAmount: row.commission_base_ars, commissionPct: null, commissionAmount: 0 });
+    }
+  }
+  return { webinarReferenceDetails: reference, webinarPending: pending };
+}
+
 function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRows, agendaRows = [], commissionOverrides = [] }) {
   const normalizedRows = normalizeComprobanteRows(comprobantesRows);
   const webinarSaleIndex = buildHistoricalSaleIndex(normalizedRows);
@@ -1139,7 +1201,8 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
     const override = overrideBySale.get(saleOverrides.saleIdFor(row, sourceById));
     row.setterEligibilityOverride = override?.setter_eligible === true && override.setter_pct != null;
   }
-  const monthRows = normalizedRows.filter((row) => matchesMonth(row.f_acreditacion_only, monthKey) && normalizeText(row.estado) === 'conciliado' && !['true','1'].includes(String(row.rebotar_pago || '').toLowerCase()));
+  for (const row of normalizedRows) row.webinarCredit = getWebinarCredit(row, sourceById, webinarSaleIndex);
+  const monthRows = normalizedRows.filter((row) => matchesMonth(row.f_acreditacion_only, monthKey) && isSettledCommissionReceipt(row));
   const activeRows = config.global.includeOnlyVerified
     ? monthRows.filter((row) => row.verified_for_commissions)
     : monthRows;
@@ -1299,16 +1362,18 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
       }
     }
 
-    if (row.webinarSetters?.length && setterName && !isNahuelSetter(setterName)) {
+    const webinarSetter = row.webinarCredit?.setter;
+    if (webinarSetter && !isNahuelSetter(webinarSetter)) {
       if (hasProductInReceiptChain(row, sourceById, isClubProduct)) return;
-      const agendas = webinarCounts.get(normalizeText(setterName))?.agendas || 0;
+      const agendas = webinarCounts.get(normalizeText(webinarSetter))?.agendas || 0;
       const pct = webinarPct(agendas);
       const baseAmount = row.commission_base_ars;
       if (baseAmount > 0) details.push({
-        id: `${row.id}:setter`, transactionId: row.id, person: setterName,
+        id: `${row.id}:setter`, transactionId: row.id, person: webinarSetter,
         role: 'Setter', sector: 'webinar', area: 'Setters Webinar', category: isClub ? 'Club' : 'MEG',
+        webinarCampaign: row.webinarCredit.campaign,
         tipo: row.tipo, product: row.producto_format, clientName: row.cliente_format, ghlid: row.ghlid,
-        setter: setterName, closer: closerName, origin: row.origen_actual, firstOrigin: row.primer_origen,
+        setter: webinarSetter, closer: closerName, origin: row.origen_actual, firstOrigin: row.primer_origen,
         date: row.f_venta_only || row.f_acreditacion_only, acreditacionDate: row.f_acreditacion_only,
         paymentMethod: row.medios_de_pago, status: row.estado, tc: row.tc, cheque: row.cheque,
         facturacionUsd: row.facturacion, facturacionArs: row.facturacion_display_ars,
@@ -1321,6 +1386,7 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
       return;
     }
 
+    if (row.webinarCredit && row.webinarSetters?.length && !isNahuelSetter(setterName) && !webinarSetter) return;
     if (!setterName || !isRoleAllowed(roleMap, setterName, 'Setter')) return;
     const webinarSetters = row.webinarSetters?.length ? row.webinarSetters : (findRelatedSale(row, saleIndex)?.webinarSetters || []);
     if (isNahuelSetter(setterName) && webinarSetters.length && !webinarSetters.every(isNahuelSetter)) return;
@@ -1795,7 +1861,16 @@ async function buildCommissionDashboard(monthKey, options = {}) {
     || (options.includeSourceRows && isClubProduct(row.producto_format) && String(row.f_acreditacion_only).startsWith(safeMonth.slice(0, 4))));
   const relatedSales = relevantRows.map(row => findRelatedSale(row, lookupSaleIndex)).filter(Boolean);
   const originLeadRows = await fetchOriginLeadRowsForComprobantes([...relevantRows, ...relatedSales, ...agendaRows]);
-  const comprobantesRows = enrichComprobanteOrigins(rawComprobantesRows, originLeadRows);
+  let comprobantesRows = enrichComprobanteOrigins(rawComprobantesRows, originLeadRows);
+  const relevantIds = new Set([...relevantRows, ...relatedSales].map(row => row.id));
+  if (comprobantesRows.some(row => relevantIds.has(row.id)
+    && canMatchNovemberBooking({ ...row, f_venta_only: parseDateOnly(row.f_venta) }))) {
+    const snapshot = await getWebinarNovemberBookings().catch(() => null);
+    if (snapshot) comprobantesRows = withVerifiedNovemberBookings(
+      comprobantesRows.map(row => ({ ...row, f_venta_only: parseDateOnly(row.f_venta) })),
+      snapshot.rows
+    );
+  }
   const calculatedDetails = buildTransactionDetails({
     monthKey: safeMonth,
     config,
@@ -1819,6 +1894,7 @@ async function buildCommissionDashboard(monthKey, options = {}) {
     ...summary,
     marketingArea,
     webinarSetters: buildWebinarSummary(details),
+    ...buildWebinarReceiptViews({ monthKey: safeMonth, config, comprobantesRows }),
     webinarNahuel: buildWebinarNahuelSummary({ monthKey: safeMonth, config, comprobantesRows }),
     agendaCredits: buildAgendaCredits(commissionOverrides, comprobantesRows, enrichComprobanteOrigins(agendaRows, originLeadRows), safeMonth,
       row => !!resolveAgendaDateForMonth(row.fecha_agenda, safeMonth, row) && hasCommissionAgendaSignals(row)),
@@ -2035,6 +2111,7 @@ module.exports = {
     computeClubNetBreakdown,
     buildMarketingAreaSummary,
     buildWebinarNahuelSummary,
+    buildWebinarReceiptViews,
     buildAreaCommissionData,
     buildMarketingCloserPersonalArea,
     buildPersonalCommercialArea,
