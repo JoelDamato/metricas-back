@@ -116,3 +116,8 @@
   .conciliacion-page .conciliacion-table :is(th, td):first-child { min-width: 140px; max-width: 170px; }
   .conciliacion-page .conciliacion-table :is(th, td) { padding: 12px; }
 }
+
+/* Opaque sticky cells prevent scrolled columns from showing through in dark mode. */
+:root .conciliacion-page .conciliacion-table.mis-comprobantes-table td:first-child { background: var(--recon-surface); }
+:root .conciliacion-page .conciliacion-table.mis-comprobantes-table th:first-child { background: var(--recon-soft); }
+:root .conciliacion-page .conciliacion-table.mis-comprobantes-table tbody tr:hover td:first-child { background: var(--recon-hover); }
