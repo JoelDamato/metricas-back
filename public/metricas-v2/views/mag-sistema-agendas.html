@@ -645,7 +645,7 @@
         <li><span class="dot">→</span> El monto base, el objetivo y los escalones del bonus se evalúan por quincena calendario</li>
         <li><span class="dot">→</span> Los importes se prorratean automáticamente según los días de cada quincena, conservando la misma proporción diaria</li>
         <li><span class="dot">→</span> Mínimo individual = 10% del cash real del equipo en esa quincena</li>
-        <li><span class="dot">→</span> Bono mensual de US$ 40 para el closer con mayor cash collected del equipo, siempre que alcance al menos el 40% del total</li>
+        <li><span class="dot">→</span> Bono mensual de US$ 40 para cada closer que alcance al menos el 40% del cash collected total del equipo</li>
       </ul>
     </div>
   </div>
@@ -1928,12 +1928,10 @@ function bonusTotals(){return bonusPeriods.map((_,index)=>closers.reduce((sum,cl
 function monthTotal(c){return c.weeks.slice(0,weeks.length).reduce((s,v)=>s+(v||0),0);}
 function getMonthlyCashShareBonusRows(){
   const teamTotal=closers.reduce((sum,closer)=>sum+monthTotal(closer),0);
-  const highestCash=Math.max(0,...closers.map(monthTotal));
-  const hasUniqueLeader=closers.filter((closer)=>monthTotal(closer)===highestCash).length===1;
   return closers.map((closer)=>{
     const cash=monthTotal(closer);
     const sharePct=teamTotal>0 ? cash/teamTotal*100 : 0;
-    const active=teamTotal>0 && sharePct>=MONTHLY_CASH_SHARE_BONUS_PCT && hasUniqueLeader && cash===highestCash;
+    const active=teamTotal>0 && sharePct>=MONTHLY_CASH_SHARE_BONUS_PCT;
     return {
       name:closer.name,
       cash,
@@ -2374,7 +2372,7 @@ function renderBonus(){
 
   if(tots.some(t=>t>0)){
     html+=`<div class="bonus-monthly-rule">
-      <div class="bonus-monthly-title"><span>Bono mensual al mayor cash del equipo</span><span>Meta ${MONTHLY_CASH_SHARE_BONUS_PCT}% · Premio ${fmt(MONTHLY_CASH_SHARE_BONUS_USD)}</span></div>
+      <div class="bonus-monthly-title"><span>Bono mensual por concentración de cash</span><span>Meta ${MONTHLY_CASH_SHARE_BONUS_PCT}% · Premio ${fmt(MONTHLY_CASH_SHARE_BONUS_USD)}</span></div>
       ${monthlyRows.map((row)=>`<div class="bonus-monthly-row">
         <span>${row.name}</span>
         <span class="bonus-monthly-share">${row.sharePct.toFixed(1)}%</span>
