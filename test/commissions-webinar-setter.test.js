@@ -214,7 +214,7 @@ test('ventas del webinar del doc: cruza cada una con su comprobante y avisa qué
  const out=service._test.buildWebinarDocSales({monthKey:'2026-11',comprobantesRows:rows,details:[{transactionId:'becq1',role:'Setter',sector:'comercial',area:'Comercial',commissionAmount:22500}],pending:[],reference:[]});
  assert.equal(out.length,doc.length);
  assert.match(out.find(r=>r.clientName===club.nombre).status,/no tiene setter asignado/);
- assert.match(out.find(r=>r.clientName==='Cesar Becq').status,/origen/);
+ const b=out.find(r=>r.clientName==='Cesar Becq');assert.match(b.status,/Aparte: Nahuel Iasci/);assert.equal(b.aparte,true);assert.equal(b.commissionAmount,null);assert.equal(out.find(r=>r.clientName===club.nombre).aparte,false);
  assert.match(out.find(r=>r.clientName==='Facundo Santomé').status,/Sin comprobante/);
  assert.deepEqual(service._test.buildWebinarDocSales({monthKey:'2026-10',comprobantesRows:rows,details:[],pending:[],reference:[]}),[]);
 });

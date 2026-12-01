@@ -1202,8 +1202,10 @@ function buildWebinarDocSales({ monthKey, comprobantesRows, details, pending, re
     const ref = reference.find(d => ids.has(d.transactionId));
     const receipt = receipts[0];
     let status;
+    const aparte = isNahuelSetter(row.setter);
     const receiptMonth = String(receipt?.f_acreditacion_only || receipt?.f_venta_only || '').slice(0, 7);
-    if (!receipt) status = 'Sin comprobante cargado';
+    if (aparte) status = 'Aparte: Nahuel Iasci se liquida en Setting, no entra en las comisiones de setters del webinar' + (!receipt ? ' (sin comprobante cargado)' : '');
+    else if (!receipt) status = 'Sin comprobante cargado';
     else if (receiptMonth && receiptMonth < '2026-11') status = `Comprobante anterior al webinar (${receiptMonth}): no corresponde a esta venta`;
     else if (pend) status = pend.reason;
     else if (setterDetail && setterDetail.sector === 'webinar') status = 'Comisión calculada';
@@ -1216,7 +1218,7 @@ function buildWebinarDocSales({ monthKey, comprobantesRows, details, pending, re
       product: row.club ? 'Club' : row.productos.join(', '), docAmountUsd: row.monto, callDate: String(row.inicio).slice(0, 10),
       receiptId: receipt?.id || null, receiptCashArs: receipt ? receipt.cash_collected_ars : null, receiptStatus: receipt?.estado || null,
       receiptDate: receipt ? (receipt.f_acreditacion_only || receipt.f_venta_only || null) : null, status,
-      commissionAmount: setterDetail ? setterDetail.commissionAmount : null
+      aparte, commissionAmount: !aparte && setterDetail ? setterDetail.commissionAmount : null
     };
   }).sort((a, b) => a.setter.localeCompare(b.setter, 'es') || a.clientName.localeCompare(b.clientName, 'es'));
 }

@@ -2170,15 +2170,21 @@
   }
 
   function renderWebinarDocSales() {
-    const sales = (state.dashboard?.webinarDocSales || []).filter(row => !state.webinarCampaign || state.webinarCampaign === '2026-11-26')
+    const all = (state.dashboard?.webinarDocSales || []).filter(row => !state.webinarCampaign || state.webinarCampaign === '2026-11-26')
       .filter(row => !state.webinarPerson || normalizeText(row.setter) === normalizeText(state.webinarPerson));
-    if (!sales.length) return '';
-    const withAmount = sales.filter(row => row.docAmountUsd);
-    return `<section class="comisiones-webinar-doc"><h3>Ventas del webinar por setter · ${formatInteger(sales.length)} ventas</h3>
-      <p>Todas las ventas del Webinar 2 según el doc de agendas (corte 30/11), cada una con la situación de su comprobante. Las ventas de Club no tienen monto ni fecha de compra en el doc: se muestra lo que dice su comprobante.</p>
-      <div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Ventas del webinar por setter"><table class="csm-table"><thead><tr><th>Setter</th><th>Cliente</th><th>Producto</th><th>Monto del doc</th><th>Cash del comprobante ARS</th><th>Situación de la comisión</th><th>Comisión ARS</th></tr></thead>
+    if (!all.length) return '';
+    const table = (sales, label) => {
+      const withAmount = sales.filter(row => row.docAmountUsd);
+      return `<div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="${label}"><table class="csm-table"><thead><tr><th>Setter</th><th>Cliente</th><th>Producto</th><th>Monto del doc</th><th>Cash del comprobante ARS</th><th>Situación de la comisión</th><th>Comisión ARS</th></tr></thead>
       <tbody>${sales.map(row => `<tr><td>${escapeHtml(row.setter)}<small>Closer: ${escapeHtml(row.closer || '-')}</small></td><td>${escapeHtml(row.clientName)}<small>Llamada ${escapeHtml(row.callDate)}</small></td><td>${escapeHtml(row.product || '-')}</td><td>${row.docAmountUsd ? `USD ${formatInteger(row.docAmountUsd)}` : 'Sin monto en el doc'}</td><td>${row.receiptCashArs === null || row.receiptCashArs === undefined ? '—' : formatCurrency(row.receiptCashArs)}<small>${escapeHtml(row.receiptStatus || 'Sin comprobante')}</small></td><td>${escapeHtml(row.status)}</td><td>${row.commissionAmount === null || row.commissionAmount === undefined ? '—' : formatCurrency(row.commissionAmount)}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><td colspan="3">Total</td><td>USD ${formatInteger(withAmount.reduce((sum, row) => sum + row.docAmountUsd, 0))}</td><td colspan="3"></td></tr></tfoot></table></div></section>`;
+      <tfoot><tr><td colspan="3">Total</td><td>USD ${formatInteger(withAmount.reduce((sum, row) => sum + row.docAmountUsd, 0))}</td><td colspan="3"></td></tr></tfoot></table></div>`;
+    };
+    const sales = all.filter(row => !row.aparte);
+    const aparte = all.filter(row => row.aparte);
+    return `<section class="comisiones-webinar-doc"><h3>Ventas del webinar por setter · ${formatInteger(sales.length)} ventas</h3>
+      <p>Ventas del Webinar 2 según el doc de agendas (corte 30/11), cada una con la situación de su comprobante. Las ventas de Club no tienen monto ni fecha de compra en el doc: se muestra lo que dice su comprobante.</p>
+      ${sales.length ? table(sales, 'Ventas del webinar por setter') : '<p>Sin ventas para estos filtros.</p>'}
+      ${aparte.length ? `<h3>Nahuel Iasci · aparte · ${formatInteger(aparte.length)} ventas</h3><p>Se liquida en Setting: no se mezcla con los setters del webinar ni suma a sus totales.</p>${table(aparte, 'Ventas de Nahuel Iasci, aparte')}` : ''}</section>`;
   }
 
   function renderWebinarBreakdown() {
