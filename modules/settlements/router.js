@@ -14,7 +14,7 @@ async function candidates(month,dashboard,all){
  function add(name,source,concept,amount,currency='USD'){const u=personForName(all,name);if(!u||!(amount>0))return;result.push({person_email:u.email,person_name:u.nombre||name,source_key:source,concept,amount:Math.round(amount*100)/100,currency});}
  for(const r of calculated.distributions){
   add(r.name,'sistema-agendas:periodos','Bono por objetivos quincenales / semanales',r.weeklyBonus);
-  add(r.name,'sistema-agendas:concentracion','Bono mensual · 40% del cash del equipo',r.monthlyBonus);
+  add(r.name,'sistema-agendas:concentracion','Bono mensual · Mayor cash del equipo (mínimo 40%)',r.monthlyBonus);
  }
  const performance=report.buildPerformanceBonus(calculated,kpiRows,kpiRules||{},checkpoints.entries||[],year,m);
  for(const r of performance)add(r.name,'sistema-agendas:kpis-50','Bono KPIs + 50% del cash del equipo · 1%',r.amount);

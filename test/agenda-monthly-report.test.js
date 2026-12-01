@@ -216,3 +216,20 @@ test('Sistema de Agendas integra la pestaña mensual y permite descargar un HTML
   assert.match(pageScript, /new Blob\(\[html\]/);
   assert.match(pageScript, /reporte_\$\{report\.MONTHS\[currentModel\.month\]\.toLowerCase\(\)\}_\$\{currentModel\.year\}_final\.html/);
 });
+
+for (const [amounts, winner] of [
+  [[400, 600], 'Patricia Conti'],
+  [[550, 450], 'Carlos Tu'],
+  [[400, 350, 250], 'Carlos Tu'],
+  [[390, 350, 260], null],
+  [[0, 0], null]
+]) {
+  test(`bono mensual único para el mayor cash con mínimo 40%: ${amounts}`, () => {
+    const names = ['Carlos Tu', 'Patricia Conti', 'Claudio Nicolini'];
+    const result = report.buildCashAndBonus(amounts.map((amount, i) => cash({
+      responsable_venta: names[i], cash_collected_neto: amount
+    })), {}, 2026, 7);
+    assert.equal(result.monthlyBonusTotal, winner ? 40 : 0);
+    assert.deepEqual(result.distributions.filter(row => row.monthlyBonus > 0).map(row => row.name), winner ? [winner] : []);
+  });
+}

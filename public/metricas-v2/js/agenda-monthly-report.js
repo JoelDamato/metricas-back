@@ -437,9 +437,11 @@
     });
 
     const teamTotal = [...byCloser.values()].reduce((sum, closer) => sum + closer.total, 0);
+    const highestCash = Math.max(0, ...[...byCloser.values()].map((closer) => closer.total));
+    const hasUniqueLeader = [...byCloser.values()].filter((closer) => closer.total === highestCash).length === 1;
     byCloser.forEach((closer, key) => {
       const sharePct = safeDiv(closer.total, teamTotal) * 100;
-      const monthlyBonus = teamTotal > 0 && sharePct >= 40 ? 40 : 0;
+      const monthlyBonus = teamTotal > 0 && sharePct >= 40 && hasUniqueLeader && closer.total === highestCash ? 40 : 0;
       const distribution = distributions.get(key);
       distribution.monthlyBonus = monthlyBonus;
       distribution.bonus = distribution.weeklyBonus + distribution.monthlyBonus;

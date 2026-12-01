@@ -266,7 +266,7 @@ test('mantiene los movimientos de CSM separados de los de agendas', async () => 
   assert.equal(csmReport.history.length, 12);
 });
 
-test('activa el bono de USD 40 al alcanzar 40% del cash mensual', () => {
+test('asigna el bono de USD 40 solo al mayor cash que alcance el 40%', () => {
   const viewPath = path.join(__dirname, '../public/metricas-v2/views/mag-sistema-agendas.html');
   const html = fs.readFileSync(viewPath, 'utf8');
   const start = html.indexOf('function monthTotal(c)');
@@ -286,7 +286,7 @@ test('activa el bono de USD 40 al alcanzar 40% del cash mensual', () => {
   const rows = context.getMonthlyCashShareBonusRows();
 
   assert.equal(rows.find((row) => row.name === 'Closer A').sharePct, 40);
-  assert.equal(rows.find((row) => row.name === 'Closer A').active, true);
-  assert.equal(rows.find((row) => row.name === 'Closer A').bonus, 40);
+  assert.equal(rows.find((row) => row.name === 'Closer A').active, false);
+  assert.equal(rows.find((row) => row.name === 'Closer A').bonus, 0);
   assert.equal(rows.find((row) => row.name === 'Closer B').bonus, 40);
 });
