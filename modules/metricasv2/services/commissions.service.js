@@ -1204,7 +1204,7 @@ function buildWebinarDocSales({ monthKey, comprobantesRows, details, pending, re
     let status;
     const aparte = isNahuelSetter(row.setter);
     const receiptMonth = String(receipt?.f_acreditacion_only || receipt?.f_venta_only || '').slice(0, 7);
-    if (aparte) status = 'Aparte: Nahuel Iasci se liquida en Setting, no entra en las comisiones de setters del webinar' + (!receipt ? ' (sin comprobante cargado)' : '');
+    if (aparte) status = 'Aparte: Nahuel Iasci se liquida en Setting, no entra en las comisiones de setters del webinar' + (!receipt ? ' (sin comprobante cargado)' : (hasRecordedWebinarOrigin(receipt) ? '' : `; el comprobante tiene origen «${receipt.origen_actual || 'sin origen'}»: no es origen webinar, no se cuenta como venta del webinar`));
     else if (!receipt) status = 'Sin comprobante cargado';
     else if (receiptMonth && receiptMonth < '2026-11') status = `Comprobante anterior al webinar (${receiptMonth}): no corresponde a esta venta`;
     else if (pend) status = pend.reason;
