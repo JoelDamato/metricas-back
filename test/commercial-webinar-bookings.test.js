@@ -35,3 +35,13 @@ test('a sale stamped at UTC midnight still matches the lead of that appointment 
  assert.deepEqual(scopedSales([sale],[lead],[],'webinar-2'),[sale]);
  assert.deepEqual(scopedSales([sale],[lead],[],'unassigned'),[]);
 });
+
+test('a sale loaded with an earlier launch booking date still counts for Webinar 2 when the contact attended a Webinar 2-era call before buying',()=>{
+ const lead={id:'l',ghlid:'q',origen:'Webinar',webinar_id:'unassigned',fecha_agenda:'2026-10-28T00:00:00',fecha_llamada:'2026-11-27',llamada_meg:'Efectuada',aplica:'Aplica'};
+ const sale={id:'s',ghlid:'q',origen:'Webinar',f_venta:'2026-11-27T03:00:00+00:00',fecha_de_agendamiento:'2026-10-28T03:00:00+00:00'};
+ assert.deepEqual(scopedSales([sale],[lead],[],'webinar-2'),[sale]);
+ assert.deepEqual(scopedSales([sale],[lead],[],'unassigned'),[]);
+ const early={...lead,fecha_llamada:'2026-10-29'};
+ assert.deepEqual(scopedSales([sale],[early],[],'webinar-2'),[]);
+ assert.deepEqual(scopedSales([{...sale,f_venta:'2026-11-26T03:00:00+00:00'}],[lead],[],'webinar-2'),[]);
+});

@@ -142,6 +142,20 @@ function scopedRows(legacyRows, bookingRows, webinar) {
   });
 }
 
+// A sale whose booking date was loaded from an earlier launch still belongs to Webinar 2
+// when the same contact had its Webinar call on/after the cohort start and bought afterwards.
+const WEBINAR_CALLS_FROM = '2026-11-25';
+function soldAfterWebinarCall(sale, legacyRows) {
+  if (!sale.ghlid || !/webinar/i.test(String(sale.origen || ''))) return false;
+  const soldInstant = Date.parse(sale.f_venta);
+  if (!Number.isFinite(soldInstant)) return false;
+  const soldDay = argentineDate.format(soldInstant);
+  return legacyRows.some(row => row.ghlid === sale.ghlid && row.aplica === 'Aplica' &&
+    row.llamada_meg === 'Efectuada' && /webinar/i.test(String(row.origen || '')) &&
+    String(row.fecha_llamada || '').slice(0,10) >= WEBINAR_CALLS_FROM &&
+    String(row.fecha_llamada).slice(0,10) <= soldDay);
+}
+
 function scopedSales(sales, legacyRows, bookings, webinar) {
   const bookingDays=groupByAppointmentDay(bookings.filter(row=>row.aplica==='Aplica'));
   const leadDays=groupByAppointmentDay(legacyRows.map(row=>({...row,fecha_llamada:row.fecha_agenda})));
@@ -152,6 +166,7 @@ function scopedSales(sales, legacyRows, bookings, webinar) {
     const utcDay=new Date(instant).toISOString().slice(0,10);
     const keys=[...new Set([localDay,utcDay])].map(day=>sale.ghlid+'|'+day);
     if (keys.some(key=>bookingDays.has(key))) return webinar===WEBINAR;
+    if (soldAfterWebinarCall(sale,legacyRows)) return webinar===WEBINAR;
     const explicit=/webinar[^0-9]*(26[/ -]11|28[/ -]10)/i.exec(sale.origen)?.[1];
     if (explicit) return webinar===(explicit.startsWith('26')?WEBINAR:'webinar-1');
     const possible=new Set(keys.flatMap(key=>leadDays.get(key)||[]).map(row=>row.webinar_id));
