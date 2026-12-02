@@ -2194,20 +2194,22 @@
       && (!state.webinarType || normalizeText(row.tipo) === state.webinarType);
     const details = monthDetails.filter(campaignMatch);
     const monthlyPeople = buildWebinarPersonRows(monthDetails, true);
-    const people = buildWebinarPersonRows(details, !state.webinarCampaign, (state.dashboard?.webinarPending || []).filter(campaignMatch));
+    const docSalesAll = (state.dashboard?.webinarDocSales || []).filter(row => !row.aparte && (!state.webinarCampaign || state.webinarCampaign === '2026-11-26'));
+    const people = buildWebinarPersonRows(details, !state.webinarCampaign, [...(state.dashboard?.webinarPending || []).filter(campaignMatch), ...docSalesAll]);
     const totals = summarizeWebinarDetails(details);
+    const docSalesOf = person => docSalesAll.filter(row => normalizeText(row.setter) === normalizeText(person)).length;
     const references = getWebinarMonthDetails(true).filter(campaignMatch).filter(detailMatch);
     const referenceTotals = summarizeWebinarDetails(references);
     const pending = (state.dashboard?.webinarPending || []).filter(campaignMatch).filter(detailMatch);
     document.getElementById('commissionWebinarBreakdown').innerHTML = `
       <h3>Por persona · ${state.webinarCampaign ? escapeHtml(webinarCampaignLabel(state.webinarCampaign)) : 'Todas las campañas'}</h3>
       <p>Las agendas vendidas del mes determinan la escala y se mantienen al filtrar la campaña. Ventas, cobranzas y cash corresponden a esta selección, acreditados en ${escapeHtml(getMonthLabel(state.month))}. Cada comprobante conserva su porcentaje; las cobranzas no suman ventas nuevas.</p>
-      <div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Resumen por setter y campaña"><table class="csm-table"><thead><tr><th>Setter</th><th>Agendas vendidas del mes</th><th>Ventas acreditadas</th><th>Cobranzas</th><th>Cash neto ARS</th><th>Base comisionable ARS</th><th>% aplicados</th><th>Comisión ARS</th><th>Detalle</th></tr></thead>
+      <div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Resumen por setter y campaña"><table class="csm-table"><thead><tr><th>Setter</th><th>Agendas vendidas del mes</th><th>Ventas del doc de agendas</th><th>Ventas acreditadas</th><th>Cobranzas</th><th>Cash neto ARS</th><th>Base comisionable ARS</th><th>% aplicados</th><th>Comisión ARS</th><th>Detalle</th></tr></thead>
         <tbody>${people.map(row => {
           const month = monthlyPeople.find(person => normalizeText(person.person) === normalizeText(row.person));
-          return `<tr><td>${escapeHtml(row.person)}${state.webinarCampaign && month ? `<small>Total del mes: ${formatCurrency(month.cashArs)} cash · ${renderWebinarCommission(month)} comisión</small>` : ''}</td><td data-webinar-month-agendas>${formatInteger(row.agendas)}</td><td>${formatInteger(row.sales)}</td><td>${formatInteger(row.collections)}</td><td>${formatCurrency(row.cashArs)}</td><td>${formatCurrency(row.baseAmount)}</td><td>${row.rates.length ? row.rates.map(formatPercent).join(' / ') : '—'}${row.pendingCount ? '<small>Con comisión pendiente</small>' : ''}</td><td>${renderWebinarCommission(row)}</td><td><button type="button" class="comisiones-inline-link" data-webinar-person="${escapeHtml(row.person)}">Ver detalle</button></td></tr>`;
-        }).join('') || '<tr><td colspan="9">Sin movimientos de setters para esta campaña en el mes.</td></tr>'}</tbody>
-        <tfoot><tr><td>Total de la campaña</td><td>—</td><td>${formatInteger(totals.sales)}</td><td>${formatInteger(totals.collections)}</td><td>${formatCurrency(totals.cashArs)}</td><td>${formatCurrency(totals.baseAmount)}</td><td></td><td>${renderWebinarCommission(totals)}</td><td></td></tr></tfoot></table></div>
+          return `<tr><td>${escapeHtml(row.person)}${state.webinarCampaign && month ? `<small>Total del mes: ${formatCurrency(month.cashArs)} cash · ${renderWebinarCommission(month)} comisión</small>` : ''}</td><td data-webinar-month-agendas>${formatInteger(row.agendas)}</td><td data-webinar-doc-sales>${formatInteger(docSalesOf(row.person))}</td><td>${formatInteger(row.sales)}</td><td>${formatInteger(row.collections)}</td><td>${formatCurrency(row.cashArs)}</td><td>${formatCurrency(row.baseAmount)}</td><td>${row.rates.length ? row.rates.map(formatPercent).join(' / ') : '—'}${row.pendingCount ? '<small>Con comisión pendiente</small>' : ''}</td><td>${renderWebinarCommission(row)}</td><td><button type="button" class="comisiones-inline-link" data-webinar-person="${escapeHtml(row.person)}">Ver detalle</button></td></tr>`;
+        }).join('') || '<tr><td colspan="10">Sin movimientos de setters para esta campaña en el mes.</td></tr>'}</tbody>
+        <tfoot><tr><td>Total de la campaña</td><td>—</td><td>${formatInteger(docSalesAll.length)}</td><td>${formatInteger(totals.sales)}</td><td>${formatInteger(totals.collections)}</td><td>${formatCurrency(totals.cashArs)}</td><td>${formatCurrency(totals.baseAmount)}</td><td></td><td>${renderWebinarCommission(totals)}</td><td></td></tr></tfoot></table></div>
       ${renderWebinarDocSales()}
       <h3 id="commissionWebinarReceiptsHeading" tabindex="-1">Comprobantes · ${escapeHtml(state.webinarPerson || 'Todas las personas')}</h3>
       ${renderWebinarReceipts(details.filter(detailMatch))}
