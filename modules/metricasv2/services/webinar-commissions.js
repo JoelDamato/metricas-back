@@ -91,6 +91,7 @@ function webinarSoldAgendaCounts(rows) {
   return counts;
 }
 function webinarPct(agendas) { return agendas <= 11 ? 0.03 : 0.035; }
+const WEBINAR_CLUB_SETTER_PCT = 0.15;
 function buildWebinarSummary(details) {
   const people = new Map();
   for (const detail of details.filter(row => row.sector === 'webinar')) {
@@ -104,4 +105,4 @@ function buildWebinarSummary(details) {
   }
   return [...people.values()].map(person => ({ cashArs: 0, commissionAmount: 0, transactions: 0, ...person, pct: webinarPct(person.agendas) })).sort((a,b) => a.person.localeCompare(b.person,'es'));
 }
-module.exports = { hasRecordedWebinarOrigin, webinarReceiptCredit, webinarTransactionCredit, canMatchNovemberBooking, withVerifiedNovemberBookings, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary };
+module.exports = { hasRecordedWebinarOrigin, webinarReceiptCredit, webinarTransactionCredit, canMatchNovemberBooking, withVerifiedNovemberBookings, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary, WEBINAR_CLUB_SETTER_PCT };

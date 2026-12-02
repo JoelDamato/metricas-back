@@ -218,3 +218,18 @@ test('ventas del webinar del doc: cruza cada una con su comprobante y avisa qué
  assert.match(out.find(r=>r.clientName==='Facundo Santomé').status,/Sin comprobante/);
  assert.deepEqual(service._test.buildWebinarDocSales({monthKey:'2026-10',comprobantesRows:rows,details:[],pending:[],reference:[]}),[]);
 });
+
+test('Club vendido en webinar: el setter cobra 15% de la venta; sin origen webinar o en cobranzas no cobra (SOL-261202-18)',()=>{
+ const clubId='10000000-0000-4000-8000-000000000150';
+ const club={...base,id:clubId,ghlid:'clubw',producto_format:'Club',origen_actual:'Webinar',webinarSetters:['Brenda Damato']};
+ const payment={...club,id:'club-pay',tipo:'Cobranza',producto_format:'',venta_relacionada:clubId};
+ const noWebinar={...base,id:'club-no',ghlid:'clubn',producto_format:'Club',origen_actual:'Instagram',webinarSetters:['Brenda Damato']};
+ const details=run([club,payment,noWebinar]);
+ const setter=details.filter(d=>d.sector==='webinar');
+ assert.equal(setter.length,1);
+ assert.equal(setter[0].transactionId,clubId);assert.equal(setter[0].person,'Brenda Damato');
+ assert.equal(setter[0].commissionPct,.15);
+ assert.equal(setter[0].commissionAmount,setter[0].baseAmount*.15);
+ assert(setter[0].baseAmount>0);
+ assert(details.some(d=>d.transactionId===clubId&&d.role==='Closer'));
+});

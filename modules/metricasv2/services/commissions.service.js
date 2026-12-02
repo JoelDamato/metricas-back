@@ -1,6 +1,6 @@
 const { buildAgendaCredits } = require('./commission-agenda-credits');
 const { hasRecordedWebinarOrigin, webinarTransactionCredit, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary,
-  canMatchNovemberBooking, withVerifiedNovemberBookings } = require('./webinar-commissions');
+  canMatchNovemberBooking, withVerifiedNovemberBookings, WEBINAR_CLUB_SETTER_PCT } = require('./webinar-commissions');
 const webinarDoc = require('../../commercial-objectives/webinar-doc');
 const { getSnapshot: getWebinarNovemberBookings } = require('../../commercial-objectives/webinar-bookings');
 const { extractWebinarSetters, extractWebinarContact, effectiveSetter, belongsToOtherWebinarSetter, isNahuelClubSale, retryRead } = require('./webinar-setter.service');
@@ -1399,9 +1399,12 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
 
     const webinarSetter = row.webinarCredit?.setter;
     if (webinarSetter && !isNahuelSetter(webinarSetter)) {
-      if (hasProductInReceiptChain(row, sourceById, isClubProduct)) return;
+      // Club: el setter del webinar cobra 15% de la venta (SOL-261202-18). Sólo ventas Club con
+      // origen webinar registrado; las cobranzas y encadenados de Club siguen sin comisión de setter.
+      const isWebinarClubSale = isClub && type === 'venta' && row.webinarCredit?.recordedWebinar;
+      if (hasProductInReceiptChain(row, sourceById, isClubProduct) && !isWebinarClubSale) return;
       const agendas = webinarCounts.get(normalizeText(webinarSetter))?.agendas || 0;
-      const pct = webinarPct(agendas);
+      const pct = isWebinarClubSale ? WEBINAR_CLUB_SETTER_PCT : webinarPct(agendas);
       const baseAmount = row.commission_base_ars;
       if (baseAmount > 0) details.push({
         id: `${row.id}:setter`, transactionId: row.id, person: webinarSetter,
@@ -1415,7 +1418,8 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
         cashUsd: row.cash_usd, cashArs: row.cash_collected_ars, ...buildDetailFinancials(row),
         baseAmount, commissionPct: pct, commissionAmount: baseAmount * (pct || 0),
         pendingCommission: pct === null, bonusUsd: 0, bonusArs: 0, isBonus: false,
-        sourceRule: agendas <= 11 ? 'Setters Webinar: 0 a 11 agendas vendidas, 3%' : 'Setters Webinar: desde 12 agendas vendidas, 3,5%',
+        sourceRule: isWebinarClubSale ? 'Setters Webinar · Club: 15% de la venta'
+          : (agendas <= 11 ? 'Setters Webinar: 0 a 11 agendas vendidas, 3%' : 'Setters Webinar: desde 12 agendas vendidas, 3,5%'),
         counters: { agendas, clubSalesSequential: 0 }
       });
       return;
