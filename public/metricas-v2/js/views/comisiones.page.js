@@ -2182,7 +2182,7 @@
     const sales = all.filter(row => !row.aparte);
     const aparte = all.filter(row => row.aparte);
     return `<section class="comisiones-webinar-doc"><h3>Ventas del webinar por setter · ${formatInteger(sales.length)} ventas</h3>
-      <p>Ventas del Webinar 2 (corte 30/11), cada una con la situación de su comprobante. Las ventas de Club no tienen monto ni fecha de compra en el doc: se muestra lo que dice su comprobante.</p>
+      <p>Ventas del Webinar 2 (corte 30/11), cada una con la situación de su comprobante. Las ventas de Club no tienen monto ni fecha de compra: se muestra lo que dice su comprobante.</p>
       ${sales.length ? table(sales, 'Ventas del webinar por setter') : '<p>Sin ventas para estos filtros.</p>'}
       ${aparte.length ? `<h3>Nahuel Iasci · aparte · ${formatInteger(aparte.length)} ventas</h3><p>Se liquida en Setting: no se mezcla con los setters del webinar ni suma a sus totales.</p>${table(aparte, 'Ventas de Nahuel Iasci, aparte')}` : ''}</section>`;
   }
