@@ -47,3 +47,9 @@
 #commissionWebinarPanel :focus-visible{outline:2px solid #92c1ff;outline-offset:3px}
 @media(max-width:900px){#commissionWebinarPanel .comisiones-webinar-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#commissionWebinarPanel .comisiones-webinar-kpis,#commissionWebinarPanel .comisiones-webinar-toolbar{grid-template-columns:1fr}#commissionWebinarPanel .comisiones-webinar-toolbar label{width:100%;min-width:0}}
+
+#commissionWebinarPanel .comisiones-webinar-marketing{min-width:0}
+#commissionWebinarPanel .comisiones-webinar-marketing input{width:110px;min-height:44px;box-sizing:border-box;padding:10px;border:1px solid #436181;border-radius:10px;background:#0b1c31;color:#edf4ff}
+#commissionWebinarPanel .comisiones-webinar-marketing td{vertical-align:top}
+#commissionWebinarPanel .nahuel-pending{padding:14px;border:1px solid #a77d32;border-radius:10px;background:#352b19;color:#f8dc9a}
+#commissionWebinarPanel .nahuel-receipts summary{cursor:pointer;padding:12px 0}

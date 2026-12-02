@@ -54,6 +54,10 @@ router.post('/pdi', controller.upsertPdiRecord);
 router.delete('/pdi/:closerKey', controller.deletePdiRecord);
 router.get('/commissions/config', controller.getCommissionConfig);
 router.post('/commissions/config', controller.saveCommissionConfig);
+router.post('/commissions/config/webinar-nahuel', async (req,res,next) => {
+  try { res.json({ok:true,rate:await require('../modules/metricasv2/services/webinar-nahuel').writeRate(req.authUser,req.body)}); }
+  catch(error) { next(error); }
+});
 router.post('/commissions/config/default', controller.saveDefaultCommissionConfig);
 router.post('/commissions/config/lock', controller.lockCommissionMonth);
 router.get('/alertas-operativas', controller.getOperationalAlertsData);

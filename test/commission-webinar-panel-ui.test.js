@@ -284,11 +284,10 @@ test('el monto registrado pendiente distingue ausencia de datos, cero y un impor
   assert.doesNotMatch(harness.element('commissionWebinarPanel').innerHTML, /\$1234\.50/);
 });
 
-test('el guardado de Randazzo rechaza un dashboard perteneciente a otro mes', async () => {
-  const harness = makeHarness();
-  harness.state.dashboard.month = '2026-10';
-  harness.renderWebinarPanel();
-  harness.element('commissionWebinarNahuelPct').value = '5';
-  await harness.element('saveWebinarNahuelPct').listeners.click();
-  assert.deepEqual(harness.saveCalls, []);
+test('el resumen de Randazzo no ofrece un porcentaje mensual global', () => {
+  const harness = makeHarness();harness.renderWebinarPanel();
+  const html=harness.element('commissionWebinarPanel').innerHTML;
+  assert.match(html,/Comisiones por webinar/);
+  assert.doesNotMatch(html,/commissionWebinarNahuelPct|saveWebinarNahuelPct/);
+  assert.deepEqual(harness.saveCalls,[]);
 });

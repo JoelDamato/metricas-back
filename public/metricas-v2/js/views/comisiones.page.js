@@ -2030,14 +2030,7 @@
         </div>
         <div id="commissionWebinarBreakdown"></div>
       </section>
-      <section class="card comisiones-webinar-marketing"><h2>Marketing · Nahuel Randazzo</h2>
-        <p>Cash collected de webinar acreditado en ${escapeHtml(getMonthLabel(state.month))}. Se incluyen las ventas y cobranzas conciliadas con origen webinar en el comprobante o en la venta vinculada.</p>
-        <p>Este cálculo mensual no cambia con los filtros de campaña o persona de arriba.</p>
-        <div class="table-wrap"><table><thead><tr><th>Persona</th><th>% comisión</th><th>Cash collected webinar</th><th>Comisión</th></tr></thead>
-        <tbody><tr><td>Nahuel Randazzo</td><td><input id="commissionWebinarNahuelPct" aria-label="Porcentaje de comisión de Nahuel Randazzo" type="number" min="0" max="100" step="0.01" required value="${Number((nahuel.pct * 100).toFixed(8))}" ${disabled}></td><td>${formatCurrency(nahuel.cashArs)}</td><td id="commissionWebinarNahuelAmount">${formatCurrency(nahuel.commissionAmount)}</td></tr></tbody></table></div>
-        <button type="button" id="saveWebinarNahuelPct" ${disabled}>Guardar porcentaje del mes</button>
-        <p id="commissionWebinarNahuelFeedback" role="status">${disabled ? 'Mes cerrado: el porcentaje no se puede modificar.' : ''}</p>
-      </section>`;
+      ${renderNahuelWebinarSummary(nahuel, disabled)}`;
     renderWebinarBreakdown();
     [['commissionWebinarCampaign', 'webinarCampaign'], ['commissionWebinarPerson', 'webinarPerson'], ['commissionWebinarType', 'webinarType']].forEach(([id, key]) => {
       document.getElementById(id).addEventListener('change', event => {
@@ -2045,34 +2038,57 @@
         renderWebinarBreakdown();
       });
     });
-    const input = document.getElementById('commissionWebinarNahuelPct');
-    const button = document.getElementById('saveWebinarNahuelPct');
-    const feedback = document.getElementById('commissionWebinarNahuelFeedback');
-    input.addEventListener('input', () => {
-      document.getElementById('commissionWebinarNahuelAmount').textContent = input.validity.valid
-        ? formatCurrency(nahuel.cashArs * Number(input.value) / 100) : '—';
-      feedback.textContent = 'Cambios sin guardar';
+    document.querySelectorAll('[data-nahuel-save]').forEach(button => {
+      const campaign = button.dataset.nahuelSave;
+      const input = document.querySelector(`[data-nahuel-pct="${campaign}"]`);
+      const feedback = document.querySelector(`[data-nahuel-feedback="${campaign}"]`);
+      input.addEventListener('input', () => { feedback.textContent = 'Cambios sin guardar'; });
+      button.addEventListener('click', async () => {
+        if (state.dashboard?.locked || state.dashboard?.month !== state.month || button.disabled || !input.reportValidity()) return;
+        const group = nahuel.campaigns.find(row => row.campaign === campaign);
+        button.disabled = input.disabled = monthInput.disabled = true;
+        feedback.textContent = 'Guardando…';
+        try {
+          await window.http.postJson('/api/metricas/commissions/config/webinar-nahuel', {
+            month: state.month, campaign, pct: Number(input.value) / 100, revision: group.revision
+          });
+          await loadPage();
+          const current = document.querySelector(`[data-nahuel-feedback="${campaign}"]`);
+          if (current) current.textContent = 'Porcentaje guardado para este webinar.';
+        } catch (error) {
+          feedback.textContent = error.message || 'No pude guardar el porcentaje.';
+        } finally {
+          button.disabled = input.disabled = Boolean(state.dashboard?.locked);
+          monthInput.disabled = false;
+        }
+      });
     });
-    button.addEventListener('click', async () => {
-      if (state.dashboard?.locked || (state.dashboard?.month && state.dashboard.month !== state.month) || button.disabled || !input.reportValidity()) return;
-      button.disabled = true;
-      input.disabled = true;
-      monthInput.disabled = true;
-      feedback.textContent = 'Guardando…';
-      try {
-        await window.metricasApi.saveCommissionConfig({ month: state.month, config: {
-          global: { webinarNahuelRandazzoPct: Number(input.value) / 100 }
-        } });
-        await loadPage();
-        document.getElementById('commissionWebinarNahuelFeedback').textContent = 'Porcentaje guardado para este mes.';
-      } catch (error) {
-        feedback.textContent = error.message || 'No pude guardar el porcentaje.';
-      } finally {
-        button.disabled = Boolean(state.dashboard?.locked);
-        input.disabled = Boolean(state.dashboard?.locked);
-        monthInput.disabled = false;
-      }
-    });
+  }
+
+  function renderNahuelWebinarSummary(nahuel, disabled) {
+    const money = value => value == null ? 'Pendiente' : formatCurrency(value);
+    const campaigns = nahuel.campaigns || [];
+    const details = nahuel.details || [];
+    const pending = Number(nahuel.pendingTransactions || 0);
+    const rowInput = row => row.campaign === 'undated' ? 'Falta identificar webinar'
+      : disabled ? (row.pct == null ? 'Sin porcentaje' : formatPercent(row.pct))
+      : `<input data-nahuel-pct="${escapeHtml(row.campaign)}" aria-label="Porcentaje de Nahuel para ${escapeHtml(webinarCampaignLabel(row.campaign))}" type="number" min="0" max="100" step="0.01" required value="${row.pct == null ? '' : Number((row.pct * 100).toFixed(6))}" placeholder="Sin definir">`;
+    return `<section class="card comisiones-webinar-marketing"><h2>Nahuel Randazzo · Comisiones por webinar</h2>
+      <p>Importes cobrados en ${escapeHtml(getMonthLabel(state.month))}, separados por webinar. Cada venta y cobranza conserva el porcentaje de su webinar de origen.</p>
+      <p>Base: importe cobrado de cada comprobante conciliado, en pesos y por fecha de acreditación. El porcentaje se guarda para ese webinar y se aplica también a sus cobranzas de otros meses. Los meses cerrados conservan sus porcentajes.</p>
+      ${pending ? `<p class="nahuel-pending" role="status">Falta completar el cálculo de ${formatInteger(pending)} comprobantes. Revisá los porcentajes o el webinar indicado en el detalle.</p>` : ''}
+      ${disabled ? '<p>Mes cerrado: los porcentajes no se pueden modificar desde este mes.</p>' : ''}
+      <div class="comisiones-webinar-table" tabindex="0" role="region" aria-label="Comisiones de Nahuel por webinar"><table><thead><tr>
+        <th>Webinar</th><th>% del webinar</th><th>Cobrado por ventas</th><th>Comisión ventas</th><th>Cobrado por cobranzas</th><th>Comisión cobranzas</th><th>Total comisión</th><th></th>
+      </tr></thead><tbody>${campaigns.map(row => `<tr>
+        <td>${escapeHtml(webinarCampaignLabel(row.campaign))}</td><td>${rowInput(row)}</td>
+        <td>${formatCurrency(row.salesCashArs)}<small>${formatInteger(row.sales)} ventas</small></td><td>${money(row.salesCommissionArs)}</td>
+        <td>${formatCurrency(row.collectionsCashArs)}<small>${formatInteger(row.collections)} cobranzas</small></td><td>${money(row.collectionsCommissionArs)}</td>
+        <td>${money(row.commissionAmount)}</td><td>${!disabled && row.campaign !== 'undated' ? `<button type="button" class="button-secondary" data-nahuel-save="${escapeHtml(row.campaign)}">Guardar %</button><small role="status" data-nahuel-feedback="${escapeHtml(row.campaign)}"></small>` : ''}</td>
+      </tr>`).join('') || '<tr><td colspan="8">No hay ventas ni cobranzas de webinar conciliadas en este mes.</td></tr>'}</tbody>
+      <tfoot><tr><th>${pending ? 'Subtotal calculado del mes' : 'Total del mes'}</th><td></td><td>${formatCurrency(nahuel.salesCashArs || 0)}</td><td>${money(nahuel.salesCommissionArs)}</td><td>${formatCurrency(nahuel.collectionsCashArs || 0)}</td><td>${money(nahuel.collectionsCommissionArs)}</td><td>${formatCurrency(nahuel.knownCommissionArs ?? nahuel.commissionAmount ?? 0)}</td><td></td></tr></tfoot></table></div>
+      ${details.length ? `<details class="nahuel-receipts"><summary>Ver ${formatInteger(details.length)} comprobantes del mes</summary><div class="comisiones-webinar-table" tabindex="0" role="region" aria-label="Detalle de comisiones de Nahuel"><table><thead><tr><th>Webinar</th><th>Cliente</th><th>Tipo</th><th>Acreditación</th><th>Importe cobrado</th><th>Porcentaje</th><th>Comisión</th></tr></thead><tbody>${details.map(row => `<tr><td>${escapeHtml(webinarCampaignLabel(row.campaign))}</td><td>${escapeHtml(row.clientName)}</td><td>${escapeHtml(row.tipo)}</td><td>${formatDetailDate(row.date)}</td><td>${formatCurrency(row.cashArs)}</td><td>${row.pct == null ? 'Sin definir' : formatPercent(row.pct)}</td><td>${money(row.commissionAmount)}${row.pendingReason ? `<small>${escapeHtml(row.pendingReason)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    </section>`;
   }
 
   function getWebinarCampaign(row) {

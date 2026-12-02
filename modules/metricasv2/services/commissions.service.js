@@ -1,3 +1,4 @@
+const webinarNahuel = require('./webinar-nahuel');
 const { buildAgendaCredits } = require('./commission-agenda-credits');
 const { hasRecordedWebinarOrigin, webinarTransactionCredit, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary,
   canMatchNovemberBooking, withVerifiedNovemberBookings, WEBINAR_CLUB_SETTER_PCT } = require('./webinar-commissions');
@@ -258,6 +259,7 @@ function normalizeConfig(rawConfig = {}) {
   const config = rawConfig && typeof rawConfig === 'object' ? rawConfig : {};
   return {
     version: 1,
+    webinarNahuelRates: webinarNahuel.normalizeRates(config.webinarNahuelRates),
     global: {
       webinarNahuelRandazzoPct: Number(config.global?.webinarNahuelRandazzoPct ?? 0),
       minimumSetterPct: Number(config.global?.minimumSetterPct ?? DEFAULT_CONFIG.global.minimumSetterPct),
@@ -1710,27 +1712,7 @@ function hasProductInReceiptChain(row, byId, predicate) {
 }
 
 function buildWebinarNahuelSummary({ monthKey, config, comprobantesRows = [] }) {
-  const rows = normalizeComprobanteRows(comprobantesRows);
-  const rowsById = new Map(rows.map(row => [row.id, row]));
-  const receipts = new Map();
-
-  for (const row of rows) {
-    const type = normalizeText(row.tipo);
-    if (!row.id || receipts.has(row.id) || !['venta', 'cobranza'].includes(type)) continue;
-    if (!matchesMonth(row.f_acreditacion_only, monthKey) || !isSettledCommissionReceipt(row)) continue;
-    if (config.global.includeOnlyVerified && !row.verified_for_commissions) continue;
-
-    // A contact can join several launches. Use the receipt's history, not its
-    // contact's current assignment, to determine which cash came from a webinar.
-    if (!hasRecordedWebinarOrigin(row)) {
-      const saleId = type === 'cobranza' ? saleOverrides.saleIdFor(row, rowsById) : null;
-      if (!saleId || !hasRecordedWebinarOrigin(rowsById.get(saleId))) continue;
-    }
-    receipts.set(row.id, row);
-  }
-  const cashArs = [...receipts.values()].reduce((sum, row) => sum + safeNumber(row.cash_collected_ars), 0);
-  const pct = config.global.webinarNahuelRandazzoPct;
-  return { person: 'Nahuel Randazzo', cashArs, pct, commissionAmount: cashArs * pct, transactions: receipts.size };
+  return webinarNahuel.buildSummary({ monthKey, config, rows: normalizeComprobanteRows(comprobantesRows) });
 }
 
 function buildMarketingAreaSummary({ monthKey, config, comprobantesRows = [] }) {
@@ -1808,13 +1790,14 @@ function buildAreaCommissionData(details, marketingArea, sourceRows = [], monthK
 
 async function getCommissionConfig(monthKey) {
   const safeMonth = normalizeMonthKey(monthKey);
-  const defaultRow = await readDefaultConfigRow();
-  const snapshotRow = await readMonthSnapshotRow(safeMonth);
+  const [defaultRow, snapshotRow] = await Promise.all([readDefaultConfigRow(), readMonthSnapshotRow(safeMonth)]);
 
   const defaultConfig = normalizeConfig(defaultRow?.config || DEFAULT_CONFIG);
   const effectiveConfig = snapshotRow?.config
     ? normalizeConfig(snapshotRow.config)
-    : defaultConfig;
+    : { ...defaultConfig };
+  // Open months use the webinar's rate; a closed month retains its saved rates.
+  if (!snapshotRow?.locked) effectiveConfig.webinarNahuelRates = await webinarNahuel.readRates();
 
   return {
     month: safeMonth,
@@ -1834,7 +1817,7 @@ async function saveCommissionConfig(monthKey, patch, user) {
     throw error;
   }
 
-  const merged = applyConfigPatch(current.config, patch);
+  const merged = applyConfigPatch(current.config, { ...patch, webinarNahuelRates: current.config.webinarNahuelRates });
   const saved = await upsertTableRow('commission_month_snapshots', {
     month_key: normalizeMonthKey(monthKey),
     config: merged,

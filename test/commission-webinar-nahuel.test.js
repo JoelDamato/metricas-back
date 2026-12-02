@@ -56,37 +56,20 @@ test('respeta la verificación y guarda el porcentaje sin alterar otras reglas',
   assert.doesNotThrow(() => validateConfig({ global: { webinarNahuelRandazzoPct: 0 } }));
 });
 
-test('input previsualiza comisión, guarda un parche mensual y bloquea meses cerrados', async () => {
-  const fs = require('node:fs');
-  const vm = require('node:vm');
+test('el resumen muestra venta y cobranza por webinar y distingue tasas pendientes de un cero definido', () => {
+  const fs = require('node:fs'), vm = require('node:vm');
   const source = fs.readFileSync('public/metricas-v2/js/views/comisiones.page.js', 'utf8');
-  const code = source.slice(source.indexOf('  function renderWebinarPanel()'), source.indexOf('  function refreshCommissionViews()'));
-  const elements = new Map();
-  const element = id => {
-    if (!elements.has(id)) elements.set(id, { value: '5', validity: { valid: true }, listeners: {}, reportValidity: () => true,
-      addEventListener(event, listener) { this.listeners[event] = listener; } });
-    return elements.get(id);
-  };
-  const saved = [];
-  const state = { month: '2026-11', dashboard: { webinarNahuel: { cashArs: 200000, pct: .025, commissionAmount: 5000 }, locked: false } };
-  const context = { state, document: { getElementById: element, querySelectorAll: () => [] }, formatCurrency: value => String(value),
-    formatInteger: value => String(value ?? 0), getMonthLabel: value => value,
-    normalizeText: value => String(value || '').toLowerCase().trim(),
-    isNahuelSetter: value => ['nahuel iasci', 'nahue', 'nahuel'].includes(String(value || '').toLowerCase().trim()),
-    formatPercent: value => String(value), escapeHtml: value => String(value), monthInput: {},
-    window: { metricasApi: { saveCommissionConfig: async patch => saved.push(patch) } }, loadPage: async () => {} };
-  vm.createContext(context);
-  vm.runInContext(`${code}\nrenderWebinarPanel();`, context);
-  assert.match(element('commissionWebinarPanel').innerHTML, /Cash collected de webinar acreditado en 2026-11/);
-  element('commissionWebinarNahuelPct').listeners.input();
-  assert.equal(element('commissionWebinarNahuelAmount').textContent, '10000');
-  await element('saveWebinarNahuelPct').listeners.click();
-  assert.equal(saved[0].month, '2026-11');
-  assert.equal(saved[0].config.global.webinarNahuelRandazzoPct, .05);
-  assert.deepEqual(Object.keys(saved[0].config.global), ['webinarNahuelRandazzoPct']);
-  state.dashboard.locked = true;
-  vm.runInContext('renderWebinarPanel();', context);
-  assert.match(element('commissionWebinarPanel').innerHTML, /Mes cerrado/);
-  await element('saveWebinarNahuelPct').listeners.click();
-  assert.equal(saved.length, 1);
+  const code = source.slice(source.indexOf('  function renderNahuelWebinarSummary('), source.indexOf('  function getWebinarCampaign(row)'));
+  const context = {state:{month:'2026-11'},formatCurrency:value=>'$'+value,formatPercent:value=>value*100+'%',
+    formatInteger:String,escapeHtml:String,getMonthLabel:String,formatDetailDate:String,webinarCampaignLabel:String};
+  vm.createContext(context);vm.runInContext(code,context);
+  const data={salesCashArs:100000,collectionsCashArs:50000,salesCommissionArs:2000,collectionsCommissionArs:1000,commissionAmount:3000,knownCommissionArs:3000,
+    campaigns:[{campaign:'2026-10-28',pct:.02,revision:1,sales:1,collections:1,salesCashArs:100000,collectionsCashArs:50000,salesCommissionArs:2000,collectionsCommissionArs:1000,commissionAmount:3000}],details:[]};
+  const html=context.renderNahuelWebinarSummary(data,'');
+  for(const text of ['Comisión ventas','Comisión cobranzas','2026-10-28','$2000','$1000','$3000','data-nahuel-save'])assert(html.includes(text),text);
+  assert.doesNotMatch(html,/Guardar porcentaje del mes/);
+  assert.doesNotMatch(context.renderNahuelWebinarSummary(data,'disabled'),/data-nahuel-save/);
+  data.campaigns[0].pct=null;data.campaigns[0].commissionAmount=null;data.pendingTransactions=2;
+  assert.match(context.renderNahuelWebinarSummary(data,''),/Sin definir/);
+  assert.match(context.renderNahuelWebinarSummary(data,''),/Subtotal calculado/);
 });
