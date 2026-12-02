@@ -54,6 +54,21 @@ test('el contacto actual no reasigna una venta histórica y se conservan las exc
   assert.equal(result.commissionAmount, 2000);
 });
 
+test('una reserva sin verificar no permite asignar la tasa de otro webinar a la venta ni a sus cobranzas', () => {
+  const id = '10000000-0000-4000-8000-000000000009';
+  const rows = [{ ...base, id, webinarBookingVerificationPending: true },
+    { ...base, id: 'collection', tipo: 'Cobranza', venta_relacionada: id }];
+  const result = run(rows);
+  assert.equal(result.commissionAmount, null); assert.equal(result.pendingTransactions, 2);
+  assert(result.details.every(row => row.bookingVerificationPending && row.campaign === 'undated' && row.pendingReason.includes('reserva')));
+});
+
+test('el año de una cobranza no se usa como año del webinar si falta la fecha de venta', () => {
+  const row = { ...base, id: 'collection', tipo: 'Cobranza', f_venta: '', f_acreditacion: '2027-01-05', webinarContact: { campaigns: ['2026-10-28'] } };
+  assert.equal(run([row], '2027-01').campaigns[0].campaign, '2026-10-28');
+  assert.equal(run([{ ...row, webinarContact: null }], '2027-01').commissionAmount, null);
+});
+
 test('los meses abiertos comparten tasas de webinar; los cerrados mantienen su configuración guardada', async t => {
   const stored = { month_key: '2026-11', locked: false, config: { webinarNahuelRates: { '2026-10-28': { pct: .01, revision: 1 } } } };
   t.mock.method(dbService, 'listRows', async table => table === 'commission_month_snapshots' ? [stored] : [{ config: {} }]);

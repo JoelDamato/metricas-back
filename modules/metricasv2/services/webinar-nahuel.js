@@ -27,7 +27,16 @@ function ownCampaign(row) {
   const reference = row.f_venta_only || row.f_acreditacion_only;
   if (validDate(row.webinarBookingCampaign)) return row.webinarBookingCampaign;
   const dates = [...new Set([row.receiptOrigin ?? row.origen_actual, row.receiptFirstOrigin ?? row.primer_origen]
-    .map(origin => datedOrigin(origin, reference)).filter(Boolean))];
+    .map(origin => {
+      const candidate = datedOrigin(origin, reference);
+      if (!candidate) return '';
+      const explicitYear = /20\d{2}-\d{2}-\d{2}|\b\d{1,2}[ /-]\d{1,2}[ /-](?:20\d{2}|\d{2})\b/.test(String(origin));
+      if (explicitYear) return candidate;
+      const matching = [...new Set(row.webinarContact?.campaigns || [])].filter(date => validDate(date) && date.slice(4) === candidate.slice(4));
+      if (matching.length === 1) return matching[0];
+      if (matching.length > 1 || (String(row.tipo).toLowerCase() === 'cobranza' && !row.f_venta_only)) return '';
+      return candidate;
+    }).filter(Boolean))];
   if (dates.length === 1) return dates[0];
   if (dates.length > 1) return '';
   // A later launch on the contact cannot reassign a previous sale. Multiple
@@ -55,7 +64,8 @@ function buildSummary({ monthKey, config, rows }) {
     const sale = type === 'cobranza' ? byId.get(saleIdFor(row, byId)) : null;
     if (!hasRecordedWebinarOrigin(row) && !hasRecordedWebinarOrigin(sale)) continue;
     seen.add(row.id);
-    const campaign = ownCampaign(sale) || ownCampaign(row) || 'undated';
+    const bookingPending = row.webinarBookingVerificationPending || sale?.webinarBookingVerificationPending;
+    const campaign = bookingPending ? 'undated' : ownCampaign(sale) || ownCampaign(row) || 'undated';
     const rule = rates?.[campaign];
     const pct = legacy ? config.global.webinarNahuelRandazzoPct : rule?.pct ?? null;
     const cashArs = round(row.cash_collected_ars || 0);
@@ -70,8 +80,9 @@ function buildSummary({ monthKey, config, rows }) {
     if (pct === null) group.pendingTransactions++;
     details.push({ transactionId: row.id, clientName: row.cliente_format, product: row.producto_format,
       tipo: row.tipo, date: row.f_acreditacion_only, saleId: sale?.id || (type === 'venta' ? row.id : null),
-      campaign, cashArs, pct, commissionAmount,
-      pendingReason: pct === null ? campaign === 'undated' ? 'Falta identificar el webinar' : 'Falta el porcentaje del webinar' : null });
+      campaign, cashArs, pct, commissionAmount, bookingVerificationPending: Boolean(bookingPending),
+      pendingReason: pct === null ? bookingPending ? 'Falta verificar la reserva del webinar'
+        : campaign === 'undated' ? 'Falta identificar el webinar' : 'Falta el porcentaje del webinar' : null });
   }
   const campaigns = [...groups.values()].sort((a, b) => a.campaign.localeCompare(b.campaign)).map(group => {
     for (const key of ['salesCashArs', 'collectionsCashArs', 'salesCommissionArs', 'collectionsCommissionArs', 'cashArs', 'commissionAmount']) group[key] = round(group[key]);

@@ -1895,6 +1895,9 @@ async function buildCommissionDashboard(monthKey, options = {}) {
       comprobantesRows.map(row => ({ ...row, f_venta_only: parseDateOnly(row.f_venta) })),
       snapshot.rows
     );
+    else comprobantesRows = comprobantesRows.map(row =>
+      canMatchNovemberBooking({ ...row, f_venta_only: parseDateOnly(row.f_venta) })
+        ? { ...row, webinarBookingVerificationPending: true } : row);
   }
   const calculatedDetails = buildTransactionDetails({
     monthKey: safeMonth,
