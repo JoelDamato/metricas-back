@@ -2,6 +2,7 @@ const express=require('express'),ledger=require('./service'),auth=require('../au
 const commissions=require('../metricasv2/services/commissions.service');
 const bonuses=require('./agenda-bonuses');
 const monthlyClose=require('./monthly-close');
+const pendingBonuses=require('./pending-bonuses');
 const {commissionRecipients}=require('./recipients');
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
 async function users(dashboard){return commissionRecipients(await auth.listUsers(),dashboard).map(u=>({email:ledger.email(u),nombre:u.nombre,role:u.role,raw:u}));}
@@ -31,6 +32,10 @@ router.get('/agenda-bonuses',wrap(async(req,res)=>{
  const data=await bonusData(month,dashboard,all),canReview=approve||ledger.email(req.authUser)==='leonardoalaniz19@gmail.com';
  const visible=r=>canReview||r.person_email===ledger.email(req.authUser);
  res.json({month,locked:dashboard.locked,canApprove:approve,closure:{...data.closure,reviews:data.closure.reviews.filter(visible)},candidates:data.candidates.filter(r=>!r.source_key.startsWith('agendas-setter:')&&visible(r))});
+}));
+router.get('/pending-bonuses',wrap(async(req,res)=>{
+ if(!ledger.canApprove(req.authUser))return res.status(403).json({message:'Sólo Nadia o Mati revisan los bonos pendientes'});
+ res.json(await pendingBonuses.list());
 }));
 router.get('/',wrap(async(req,res)=>{
  const month=ledger.month(req.query.month),manage=ledger.canManage(req.authUser),approve=ledger.canApprove(req.authUser);

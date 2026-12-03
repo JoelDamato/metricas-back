@@ -351,6 +351,7 @@
     return rows.filter((row) => {
       if (!toDateKey(row.f_acreditacion).startsWith(prefix)) return false;
       if (normalizeText(row.estado) !== 'conciliado') return false;
+      if (['true', '1'].includes(String(row.rebotar_pago).toLowerCase())) return false;
       if (normalizeText(row.producto_format).includes('club')) return false;
       if (!TEAM.some((name) => normalizeText(name) === normalizeText(canonicalCloserName(row.responsable_venta || row.creado_por)))) return false;
       return cashAmount(row) > 0;

@@ -12,7 +12,7 @@ function personForName(people, name) {
 async function loadInputs(month) {
   const [year, m] = month.split('-').map(Number);
   const [cashRows, rules, prize, kpiRows, kpiRules, checkpoints] = await Promise.all([
-    supabase.listAllRows('comprobantes', { from: month + '-01', to: month + '-' + new Date(Date.UTC(year, m, 0)).getUTCDate(), dateField: 'f_acreditacion', limit: 1000, timeoutMs: 30000, select: 'id,responsable_venta,creado_por,producto_format,f_acreditacion,cash_collected_neto,cash_collected,estado' }),
+    supabase.listAllRows('comprobantes', { from: month + '-01', to: month + '-' + new Date(Date.UTC(year, m, 0)).getUTCDate(), dateField: 'f_acreditacion', limit: 1000, timeoutMs: 30000, select: 'id,responsable_venta,creado_por,producto_format,f_acreditacion,cash_collected_neto,cash_collected,estado,rebotar_pago' }),
     supabase.getAgendaBonusRules({ anio: year, mes: m }),
     supabase.getReportesPremioConfig(),
     supabase.listAllRows('kpi_closers_mensual', { eqFilters: { anio: year, mes: m }, limit: 500, timeoutMs: 30000 }),
@@ -53,7 +53,7 @@ function calculate(month, inputs, people, now = new Date()) {
   }
   for (const row of cash.distributions) {
     if (scoreFor(row.name) <= -2) continue;
-    add(row.name, 'sistema-agendas:periodos', 'Bono por objetivos quincenales / semanales', row.weeklyBonus);
+    add(row.name, 'sistema-agendas:periodos', cash.cadence === 'fortnightly' ? 'Bono quincenal · objetivos del equipo' : 'Bono semanal · objetivos del equipo', row.weeklyBonus);
     add(row.name, 'sistema-agendas:concentracion', 'Bono mensual · 40% del cash del equipo', row.monthlyBonus, 'USD', { cash: row.cash, teamCash: cash.teamTotal, sharePct: row.sharePct });
   }
   for (const row of report.buildPerformanceBonus(cash, kpiRows, kpiRules || {}, checkpoints.entries || [], year, m)) {
@@ -61,7 +61,8 @@ function calculate(month, inputs, people, now = new Date()) {
   }
   const byPerson = new Map();
   for (const row of cashRows) {
-    if (norm(row.estado) !== 'conciliado' || norm(row.producto_format).includes('club')) continue;
+    if (norm(row.estado) !== 'conciliado' || norm(row.producto_format).includes('club')
+      || ['true', '1'].includes(String(row.rebotar_pago).toLowerCase())) continue;
     const name = row.responsable_venta || row.creado_por;
     if (!name || ['sin closer', 'nahuel', 'shirlet', 'shirley'].some(term => norm(name).includes(term))) continue;
     // Preserve the existing Reportes scope: only people with a settlement identity.
