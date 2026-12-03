@@ -5,7 +5,7 @@ const {isClientSession} = require('../../../public/metricas-v2/js/marketing-coho
 const env = require('../config/env');
 const csmCheckpoints = require('./csm-checkpoints.service');
 const reportReads = require('./report-read-cache').createReportReadCache();
-const CACHED_REPORTS = new Set(['agenda_totales', 'agenda_detalle_por_origen_closer', 'kpi_marketing_diario']);
+const CACHED_REPORTS = new Set(['agenda_totales', 'agenda_totales_ultimo_origen', 'agenda_detalle_por_origen_closer', 'kpi_marketing_diario']);
 
 function requiredEnv() {
   if (!env.supabaseUrl || !env.supabaseKey) {
@@ -259,6 +259,7 @@ const MATERIALIZED_VIEWS = {
   // 29-11-2026: copias de agenda_totales (~5,4 s en vivo) y kpi_closers_mensual; las refresca el cron
   // refresh-mv-metricas-agendas cada 15 min. Para volver atrás, sacar estas dos entradas.
   agenda_totales: { source: 'mv_agenda_totales' },
+  agenda_totales_ultimo_origen: { source: 'mv_agenda_totales_ultimo_origen' },
   kpi_closers_mensual: { source: 'mv_kpi_closers_mensual', order: 'anio.desc,mes.desc,closer.asc' }
 };
 
@@ -2685,10 +2686,10 @@ function getNetCashCollected(row) {
   return Number(row?.cash_collected_neto ?? row?.cash_collected ?? 0);
 }
 
-async function getMarketingAovDia1({ from, to, origen, estrategia, closer }) {
+async function getMarketingAovDia1({ from, to, origen, estrategia, closer, agendaDates }) {
   validateDateRange(from, to);
 
-  const rows = await listAllRows('comprobantes', {
+  const rows = await listAllRows(agendaDates === 'webinar' ? 'agenda_metricas_comprobantes' : 'comprobantes', {
     limit: 1000,
     from,
     to,

@@ -532,6 +532,7 @@ async function fetchAovDia1ForFilters(range, filters) {
   const baseOptions = {
     from: range.from,
     to: range.to,
+    agendaDates: 'webinar',
     closer: filters.closer || undefined
   };
 

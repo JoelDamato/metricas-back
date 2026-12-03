@@ -18,7 +18,7 @@ function setup(closer) {
   };
   const context = vm.createContext({
     document: { getElementById: () => status }, window: { metricasApi: api, agendaMobile: { loading() {}, error() { throw new Error('Core data should stay visible'); } } },
-    MONTHS: months, RESOURCE: 'agenda_detalle_por_origen_closer', AGENDA_RESOURCE: 'agenda_totales', AGENDA_ORIGIN_LABEL: 'Origen',
+    MONTHS: months, RESOURCE: 'agenda_detalle_por_origen_closer', AGENDA_RESOURCE: 'agenda_totales', AGENDA_VIEW_VERSION: 'test', AGENDA_ORIGIN_LABEL: 'Origen',
     agendaLoadRevision: 0, lastMatrixArgs: null, preloadedAgendaRows: rows, initialAgendaRows: rows, estrategiaField: null,
     getFilters: () => filters, getYearRange: () => ({ from: '2026-01-01', to: '2026-12-31' }),
     normalizeCloserRows: rows => rows, sanitizeRowsForYear: rows => rows,

@@ -14,5 +14,8 @@ test('agenda_totales (copia materializada) conserva filtros, orden y paginación
   assert.match(calls[2].url,/\/mv_agenda_detalle_por_origen_closer$/);
   assert.equal(calls[2].config.timeout,30000);
   assert.deepEqual(calls[2].config.params,{select:'*',limit:1000,offset:0,anio:'eq.2026',origen:'eq.Webinar'});
+  await service.listRows('agenda_totales_ultimo_origen',{eqFilters:{anio:2026,mes:11}});
+  assert.match(calls[3].url,/\/mv_agenda_totales_ultimo_origen$/);
+  assert.deepEqual(calls[3].config.params,{select:'*',limit:100,offset:0,anio:'eq.2026',mes:'eq.11'});
  }finally{axios.get=original;}
 });

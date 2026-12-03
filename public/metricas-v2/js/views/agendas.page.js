@@ -13,7 +13,8 @@ const MONTHS = [
   { value: 12, label: 'Diciembre' }
 ];
 
-const ORIGIN_WHITELIST = ['VSL', 'ORG', 'CLASES', 'APSET'];
+const ORIGIN_WHITELIST = ['VSL', 'ORG', 'CLASES', 'APSET', 'Webinar'];
+const AGENDA_VIEW_VERSION = '20261202-webinar-dates';
 const AGENDA_RESOURCE = document.body?.dataset.agendaResource || 'agenda_totales';
 const AGENDA_VIEW_LABEL = `"${AGENDA_RESOURCE}"`;
 const AGENDA_ORIGIN_LABEL = document.body?.dataset.agendaOriginLabel || 'Origen';
@@ -600,6 +601,7 @@ async function fetchAovDia1ForFilters(range, filters) {
   const baseOptions = {
     from: range.from,
     to: range.to,
+    agendaDates: 'webinar',
     estrategia: filters.estrategia || undefined
   };
 
@@ -1029,6 +1031,7 @@ async function initFilters() {
   status.textContent = 'Cargando opciones de filtros...';
 
   const response = await window.metricasApi.fetchAllRows(AGENDA_RESOURCE, {
+    viewVersion: AGENDA_VIEW_VERSION,
     limit: 1000,
     orderBy: 'anio',
     orderDir: 'desc'
@@ -1082,6 +1085,7 @@ async function loadAgendaTotales() {
     }
 
     const query = {
+      viewVersion: AGENDA_VIEW_VERSION,
       limit: 1000,
       orderBy: 'mes',
       orderDir: 'asc',

@@ -555,7 +555,8 @@ async function getMarketingAovDia1(req, res, next) {
       to: req.query.to,
       origen: req.query.origen,
       estrategia: req.query.estrategia,
-      closer: req.query.closer
+      closer: req.query.closer,
+      agendaDates: req.query.agendaDates === 'webinar' ? 'webinar' : undefined
     });
 
     res.json({
