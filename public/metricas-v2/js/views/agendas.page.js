@@ -805,11 +805,6 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}) {
   const currentMonth = new Date().getMonth() + 1;
   const selectedYear = Number(filters?.anio);
 
-  if (!rows.length) {
-    container.innerHTML = '<p>No hay datos para el filtro seleccionado.</p>';
-    return;
-  }
-
   const { byMonth, totals } = aggregateByMonth(rows, selectedYear);
   const months = MONTHS.map((m) => m.value);
   const totalMetrics = metricRowsFor(totals);
@@ -821,6 +816,17 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}) {
     monthMetrics.aovDia1 = Number(aovDia1Data.byMonth?.[m] || 0);
     monthMetricsMap.set(m, monthMetrics);
   });
+
+  window.agendaMobile?.setData({
+    year: selectedYear,
+    metricsByMonth: monthMetricsMap,
+    availableMonths: [...byMonth.keys()],
+    scope: `${AGENDA_ORIGIN_LABEL}: ${formatOriginFilterLabel(filters)}${filters.estrategia ? ` · Estrategia: ${filters.estrategia}` : ''}`
+  });
+  if (!rows.length) {
+    container.innerHTML = '<p>No hay datos para el filtro seleccionado.</p>';
+    return;
+  }
 
   const metricDefinitions = [
     { key: 'agendados', label: 'Agendados', format: 'number' },
@@ -1062,12 +1068,16 @@ async function initFilters() {
 async function loadAgendaTotales() {
   const status = document.getElementById('status');
   const filters = getFilters();
+  window.agendaMobile?.loading();
+  document.getElementById('kpiContainer').replaceChildren();
+  document.getElementById('tableContainer').replaceChildren();
   status.textContent = `Cargando ${AGENDA_RESOURCE}...`;
 
   try {
     const selectedYear = Number(filters.anio);
     if (!Number.isInteger(selectedYear) || selectedYear < 2000) {
       status.textContent = 'Seleccioná un año válido.';
+      window.agendaMobile?.error(status.textContent);
       return;
     }
 
@@ -1104,6 +1114,7 @@ async function loadAgendaTotales() {
     status.textContent = `Filas: ${rows.length} | año ${selectedYear} | ${AGENDA_ORIGIN_LABEL.toLowerCase()} ${formatOriginFilterLabel(filters)}${filters.estrategia ? ` | estrategia ${filters.estrategia}` : ''}${aovUnavailable ? ' | AOV día 1 no disponible' : ''}`;
   } catch (error) {
     status.textContent = error.message;
+    window.agendaMobile?.error();
   }
 }
 
@@ -1121,6 +1132,7 @@ async function initPage() {
     }
     await loadAgendaTotales();
   } catch (error) {
+    globalThis.window?.agendaMobile?.error();
     document.getElementById('status').textContent = `No se pudieron cargar las agendas. ${error.message}. Tocá Aplicar filtros para reintentar.`;
   } finally {
     agendaLoading = false;

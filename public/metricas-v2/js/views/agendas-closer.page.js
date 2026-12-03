@@ -729,11 +729,6 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
   const currentMonth = new Date().getMonth() + 1;
   const selectedYear = Number(filters?.anio);
 
-  if (!rows.length) {
-    container.innerHTML = '<p>No hay datos para el filtro seleccionado.</p>';
-    return;
-  }
-
   const { byMonth, totals } = aggregateByMonth(rows, selectedYear);
   const displayMonth = document.getElementById('displayMonth')?.value || String(currentMonth);
   const months = displayMonth === 'all' ? MONTHS.map(month => month.value) : [Number(displayMonth)];
@@ -754,7 +749,7 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
   totalMetrics.aovDia1 = Number(aovDia1Data.total || 0);
 
   const monthMetricsMap = new Map();
-  months.forEach((month) => {
+  MONTHS.forEach(({ value: month }) => {
     const monthMetrics = metricRowsFor(
       byMonth.get(month) || emptyAccumulator(),
       Number(investmentData.byMonth?.[month] || 0),
@@ -763,6 +758,18 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
     monthMetrics.aovDia1 = Number(aovDia1Data.byMonth?.[month] || 0);
     monthMetricsMap.set(month, monthMetrics);
   });
+
+  window.agendaMobile?.setData({
+    year: selectedYear,
+    selectedMonth: displayMonth,
+    metricsByMonth: monthMetricsMap,
+    availableMonths: [...byMonth.keys()],
+    scope: `${filters.closer || 'Todos los closers'} · Origen: ${filters.origen || 'Todos'}`
+  });
+  if (!rows.length) {
+    container.innerHTML = '<p>No hay datos para el filtro seleccionado.</p>';
+    return;
+  }
 
   const metricDefinitions = [
     { key: 'agendados', label: 'Agendados', format: 'number' },
@@ -1045,12 +1052,14 @@ async function loadAgendaCloser() {
   document.getElementById('kpiContainer').replaceChildren();
   document.getElementById('tableContainer').replaceChildren();
   setAgendaLoading(true);
+  window.agendaMobile?.loading();
   status.textContent = 'Cargando agendas y métricas del filtro seleccionado…';
 
   try {
     const selectedYear = Number(filters.anio);
     if (!Number.isInteger(selectedYear) || selectedYear < 2000) {
       status.textContent = 'Seleccioná un año válido.';
+      window.agendaMobile?.error(status.textContent);
       return;
     }
 
@@ -1115,6 +1124,7 @@ async function loadAgendaCloser() {
     buildMatrixTable(totalsRows, filters, aovDia1Data, investmentData, agendaBaseData);
     status.textContent = `Filas: ${rows.length} | año ${selectedYear}${filters.origen ? ` | origen ${filters.origen}` : ' | origen Todos'}${filters.closer ? ` | closer ${filters.closer}` : ' | closer Todos'}`;
   } catch (error) {
+    if (revision === agendaLoadRevision) window.agendaMobile?.error();
     if (revision === agendaLoadRevision) status.textContent = `No se pudieron cargar las métricas de este filtro. Volvé a aplicar los filtros. ${error.message}`;
   } finally {
     if (revision === agendaLoadRevision) setAgendaLoading(false);
@@ -1133,8 +1143,8 @@ async function initPage() {
 
 const displayMonthSelect = document.getElementById('displayMonth');
 displayMonthSelect.innerHTML = MONTHS.map(month => `<option value="${month.value}">${month.label}</option>`).join('') + '<option value="all">Todo el año (tabla ampliada)</option>';
-displayMonthSelect.value = String(new Date().getMonth() + 1);
+displayMonthSelect.value = String(Number(new Intl.DateTimeFormat('en-US', { month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())));
 displayMonthSelect.addEventListener('change', () => { if (lastMatrixArgs) buildMatrixTable(...lastMatrixArgs); });
 
 document.getElementById('reload').addEventListener('click', loadAgendaCloser);
-initPage().catch(error => { document.getElementById('status').textContent = `No se pudieron cargar los filtros: ${error.message}. Recargá la página para reintentar.`; });
+initPage().catch(error => { window.agendaMobile?.error('No se pudieron cargar los filtros. Recargá la página para reintentar.'); document.getElementById('status').textContent = `No se pudieron cargar los filtros: ${error.message}. Recargá la página para reintentar.`; });
