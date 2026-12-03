@@ -4,7 +4,7 @@ const bonuses=require('./agenda-bonuses');
 const monthlyClose=require('./monthly-close');
 const {commissionRecipients}=require('./recipients');
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
-async function users(dashboard){return commissionRecipients(await auth.listUsers(),dashboard).map(u=>({email:ledger.email(u),nombre:u.nombre,role:u.role,raw:u}));}
+async function users(dashboard,allUsers){return commissionRecipients(allUsers===undefined?await auth.listUsers():allUsers,dashboard).map(u=>({email:ledger.email(u),nombre:u.nombre,role:u.role,raw:u}));}
 const personForName=bonuses.personForName;
 async function bonusData(month,dashboard,all){
  const closure=month<'2026-11'?{status:'legacy',reviews:[]}:await monthlyClose.state(month);
@@ -34,12 +34,18 @@ router.get('/agenda-bonuses',wrap(async(req,res)=>{
 }));
 router.get('/',wrap(async(req,res)=>{
  const month=ledger.month(req.query.month),manage=ledger.canManage(req.authUser),approve=ledger.canApprove(req.authUser);
- const dashboard=await commissions.buildCommissionDashboard(month,{includeSourceRows:true});const all=await users(dashboard);
+ const [dashboard,allUsers,firstMonth]=await Promise.all([
+  commissions.buildCommissionDashboard(month,{includeSourceRows:true}),
+  auth.listUsers(),
+  ledger.firstWithdrawalMonth(month,manage?null:ledger.email(req.authUser))
+ ]);
+ const all=await users(dashboard,allUsers);
  const selected=manage?all:all.filter(u=>u.email===ledger.email(req.authUser));
- const firstMonth=await ledger.firstWithdrawalMonth(month,manage?null:ledger.email(req.authUser));
- const balances=await ledger.openingBalances(month,selected,firstMonth,commissions.buildCommissionDashboard,commissions.buildUserCommercialArea);
+ const [balances,data]=await Promise.all([
+  ledger.openingBalances(month,selected,firstMonth,commissions.buildCommissionDashboard,commissions.buildUserCommercialArea),
+  approve?bonusData(month,dashboard,all):{candidates:[],closure:null}
+ ]);
  const rows=selected.map(u=>{const personal=commissions.buildUserCommercialArea(dashboard,u.raw);return {email:u.email,name:u.nombre,...ledger.calculate(personal,dashboard.movementRows.filter(e=>e.person_email===u.email),balances[u.email])};});
- const data=approve?await bonusData(month,dashboard,all):{candidates:[],closure:null};
  res.json({month,locked:dashboard.locked,canManage:manage,canApprove:approve,rows,...data});
 }));
 router.post('/',wrap(async(req,res)=>{

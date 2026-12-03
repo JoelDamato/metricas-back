@@ -3,6 +3,10 @@
   const PIN_NONE_VALUE = '';
   const state = {
     month: '',
+    activeTab: 'overview',
+    loadVersion: 0,
+    dashboardRequest: 0,
+    configRequest: 0,
     dashboard: null,
     agendaRows: [],
     selectedPerson: '',
@@ -104,8 +108,16 @@
     return origins.some(matchesApsetOrRt);
   }
 
+  const integerFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+  const currencyFormatter = new Intl.NumberFormat('es-AR', {
+    style: 'currency', currency: 'ARS', minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+  const usdFormatter = new Intl.NumberFormat('es-AR', {
+    style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+
   function formatInteger(value) {
-    return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Number(value || 0));
+    return integerFormatter.format(Number(value || 0));
   }
 
   function formatPercent(value) {
@@ -113,21 +125,11 @@
   }
 
   function formatCurrency(value) {
-    return new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'ARS',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(Number(value || 0));
+    return currencyFormatter.format(Number(value || 0));
   }
 
   function formatUsd(value) {
-    return new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(Number(value || 0));
+    return usdFormatter.format(Number(value || 0));
   }
 
   function formatSheetInteger(value) {
@@ -433,7 +435,52 @@
     statusNode.dataset.tone = tone;
   }
 
+  const dirtyCommissionPanels = new Set(['overview', 'person', 'agendas', 'webinar', 'rules']);
+
+  function renderActiveCommissionPanel() {
+    const tab = state.activeTab;
+    if (!dirtyCommissionPanels.has(tab)) return;
+    if (tab === 'rules') {
+      if (!state.rulesDraft) return;
+      renderRulesEditor();
+    } else {
+      if (!state.dashboard) return;
+      if (tab === 'overview') renderSheetOverview(state.dashboard);
+      else if (tab === 'person') renderPersonPanel();
+      else if (tab === 'agendas') renderAgendaPanel();
+      else if (tab === 'webinar') renderWebinarPanel();
+    }
+    dirtyCommissionPanels.delete(tab);
+  }
+
+  function queueCommissionPanel(tab) {
+    dirtyCommissionPanels.add(tab);
+    if (state.activeTab === tab) renderActiveCommissionPanel();
+  }
+
+  function resetCommissionPanelResults() {
+    state.loadVersion += 1;
+    state.dashboardRequest += 1;
+    state.configRequest += 1;
+    state.rulesDraft = null;
+    state.configMeta = null;
+    pendingPageLoads.delete(state.month);
+    state.dashboard = null;
+    state.agendaRows = [];
+    const loading = '<div class="card" role="status">Cargando el mes seleccionado…</div>';
+    for (const [tab, ids] of Object.entries({
+      overview: ['commissionsSheetOverview'],
+      person: ['commissionPersonSummary', 'commissionPersonDetails'],
+      agendas: ['commissionAgendaSummary', 'commissionAgendaDetails'],
+      webinar: ['commissionWebinarPanel']
+    })) {
+      dirtyCommissionPanels.add(tab);
+      ids.forEach((id, index) => { document.getElementById(id).innerHTML = index === 0 ? loading : ''; });
+    }
+  }
+
   function setActiveTab(tabKey) {
+    state.activeTab = tabKey;
     document.querySelectorAll('.comisiones-tab').forEach((button) => {
       const isActive = button.dataset.tab === tabKey;
       button.classList.toggle('is-active', isActive);
@@ -442,6 +489,7 @@
     document.querySelectorAll('.comisiones-panel').forEach((panel) => {
       panel.classList.toggle('is-active', panel.dataset.panel === tabKey);
     });
+    renderActiveCommissionPanel();
   }
 
   function fillPinnedColumnSelect(selectNode, options, selectedValue) {
@@ -592,7 +640,7 @@
       emptyLabel: 'Sin calidades',
       onChange: (values) => {
         state.agendaFilters.quality = values;
-        renderAgendaPanel();
+        queueCommissionPanel('agendas');
       }
     });
   }
@@ -605,7 +653,7 @@
       emptyLabel: 'Sin primeros orígenes ni orígenes actuales',
       onChange: (values) => {
         state.agendaFilters.currentOrigin = values;
-        renderAgendaPanel();
+        queueCommissionPanel('agendas');
       }
     });
   }
@@ -1585,7 +1633,7 @@
           key,
           direction: isSameKey && state.comprobanteSort.direction === 'asc' ? 'desc' : 'asc'
         };
-        renderPersonPanel();
+        queueCommissionPanel('person');
       });
     });
     fillPinnedColumnSelect(pinnedPersonColumnSelect, buildPinnedOptionsFromTable(personTable), state.pinnedPersonColumn);
@@ -1741,7 +1789,7 @@
     state.pinnedAgendaColumn = PIN_NONE_VALUE;
     if (pinnedAgendaColumnSelect) pinnedAgendaColumnSelect.value = PIN_NONE_VALUE;
     syncAgendaFilterControls();
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   }
 
   function openAgendaPanel(person = '', preset = '') {
@@ -1751,7 +1799,7 @@
       state.agendaFilters.currentOrigin = getCommissionCurrentOriginFilterValuesForPerson(person);
     }
     syncAgendaFilterControls();
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
     setActiveTab('agendas');
     window.requestAnimationFrame(() => {
       document.getElementById('commissionAgendaDetails')?.scrollIntoView({
@@ -1764,8 +1812,8 @@
   function openPersonComprobantes(person = '') {
     state.selectedPerson = person || '';
     if (personSelect) personSelect.value = state.selectedPerson;
+    queueCommissionPanel('person');
     setActiveTab('person');
-    renderPersonPanel();
     window.requestAnimationFrame(() => {
       document.getElementById('commissionPersonDetails')?.scrollIntoView({
         behavior: 'smooth',
@@ -1869,21 +1917,21 @@
         const type = button.dataset.removeScale;
         const index = Number(button.dataset.index);
         state.rulesDraft[type].splice(index, 1);
-        renderRulesEditor();
+        queueCommissionPanel('rules');
       });
     });
 
     document.querySelectorAll('[data-remove-override]').forEach((button) => {
       button.addEventListener('click', () => {
         state.rulesDraft.fixedOverrides.splice(Number(button.dataset.removeOverride), 1);
-        renderRulesEditor();
+        queueCommissionPanel('rules');
       });
     });
 
     document.querySelectorAll('[data-remove-area]').forEach((button) => {
       button.addEventListener('click', () => {
         state.rulesDraft.personAreas.splice(Number(button.dataset.removeArea), 1);
-        renderRulesEditor();
+        queueCommissionPanel('rules');
       });
     });
 
@@ -1892,6 +1940,7 @@
   function renderRulesEditor() {
     const config = state.rulesDraft;
     if (!config) return;
+    document.querySelectorAll('#commissionRulesPanel .comisiones-rules-grid').forEach(el => { el.style.display = ''; });
 
     document.getElementById('commissionMinimumSetterPct').value = displayPct(config.global.minimumSetterPct);
     document.getElementById('commissionClubTransferPct').value = displayPct(config.global.clubTransferPct);
@@ -1982,14 +2031,18 @@
 
   async function loadRulesConfig() {
     state.rulesDraft = null;
+    dirtyCommissionPanels.add('rules');
+    document.getElementById('commissionRulesLockState').textContent = 'Cargando configuración…';
+    document.querySelectorAll('#commissionRulesPanel .comisiones-rules-grid').forEach(el => { el.style.display = 'none'; });
     document.querySelectorAll('#commissionRulesPanel input, #commissionRulesPanel select, #commissionRulesPanel button').forEach(el => el.disabled = true);
     const requestedMonth = state.month;
+    const request = ++state.configRequest;
     const response = await window.metricasApi.fetchCommissionConfig(requestedMonth);
-    if (requestedMonth !== state.month) return;
+    if (requestedMonth !== state.month || request !== state.configRequest) return;
     document.getElementById('commissionRulesFeedback').textContent = '';
     state.configMeta = response;
     state.rulesDraft = JSON.parse(JSON.stringify(response.config || {}));
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   }
 
   function loadAgendaRows(rows) {
@@ -1998,7 +2051,7 @@
     state.agendaFilters.from = from;
     state.agendaFilters.to = to;
     syncAgendaFilterControls();
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   }
 
   function renderWebinarPanel() {
@@ -2253,7 +2306,7 @@
 
   function refreshCommissionViews() {
     const filteredPeople = buildCloserPeopleFromDetails(getFilteredCommissionDetails().filter((detail) => detail.category !== 'Bono'));
-    renderSheetOverview(state.dashboard);
+    queueCommissionPanel('overview');
     fillPersonSelect(filteredPeople);
     if (
       state.selectedPerson
@@ -2267,19 +2320,20 @@
       state.selectedPerson = filteredPeople.length ? ALL_PEOPLE_VALUE : '';
       if (state.selectedPerson) personSelect.value = state.selectedPerson;
     }
-    renderPersonPanel();
+    queueCommissionPanel('person');
   }
 
   async function loadDashboard() {
     setStatus(`Cargando comisiones de ${getMonthLabel(state.month)}...`);
     const requestedMonth = state.month;
+    const request = ++state.dashboardRequest;
     const response = await window.metricasApi.fetchCommissionsDashboard(requestedMonth);
-    if (requestedMonth !== state.month) return;
+    if (requestedMonth !== state.month || request !== state.dashboardRequest) return;
     state.dashboard = response;
-    renderWebinarPanel();
+    queueCommissionPanel('webinar');
     loadAgendaRows(response.agendaRows);
     refreshCommissionViews();
-    if (state.rulesDraft) renderRulesEditor();
+    if (state.rulesDraft) queueCommissionPanel('rules');
     updateCommissionsStatus();
   }
 
@@ -2289,18 +2343,21 @@
     if (pendingPageLoads.has(month)) return pendingPageLoads.get(month);
     const pending = loadPageForMonth(month);
     pendingPageLoads.set(month, pending);
-    try { await pending; } finally { pendingPageLoads.delete(month); }
+    try { await pending; } finally {
+      if (pendingPageLoads.get(month) === pending) pendingPageLoads.delete(month);
+    }
   }
 
   async function loadPageForMonth(month) {
+    const loadVersion = state.loadVersion;
     try {
       await Promise.all([loadDashboard(), loadRulesConfig().catch(error => {
-        if (state.month !== month) return;
+        if (state.month !== month || state.loadVersion !== loadVersion) return;
         document.getElementById('commissionRulesFeedback').textContent = error.message || 'No pude cargar la configuración.';
       })]);
     } catch (error) {
       console.error(error);
-      if (state.month === month) setStatus(error.message || 'No pude cargar las comisiones.');
+      if (state.month === month && state.loadVersion === loadVersion) setStatus(error.message || 'No pude cargar las comisiones.');
     }
   }
 
@@ -2336,37 +2393,37 @@
   });
   document.getElementById('addCloserScaleRow').addEventListener('click', () => {
     state.rulesDraft.setterSalesScale.push({min: Math.max(-1, ...state.rulesDraft.setterSalesScale.map(r => r.min)) + 1, pct: 0});
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('saveCommissionRules').addEventListener('click', () => saveRules('month'));
   document.getElementById('addAgendaScaleRow').addEventListener('click', () => {
     state.rulesDraft.agendaScale.push({ min: Math.max(-1, ...state.rulesDraft.agendaScale.map(r => r.min)) + 1, pct: 0, bonusUsd: 0 });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('commissionSetterSalesScaleRows')?.addEventListener('change', () => {
     state.rulesDraft.setterSalesScale = readScaleRows('commissionSetterSalesScaleRows');
   });
   document.getElementById('addClubScaleRow').addEventListener('click', () => {
     state.rulesDraft.clubScale.push({ min: Math.max(-1, ...state.rulesDraft.clubScale.map(r => r.min)) + 1, pct: 0 });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('addCommissionOverrideRow').addEventListener('click', () => {
     state.rulesDraft.fixedOverrides.push({ person: '', pct: 0, enabled: true });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('addCommissionAreaRow').addEventListener('click', () => {
     state.rulesDraft.personAreas.push({ person: '', area: 'Comercial' });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
 
   personSelect.addEventListener('change', () => {
     state.selectedPerson = personSelect.value;
-    renderPersonPanel();
+    queueCommissionPanel('person');
   });
 
   agendaSearchInput?.addEventListener('input', () => {
     state.agendaFilters.search = agendaSearchInput.value || '';
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   });
 
   clientSearchInput?.addEventListener('input', () => {
@@ -2377,7 +2434,7 @@
 
   pinnedPersonColumnSelect?.addEventListener('change', () => {
     state.pinnedPersonColumn = pinnedPersonColumnSelect.value || PIN_NONE_VALUE;
-    renderPersonPanel();
+    queueCommissionPanel('person');
   });
 
   reconciliationFilterSelect?.addEventListener('change', () => {
@@ -2406,13 +2463,13 @@
   ].forEach(([id, key]) => {
     document.getElementById(id)?.addEventListener('change', (event) => {
       state.agendaFilters[key] = event.target.value || '';
-      renderAgendaPanel();
+      queueCommissionPanel('agendas');
     });
   });
 
   pinnedAgendaColumnSelect?.addEventListener('change', () => {
     state.pinnedAgendaColumn = pinnedAgendaColumnSelect.value || PIN_NONE_VALUE;
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   });
 
   document.getElementById('commissionAgendaClearFilters')?.addEventListener('click', () => {
@@ -2434,10 +2491,11 @@
   state.month = monthInput.value;
   monthInput.addEventListener('change', () => {
     state.month = monthInput.value;
-    document.getElementById('commissionWebinarPanel').innerHTML = '<div class="card" role="status">Cargando el mes seleccionado…</div>';
+    resetCommissionPanelResults();
     loadPage();
   });
 
   window.addEventListener('settlement-updated', loadPage);
+  resetCommissionPanelResults();
   loadPage();
 })();

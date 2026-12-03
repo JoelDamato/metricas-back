@@ -13,8 +13,9 @@ async function fetchRows(resource, options = {}) {
   return window.http.getJson(`/api/metricas/views/${encodeURIComponent(resource)}${suffix}`);
 }
 
-async function fetchOperationalAlerts() {
-  return window.http.getJson('/api/metricas/alertas-operativas');
+async function fetchOperationalAlerts(options = {}) {
+  const qs = queryString(options);
+  return window.http.getJson(`/api/metricas/alertas-operativas${qs ? `?${qs}` : ''}`);
 }
 
 async function fetchCommissionsDashboard(month) {
