@@ -62,6 +62,9 @@ function buildSummary({ monthKey, config, rows }) {
       || ['true', '1'].includes(String(row.rebotar_pago).toLowerCase())) continue;
     if (config.global.includeOnlyVerified && !row.verified_for_commissions) continue;
     const sale = type === 'cobranza' ? byId.get(saleIdFor(row, byId)) : null;
+    // Club is outside Randazzo's webinar base, including installments whose
+    // own product is missing but whose linked sale identifies Club.
+    if ([row, sale].some(receipt => /club/i.test(receipt?.producto_format || ''))) continue;
     if (!hasRecordedWebinarOrigin(row) && !hasRecordedWebinarOrigin(sale)) continue;
     seen.add(row.id);
     const bookingPending = row.webinarBookingVerificationPending || sale?.webinarBookingVerificationPending;

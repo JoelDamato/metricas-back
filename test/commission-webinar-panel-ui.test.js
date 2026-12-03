@@ -16,7 +16,7 @@ const escapeHtml = value => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-function makeHarness({ details = [], references = [], pending = [], people = [], month = '2026-11' } = {}) {
+function makeHarness({ details = [], references = [], pending = [], people = [], docSales = [], month = '2026-11' } = {}) {
   const elements = new Map();
   const saveCalls = [];
   const element = id => {
@@ -31,7 +31,7 @@ function makeHarness({ details = [], references = [], pending = [], people = [],
   const state = {
     month, webinarCampaign: '', webinarPerson: '', webinarType: '',
     dashboard: {
-      details, webinarReferenceDetails: references, webinarPending: pending, webinarSetters: people,
+      details, webinarReferenceDetails: references, webinarPending: pending, webinarSetters: people, webinarDocSales: docSales,
       webinarNahuel: { cashArs: 0, pct: 0, commissionAmount: 0 }, locked: false,
     },
   };
@@ -142,16 +142,14 @@ test('el resumen por persona suma los importes de cada comprobante y conserva ta
   assert.equal(empty.commissionAmount, 0);
 });
 
-test('Nahuel Iasci no suma comisión Webinar y no se confunde con Nahuel Randazzo', () => {
+test('Nahuel Iasci no aparece en el resumen Webinar y no se confunde con Nahuel Randazzo', () => {
   const { buildWebinarPersonRows } = makeHarness();
   const people = plain(buildWebinarPersonRows([
     receipt({ person: 'Nahuel Iasci', transactionId: 'shared-receipt' }),
     receipt({ person: 'Nahuel Randazzo', transactionId: 'shared-receipt' }),
   ]));
-  assert.equal(people.length, 2);
-  assert.deepEqual(people.map(row => row.person).sort(), ['Nahuel Iasci', 'Nahuel Randazzo']);
-  assert.equal(people.find(row => row.person === 'Nahuel Iasci').commissionAmount, 0);
-  assert.deepEqual(people.find(row => row.person === 'Nahuel Iasci').rates, []);
+  assert.equal(people.length, 1);
+  assert.deepEqual(people.map(row => row.person), ['Nahuel Randazzo']);
   assert.equal(people.find(row => row.person === 'Nahuel Randazzo').commissionAmount, 30);
 });
 
@@ -180,8 +178,7 @@ test('los filtros de campaña y persona separan comprobantes y mantienen los tot
   let breakdown = harness.element('commissionWebinarBreakdown').innerHTML;
   assert.match(breakdown, /october-collection/);
   assert.doesNotMatch(breakdown, /november-sale|maria-sale/);
-  assert.match(breakdown, /iasci-reference/);
-  assert.match(breakdown, /Nahuel Iasci · Informativo/);
+  assert.doesNotMatch(breakdown, /iasci-reference|Nahuel Iasci/);
   assert.match(breakdown, /Total del mes: \$3600\.00 cash/);
 
   harness.element('commissionWebinarCampaign').listeners.change({ target: { value: '2026-11-26' } });
@@ -198,6 +195,33 @@ test('los filtros de campaña y persona separan comprobantes y mantienen los tot
   assert.match(referenceHtml, /iasci-reference/);
   assert.match(referenceHtml, /\$12000\.00/);
   assert.doesNotMatch(referenceHtml, /% aplicado|Comisión ARS|\$900\.00/);
+});
+
+test('Iasci queda fuera de todos los bloques y filtros Webinar sin borrar sus comisiones de Setting', () => {
+  const setting = receipt({ transactionId: 'iasci-setting', person: 'Nahuel Iasci', sector: 'setting' });
+  const harness = makeHarness({
+    details: [setting, receipt()],
+    references: [receipt({ person: 'Nahuel Iasci', transactionId: 'iasci-reference', referenceOnly: true })],
+    pending: [receipt({ person: 'Nahuel Iasci', transactionId: 'iasci-pending', webinarCampaign: '2026-09-01' }),
+      receipt({ person: 'Nahue', transactionId: 'alias-pending', webinarCampaign: '2026-09-01' })],
+    people: [{ person: 'Nahuel Iasci' }, { person: 'Nahue' }, { person: 'Nahuel' }, { person: 'Brenda Damato' }],
+    docSales: [{ setter: 'Nahuel Iasci', clientName: 'iasci-doc', aparte: true },
+      { setter: 'Nahuel Iasci', clientName: 'iasci-unflagged-doc' },
+      { setter: 'Nahue', clientName: 'alias-doc' },
+      { setter: 'Brenda Damato', clientName: 'club-other-setter', product: 'Club' }]
+  });
+  harness.state.webinarPerson = 'Nahuel Iasci';
+  const before = JSON.stringify(harness.state.dashboard);
+  harness.renderWebinarPanel();
+  const html = harness.element('commissionWebinarPanel').innerHTML + harness.element('commissionWebinarBreakdown').innerHTML;
+  assert.doesNotMatch(html, /Nahuel Iasci|iasci-|alias-|value="Nahue"|value="Nahuel"|2026-09-01|comisiones-webinar-reference/);
+  assert.match(html, /Nahuel Randazzo/);
+  assert.match(html, /club-other-setter/);
+  assert.match(html, /15%/);
+  assert.match(html, /Ventas del webinar por setter · 1 ventas/);
+  assert.equal(harness.state.webinarPerson, '');
+  assert.equal(JSON.stringify(harness.state.dashboard), before);
+  assert.equal(harness.state.dashboard.details.find(row => row.transactionId === setting.transactionId), setting);
 });
 
 test('una comisión pendiente permanece pendiente y no se presenta como cero liquidado', () => {

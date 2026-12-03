@@ -5,7 +5,7 @@ const { validateConfig } = require('../modules/metricasv2/services/commission-co
 const config = service.normalizeConfig({ global: { includeOnlyVerified: false, webinarNahuelRandazzoPct: .025 } });
 const base = { tipo: 'Venta', estado: 'Conciliado', f_acreditacion: '2026-11-02', cash_ar: 100000, tc: 1000, producto_format: 'MEG', origen_actual: 'Webinar' };
 const run = (rows, rules = config, monthKey = '2026-11') => service._test.buildWebinarNahuelSummary({ monthKey, config: rules, comprobantesRows: rows });
-test('Nahuel Randazzo cobra sobre todo el CC webinar una vez, sin depender de setters ni excluir Club', () => {
+test('Nahuel Randazzo cobra sobre el CC webinar una vez, sin depender de setters y excluyendo Club', () => {
   const sale = { ...base, id: 'sale', webinarSetters: ['Brenda', 'Valentina'] };
   const summary = run([sale, sale, { ...base, id: 'no-setter' }, { ...base, id: 'club', producto_format: 'Club' },
     { ...base, id: 'setter-apset', origen_actual: 'Postulación MEG - APSET', primer_origen: 'Instagram', webinarSetters: ['Nahuel Iasci'] },
@@ -13,14 +13,14 @@ test('Nahuel Randazzo cobra sobre todo el CC webinar una vez, sin depender de se
     { ...base, id: 'contact-origin', receiptOrigin: '', receiptFirstOrigin: '', webinarSetters: ['Brenda'] },
     { ...base, id: 'other', origen_actual: 'VSL' }]);
   assert.equal(summary.person, 'Nahuel Randazzo');
-  assert.equal(summary.cashArs, 300000);
-  assert.equal(summary.transactions, 3);
-  assert.equal(summary.commissionAmount, 7500);
+  assert.equal(summary.cashArs, 200000);
+  assert.equal(summary.transactions, 2);
+  assert.equal(summary.commissionAmount, 5000);
 });
 test('acredita las cobranzas en su mes, incluso con una venta webinar de un mes anterior', () => {
   const saleId = '10000000-0000-4000-8000-000000000001';
   const rows = [
-    { ...base, id: saleId, ghlid: 'contact', f_acreditacion: '2026-10-28', producto_format: 'Club' },
+    { ...base, id: saleId, ghlid: 'contact', f_acreditacion: '2026-10-28' },
     { ...base, id: 'payment', ghlid: 'contact', tipo: 'Cobranza', origen_actual: '', venta_relacionada: saleId, cash_ar: 60000 },
     { ...base, id: 'pending', estado: 'Pendiente' },
     { ...base, id: 'bounced', rebotar_pago: true },
@@ -31,6 +31,33 @@ test('acredita las cobranzas en su mes, incluso con una venta webinar de un mes 
   assert.equal(summary.transactions, 1);
   assert.equal(summary.commissionAmount, 1500);
   assert.equal(run(rows, config, '2026-10').cashArs, 100000);
+});
+
+test('Club y sus cobranzas vinculadas no generan base ni comisión para Randazzo', () => {
+  const saleId = '10000000-0000-4000-8000-000000000003';
+  const paymentId = '10000000-0000-4000-8000-000000000004';
+  const rows = [
+    { ...base, id: saleId, ghlid: 'contact', producto_format: 'CLUB Anual', f_acreditacion: '2026-10-28' },
+    { ...base, id: 'club-sale', producto_format: 'club' },
+    { ...base, id: 'club-collection', tipo: 'Cobranza', producto_format: 'Club' },
+    { ...base, id: paymentId, ghlid: 'contact', tipo: 'Cobranza', producto_format: '', venta_relacionada: saleId },
+    { ...base, id: 'linked-through-payment', ghlid: 'contact', tipo: 'Cobranza', producto_format: '', cobranza_relacionada: paymentId },
+    { ...base, id: 'linked-wrong-product', ghlid: 'contact', tipo: 'Cobranza', producto_format: 'MEG', venta_relacionada: saleId },
+    { ...base, id: 'meg-same-contact', ghlid: 'contact', producto_format: 'MEG', cash_ar: 80000 },
+    { ...base, id: 'unrelated-meg', ghlid: 'other', tipo: 'Cobranza', venta_relacionada: saleId, cash_ar: 20000 }
+  ];
+  for (const rules of [config, { ...config, webinarNahuelRates: { '2026-11-01': { pct: .05 } } }]) {
+    const summary = run(rows.map(row => ({ ...row, origen_actual: 'Webinar 01/11/2026' })), rules);
+    assert.equal(summary.cashArs, 100000);
+    assert.equal(summary.salesCashArs, 80000);
+    assert.equal(summary.collectionsCashArs, 20000);
+    assert.equal(summary.transactions, 2);
+    assert.equal(summary.pendingTransactions, 0);
+    assert.equal(summary.commissionAmount, rules.webinarNahuelRates ? 5000 : 2500);
+    assert.deepEqual(summary.details.map(row => row.transactionId), ['meg-same-contact', 'unrelated-meg']);
+  }
+  assert.equal(run(rows, config, '2026-10').cashArs, 0);
+  assert.equal(run(rows.slice(0, 6), { ...config, webinarNahuelRates: {} }).pendingTransactions, 0);
 });
 
 test('una cobranza sin origen propio hereda el webinar solo de una venta vinculada del mismo cliente', () => {

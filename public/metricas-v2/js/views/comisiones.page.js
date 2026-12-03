@@ -2003,12 +2003,11 @@
 
   function renderWebinarPanel() {
     const details = getWebinarMonthDetails();
-    const referenceDetails = getWebinarMonthDetails(true);
     const monthly = summarizeWebinarDetails(details);
-    const pending = state.dashboard?.webinarPending || [];
-    const campaigns = [...new Set([...details, ...referenceDetails, ...pending].map(getWebinarCampaign))].sort();
+    const pending = (state.dashboard?.webinarPending || []).filter(isWebinarPanelRow);
+    const campaigns = [...new Set([...details, ...pending].map(getWebinarCampaign))].sort();
     if (state.webinarCampaign && !campaigns.includes(state.webinarCampaign)) state.webinarCampaign = '';
-    const people = [...new Set([...details, ...referenceDetails, ...pending, ...(state.dashboard?.webinarSetters || [])]
+    const people = [...new Set([...details, ...pending, ...(state.dashboard?.webinarSetters || [])].filter(isWebinarPanelRow)
       .map(row => row.person || row.setter).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     if (state.webinarPerson && !people.includes(state.webinarPerson)) state.webinarPerson = '';
     const nahuel = state.dashboard?.webinarNahuel || { cashArs: 0, pct: 0, commissionAmount: 0 };
@@ -2022,7 +2021,7 @@
           <div><span>Cash neto ARS del mes</span><strong>${formatCurrency(monthly.cashArs)}</strong></div>
           <div><span>Comisión Webinar del mes</span><strong>${renderWebinarCommission(monthly)}</strong></div>
         </div>
-        <p>Estos totales mensuales se mantienen al filtrar. Cada comprobante se cuenta una sola vez en el cash. Nahuel Iasci se muestra aparte porque se liquida en Setting.</p>
+        <p>Estos totales mensuales se mantienen al filtrar. Cada comprobante se cuenta una sola vez en el cash.</p>
         <div class="comisiones-detail-toolbar comisiones-webinar-toolbar">
           <label><span>Campaña del webinar</span><select id="commissionWebinarCampaign"><option value="">Todas las campañas</option>${campaigns.map(campaign => `<option value="${escapeHtml(campaign)}" ${state.webinarCampaign === campaign ? 'selected' : ''}>${escapeHtml(webinarCampaignLabel(campaign))}</option>`).join('')}</select></label>
           <label><span>Persona del detalle</span><select id="commissionWebinarPerson"><option value="">Todas las personas</option>${people.map(person => `<option value="${escapeHtml(person)}" ${state.webinarPerson === person ? 'selected' : ''}>${escapeHtml(person)}</option>`).join('')}</select></label>
@@ -2065,6 +2064,10 @@
     });
   }
 
+  function isWebinarPanelRow(row) {
+    return !row.referenceOnly && !row.aparte && !isNahuelSetter(row.person || row.setter);
+  }
+
   function renderNahuelWebinarSummary(nahuel, disabled) {
     const money = value => value == null ? 'Pendiente' : formatCurrency(value);
     const campaigns = nahuel.campaigns || [];
@@ -2075,7 +2078,7 @@
       : `<input data-nahuel-pct="${escapeHtml(row.campaign)}" aria-label="Porcentaje de Nahuel para ${escapeHtml(webinarCampaignLabel(row.campaign))}" type="number" min="0" max="100" step="0.01" required value="${row.pct == null ? '' : Number((row.pct * 100).toFixed(6))}" placeholder="Sin definir">`;
     return `<section class="card comisiones-webinar-marketing"><h2>Nahuel Randazzo · Comisiones por webinar</h2>
       <p>Importes cobrados en ${escapeHtml(getMonthLabel(state.month))}, separados por webinar. Cada venta y cobranza conserva el porcentaje de su webinar de origen.</p>
-      <p>Base: importe cobrado de cada comprobante conciliado, en pesos y por fecha de acreditación. El porcentaje se guarda para ese webinar y se aplica también a sus cobranzas de otros meses. Los meses cerrados conservan sus porcentajes.</p>
+      <p>Base: importe cobrado de cada comprobante conciliado, en pesos y por fecha de acreditación. Se excluyen las ventas de Club y sus cobranzas. El porcentaje se guarda para ese webinar y se aplica también a sus cobranzas de otros meses. Los meses cerrados conservan sus porcentajes.</p>
       ${pending ? `<p class="nahuel-pending" role="status">Falta completar el cálculo de ${formatInteger(pending)} comprobantes. Revisá los porcentajes o el webinar indicado en el detalle.</p>` : ''}
       ${disabled ? '<p>Mes cerrado: los porcentajes no se pueden modificar desde este mes.</p>' : ''}
       <div class="comisiones-webinar-table" tabindex="0" role="region" aria-label="Comisiones de Nahuel por webinar"><table><thead><tr>
@@ -2104,7 +2107,7 @@
     if (state.dashboard?.month && state.dashboard.month !== state.month) return [];
     const source = referenceOnly ? state.dashboard?.webinarReferenceDetails : state.dashboard?.details;
     return (source || []).filter(row => {
-      if (!referenceOnly && (row.sector !== 'webinar' || row.referenceOnly || isNahuelSetter(row.person))) return false;
+      if (!referenceOnly && (row.sector !== 'webinar' || !isWebinarPanelRow(row))) return false;
       const accreditation = String(row.acreditacionDate || row.acreditacionDateTime || row.date || '').slice(0, 7);
       return !accreditation || accreditation === state.month;
     });
@@ -2142,9 +2145,9 @@
     const groups = new Map();
     [...(includeEmptyPeople ? state.dashboard?.webinarSetters || [] : []), ...additionalPeople].forEach(row => {
       const person = row.person || row.setter;
-      if (person && !row.referenceOnly && !isNahuelSetter(person)) groups.set(normalizeText(person), { person, details: [] });
+      if (person && isWebinarPanelRow(row)) groups.set(normalizeText(person), { person, details: [] });
     });
-    uniqueWebinarDetails(details, true).forEach(row => {
+    uniqueWebinarDetails(details.filter(isWebinarPanelRow), true).forEach(row => {
       const person = row.person || 'Sin setter identificado';
       const key = normalizeText(person);
       if (!groups.has(key)) groups.set(key, { person, details: [] });
@@ -2186,21 +2189,18 @@
   }
 
   function renderWebinarDocSales() {
-    const all = (state.dashboard?.webinarDocSales || []).filter(row => !state.webinarCampaign || state.webinarCampaign === '2026-11-26')
+    const sales = (state.dashboard?.webinarDocSales || []).filter(isWebinarPanelRow).filter(row => !state.webinarCampaign || state.webinarCampaign === '2026-11-26')
       .filter(row => !state.webinarPerson || normalizeText(row.setter) === normalizeText(state.webinarPerson));
-    if (!all.length) return '';
+    if (!sales.length) return '';
     const table = (sales, label) => {
       const withAmount = sales.filter(row => row.docAmountUsd);
       return `<div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="${label}"><table class="csm-table"><thead><tr><th>Setter</th><th>Cliente</th><th>Producto</th><th>Monto</th><th>Cash del comprobante ARS</th><th>Situación de la comisión</th><th>Comisión ARS</th></tr></thead>
       <tbody>${sales.map(row => `<tr><td>${escapeHtml(row.setter)}<small>Closer: ${escapeHtml(row.closer || '-')}</small></td><td>${escapeHtml(row.clientName)}<small>Llamada ${escapeHtml(row.callDate)}</small></td><td>${escapeHtml(row.product || '-')}</td><td>${row.docAmountUsd ? `USD ${formatInteger(row.docAmountUsd)}` : 'Sin monto'}</td><td>${row.receiptCashArs === null || row.receiptCashArs === undefined ? '—' : formatCurrency(row.receiptCashArs)}<small>${escapeHtml(row.receiptStatus || 'Sin comprobante')}</small></td><td>${escapeHtml(row.status)}</td><td>${row.commissionAmount === null || row.commissionAmount === undefined ? '—' : formatCurrency(row.commissionAmount)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="3">Total</td><td>USD ${formatInteger(withAmount.reduce((sum, row) => sum + row.docAmountUsd, 0))}</td><td colspan="3"></td></tr></tfoot></table></div>`;
     };
-    const sales = all.filter(row => !row.aparte);
-    const aparte = all.filter(row => row.aparte);
     return `<section class="comisiones-webinar-doc"><h3>Ventas del webinar por setter · ${formatInteger(sales.length)} ventas</h3>
       <p>Ventas del Webinar 2 (corte 30/11), cada una con la situación de su comprobante. Las ventas de Club no tienen monto ni fecha de compra: se muestra lo que dice su comprobante, y el setter cobra el 15% de esa venta (sobre el neto comisionable del comprobante).</p>
-      ${sales.length ? table(sales, 'Ventas del webinar por setter') : '<p>Sin ventas para estos filtros.</p>'}
-      ${aparte.length ? `<h3>Nahuel Iasci · aparte · ${formatInteger(aparte.length)} ventas</h3><p>Se liquida en Setting: no se mezcla con los setters del webinar ni suma a sus totales.</p>${table(aparte, 'Ventas de Nahuel Iasci, aparte')}` : ''}</section>`;
+      ${table(sales, 'Ventas del webinar por setter')}</section>`;
   }
 
   function renderWebinarBreakdown() {
@@ -2210,13 +2210,12 @@
       && (!state.webinarType || normalizeText(row.tipo) === state.webinarType);
     const details = monthDetails.filter(campaignMatch);
     const monthlyPeople = buildWebinarPersonRows(monthDetails, true);
-    const docSalesAll = (state.dashboard?.webinarDocSales || []).filter(row => !row.aparte && (!state.webinarCampaign || state.webinarCampaign === '2026-11-26'));
-    const people = buildWebinarPersonRows(details, !state.webinarCampaign, [...(state.dashboard?.webinarPending || []).filter(campaignMatch), ...docSalesAll]);
+    const docSalesAll = (state.dashboard?.webinarDocSales || []).filter(isWebinarPanelRow).filter(row => !state.webinarCampaign || state.webinarCampaign === '2026-11-26');
+    const campaignPending = (state.dashboard?.webinarPending || []).filter(isWebinarPanelRow).filter(campaignMatch);
+    const people = buildWebinarPersonRows(details, !state.webinarCampaign, [...campaignPending, ...docSalesAll]);
     const totals = summarizeWebinarDetails(details);
     const docSalesOf = person => docSalesAll.filter(row => normalizeText(row.setter) === normalizeText(person)).length;
-    const references = getWebinarMonthDetails(true).filter(campaignMatch).filter(detailMatch);
-    const referenceTotals = summarizeWebinarDetails(references);
-    const pending = (state.dashboard?.webinarPending || []).filter(campaignMatch).filter(detailMatch);
+    const pending = campaignPending.filter(detailMatch);
     document.getElementById('commissionWebinarBreakdown').innerHTML = `
       <h3>Por persona · ${state.webinarCampaign ? escapeHtml(webinarCampaignLabel(state.webinarCampaign)) : 'Todas las campañas'}</h3>
       <p>Las agendas vendidas del mes determinan la escala y se mantienen al filtrar la campaña. Ventas, cobranzas y cash corresponden a esta selección, acreditados en ${escapeHtml(getMonthLabel(state.month))}. Cada comprobante conserva su porcentaje; las cobranzas no suman ventas nuevas.</p>
@@ -2229,7 +2228,6 @@
       ${renderWebinarDocSales()}
       <h3 id="commissionWebinarReceiptsHeading" tabindex="-1">Comprobantes · ${escapeHtml(state.webinarPerson || 'Todas las personas')}</h3>
       ${renderWebinarReceipts(details.filter(detailMatch))}
-      ${(getWebinarMonthDetails(true).length || references.length) ? `<section class="comisiones-webinar-reference"><h3>Nahuel Iasci · Informativo</h3><p>Se liquida en Setting. Estas ventas y cobranzas no se suman a las comisiones Webinar.</p><p>${formatInteger(referenceTotals.sales)} ventas · ${formatInteger(referenceTotals.collections)} cobranzas · ${formatCurrency(referenceTotals.cashArs)} cash neto de la selección.</p>${renderWebinarReceipts(references, true)}</section>` : ''}
       ${pending.length ? `<details class="comisiones-webinar-pending" open><summary>Comprobantes por revisar · ${formatInteger(pending.length)} comprobantes</summary><p>Fuera del total liquidable hasta resolver el motivo indicado.</p><div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Comprobantes por revisar"><table class="csm-table"><thead><tr><th>Fecha</th><th>Cliente / comprobante</th><th>Persona / campaña</th><th>Producto / estado</th><th>Monto registrado ARS</th><th>Motivo</th></tr></thead><tbody>${pending.map(row => `<tr><td>${escapeHtml(formatDetailDate(row.date))}</td><td>${escapeHtml(row.clientName || 'Sin nombre')}<small>${renderWebinarReceiptLink(row)}</small></td><td>${escapeHtml(row.person || row.setter || 'Sin asignar')}<small>${escapeHtml(webinarCampaignLabel(getWebinarCampaign(row)))}</small>${row.referenceOnly ? '<small>Informativo · se liquida en Setting</small>' : ''}</td><td>${escapeHtml(row.product || '-')}<small>${escapeHtml(row.status || '-')}</small></td><td>${row.recordedCashArs === undefined || row.recordedCashArs === null ? '—' : formatCurrency(row.recordedCashArs)}</td><td>${escapeHtml(row.reason || 'Pendiente de revisión')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
     document.querySelectorAll('#commissionWebinarBreakdown [data-webinar-person]').forEach(button => {
       button.addEventListener('click', () => {
