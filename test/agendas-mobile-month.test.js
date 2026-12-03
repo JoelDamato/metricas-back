@@ -54,3 +54,18 @@ for (const closer of [false, true]) {
     assert.equal(summary().metricsByMonth.get(11).ccRealMes, 0);
   });
 }
+
+test('costos pendientes o fallidos no se presentan como cero ni como rentabilidad confirmada', () => {
+  const { context: c, summary } = page(true);
+  const rows = [{ mes: 11, total_agendados: 10, total_ventas: 2, facturacion_f_agenda: 5000 }];
+  for (const status of [{ pending: true }, { unavailable: true }]) {
+    c.buildMatrixTable(rows, { anio: 2026 }, status, status);
+    const metrics = summary().metricsByMonth.get(11);
+    assert.equal(metrics.agendados, 10);
+    assert.equal(metrics.ventas, 2);
+    assert.equal(metrics.factAgenda, 5000);
+    assert.equal(metrics.aovDia1, null);
+    assert.equal(metrics.costoAgendaCloser, null);
+    assert.equal(metrics.rentabilidadTotal, null);
+  }
+});

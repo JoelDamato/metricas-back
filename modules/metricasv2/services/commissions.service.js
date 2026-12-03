@@ -15,6 +15,7 @@ const env = require('../config/env');
 const supabaseService = require('./supabase.service');
 const { buildMarketingLeadByGhlId } = require('./marketing-origin.service');
 const comprobantesLoaderService = require('./comprobantes-loader.service');
+const readConcurrentCommissionRows = require('./concurrent-read').createConcurrentRead();
 
 const DEFAULT_CONFIG = {
   version: 1,
@@ -425,7 +426,12 @@ function enrichComprobanteOrigins(rows = [], leadRows = []) {
   });
 }
 
-async function fetchAllRows(resource, options = {}) {
+function fetchAllRows(resource, options = {}) {
+  const key = JSON.stringify([resource, Object.entries(options).sort(([a], [b]) => a.localeCompare(b))]);
+  return readConcurrentCommissionRows(key, () => loadAllCommissionRows(resource, options));
+}
+
+async function loadAllCommissionRows(resource, options = {}) {
   const pageSize = 1000;
   const rows = [];
   let offset = 0;

@@ -746,7 +746,13 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
     Number(agendaBaseData.totalAgendados || 0),
     annualCloserCost
   );
-  totalMetrics.aovDia1 = Number(aovDia1Data.total || 0);
+  totalMetrics.aovDia1 = aovDia1Data.pending || aovDia1Data.unavailable ? null : Number(aovDia1Data.total || 0);
+  const markPendingCosts = metrics => {
+    if (!investmentData.pending && !investmentData.unavailable) return;
+    ['inversionTotalMkt', 'costoAgenda', 'costoAgendaCloser', 'costoVentaCloser', 'rentabilidadPromedio', 'rentabilidadTotal']
+      .forEach(key => { metrics[key] = null; });
+  };
+  markPendingCosts(totalMetrics);
 
   const monthMetricsMap = new Map();
   MONTHS.forEach(({ value: month }) => {
@@ -755,7 +761,8 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
       Number(investmentData.byMonth?.[month] || 0),
       Number(agendaBaseData.byMonth?.[month] || 0)
     );
-    monthMetrics.aovDia1 = Number(aovDia1Data.byMonth?.[month] || 0);
+    monthMetrics.aovDia1 = aovDia1Data.pending || aovDia1Data.unavailable ? null : Number(aovDia1Data.byMonth?.[month] || 0);
+    markPendingCosts(monthMetrics);
     monthMetricsMap.set(month, monthMetrics);
   });
 
@@ -1075,16 +1082,16 @@ async function loadAgendaCloser() {
     const preloaded = preloadedAgendaRows;
     preloadedAgendaRows = null; // sólo vale para la primera carga; "Aplicar filtros" vuelve a leer
 
-    const responses = await runAgendaRequests([
-      () => preloaded ? Promise.resolve({ rows: preloaded }) : window.metricasApi.fetchAllRows(RESOURCE, query),
-      () => fetchAovDia1ForFilters(yearRange, filters),
-      () => fetchInvestmentForFilters(yearRange, filters)
-    ], () => revision === agendaLoadRevision);
-    if (revision !== agendaLoadRevision) return;
-
-    const response = responses[0];
-    const totalAovDia1Response = responses[1];
-    const totalInvestmentResponse = responses[2];
+    // Start independent reads together, but show the agenda counts as soon as they arrive.
+    const isCurrent = () => revision === agendaLoadRevision;
+    const secondaryRequest = Promise.allSettled([
+      runAgendaRequests([() => fetchAovDia1ForFilters(yearRange, filters)], isCurrent),
+      runAgendaRequests([() => fetchInvestmentForFilters(yearRange, filters)], isCurrent)
+    ]);
+    const [response] = await runAgendaRequests([
+      () => preloaded ? Promise.resolve({ rows: preloaded }) : window.metricasApi.fetchAllRows(RESOURCE, query)
+    ], isCurrent);
+    if (!isCurrent()) return;
 
     const yearRows = sanitizeRowsForYear(normalizeCloserRows(response.rows || []), selectedYear);
     const rows = applyLocalFilters(yearRows, filters);
@@ -1093,22 +1100,6 @@ async function loadAgendaCloser() {
     // The matrix and its cost denominator use the same origin attribution as
     // the closer detail. agenda_totales uses a different current-origin rule.
     const totalsRows = rows;
-
-    const aovDia1Data = {
-      total: Number(totalAovDia1Response?.aovDia1 || 0),
-      byMonth: MONTHS.reduce((acc, month, index) => {
-        acc[month.value] = Number(totalAovDia1Response?.byMonth?.[month.value]?.aovDia1 || 0);
-        return acc;
-      }, {})
-    };
-
-    const investmentData = {
-      total: Number(totalInvestmentResponse?.investment?.inversion_realizada || 0),
-      byMonth: MONTHS.reduce((acc, month, index) => {
-        acc[month.value] = Number(totalInvestmentResponse?.investment?.byMonth?.[month.value] || 0);
-        return acc;
-      }, {})
-    };
 
     const agendaBaseData = {
       totalAgendados: totalsBaseRows.reduce((sum, row) => sum + Number(row.total_agendados || 0), 0),
@@ -1121,8 +1112,34 @@ async function loadAgendaCloser() {
     };
 
     buildKpis(totalsRows);
+    buildMatrixTable(totalsRows, filters, { pending: true }, { pending: true }, agendaBaseData);
+    setAgendaLoading(false);
+    const scopeLabel = `Filas: ${rows.length} | año ${selectedYear}${filters.origen ? ` | origen ${filters.origen}` : ' | origen Todos'}${filters.closer ? ` | closer ${filters.closer}` : ' | closer Todos'}`;
+    status.textContent = `${scopeLabel} | Calculando AOV y costos…`;
+    const [aovResult, investmentResult] = await secondaryRequest;
+    if (!isCurrent()) return;
+    const totalAovDia1Response = aovResult.status === 'fulfilled' ? aovResult.value[0] : null;
+    const totalInvestmentResponse = investmentResult.status === 'fulfilled' ? investmentResult.value[0] : null;
+    const aovDia1Data = {
+      unavailable: aovResult.status === 'rejected',
+      total: Number(totalAovDia1Response?.aovDia1 || 0),
+      byMonth: MONTHS.reduce((acc, month, index) => {
+        acc[month.value] = Number(totalAovDia1Response?.byMonth?.[month.value]?.aovDia1 || 0);
+        return acc;
+      }, {})
+    };
+
+    const investmentData = {
+      unavailable: investmentResult.status === 'rejected',
+      total: Number(totalInvestmentResponse?.investment?.inversion_realizada || 0),
+      byMonth: MONTHS.reduce((acc, month, index) => {
+        acc[month.value] = Number(totalInvestmentResponse?.investment?.byMonth?.[month.value] || 0);
+        return acc;
+      }, {})
+    };
+
     buildMatrixTable(totalsRows, filters, aovDia1Data, investmentData, agendaBaseData);
-    status.textContent = `Filas: ${rows.length} | año ${selectedYear}${filters.origen ? ` | origen ${filters.origen}` : ' | origen Todos'}${filters.closer ? ` | closer ${filters.closer}` : ' | closer Todos'}`;
+    status.textContent = scopeLabel + (aovDia1Data.unavailable ? ' | AOV no disponible' : '') + (investmentData.unavailable ? ' | Costos no disponibles' : '');
   } catch (error) {
     if (revision === agendaLoadRevision) window.agendaMobile?.error();
     if (revision === agendaLoadRevision) status.textContent = `No se pudieron cargar las métricas de este filtro. Volvé a aplicar los filtros. ${error.message}`;
@@ -1135,10 +1152,11 @@ async function initPage() {
   setAgendaLoading(true);
   try {
     await initFilters();
-    await loadAgendaCloser();
-  } finally {
+  } catch (error) {
     setAgendaLoading(false);
+    throw error;
   }
+  await loadAgendaCloser();
 }
 
 const displayMonthSelect = document.getElementById('displayMonth');

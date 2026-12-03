@@ -77,6 +77,9 @@
       </article>`;
     const detail = (key, label, type = 'number') => `<div data-month-metric="${key}"><dt>${label}</dt><dd>${format(metrics?.[key], type)}</dd></div>`;
     const noData = !data.availableMonths.includes(selectedMonth);
+    const period = `${data.year}-${selectedMonth}`;
+    const keepDetailsOpen = content.dataset.period === period && content.querySelector('details')?.open;
+    content.dataset.period = period;
     content.innerHTML = `
       ${noData ? '<p class="agenda-mobile-message">Sin datos para este mes con los filtros aplicados.</p>' : ''}
       <div class="agenda-mobile-grid">
@@ -89,7 +92,7 @@
         ${card('ccRealMes', 'Cash cobrado · USD', 'currency', 'Acreditado en el mes', 'agenda-mobile-stat--cash')}
         ${card('factTotalMes', 'Facturación · USD', 'currency', 'Ventas realizadas en el mes')}
       </div>
-      <details class="agenda-mobile-details"><summary>Más datos del mes</summary><dl>
+      <details class="agenda-mobile-details"${keepDetailsOpen ? ' open' : ''}><summary>Más datos del mes</summary><dl>
         ${detail('aplicables', 'Aplicables')}${detail('confirmados', 'Confirmadas')}
         ${detail('pendientes', 'Pendientes')}${detail('canceladas', 'Canceladas')}
         ${detail('noAsistidas', 'No asistidas')}${detail('pctEfectuadas', 'Efectuadas / aplicables', 'percent')}

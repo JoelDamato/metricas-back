@@ -457,6 +457,10 @@
       refs.insightText.textContent = `La actividad del período suma ${items[0]?.value || '0'} sesiones. ${items[1]?.comparison?.text || ''} y cashflow mantiene ${items[2]?.value || '0'} registros con fecha real de sesión.`;
       return;
     }
+    if (items.some(item => item.comparison?.pending)) {
+      refs.insightText.textContent = `Registraste ${items[2]?.value || '0'} ventas y ${items[1]?.value || formatUsd(0)} de cash collected. Se está actualizando la comparación con ${previousMonthName}.`;
+      return;
+    }
     const facturacion = safeNumber(items[0]?.numericValue);
     const cash = safeNumber(items[1]?.numericValue);
     const cashShare = facturacion > 0 ? Math.round((cash / facturacion) * 100) : 0;
@@ -690,12 +694,14 @@
       const nahuelDashboard = isNahuelUser(user);
       const areaAccount = ['belenherrera.gestion@gmail.com','walteralegre56@gmail.com','leonardoalaniz19@gmail.com'].includes(String(user.email||'').toLowerCase());
       const commercialAccess = areaAccount || ['total', 'comercial'].includes(user.role);
+      const previousRequests = Promise.allSettled([
+        rankingAccess && !nahuelDashboard ? window.metricasApi.fetchRows('ranking_closers_mensual', { limit: 50, orderBy: 'ranking_posicion', orderDir: 'asc', eq_anio: previousPeriod.year, eq_mes: previousPeriod.month }) : Promise.resolve({ rows: [] }),
+        commercialAccess ? window.metricasApi.fetchMyCommercialArea(previousPeriod.key) : Promise.resolve(null)
+      ]);
       const requests = await Promise.allSettled([
         rankingAccess && !nahuelDashboard ? window.metricasApi.fetchRows('ranking_closers_mensual', { limit: 50, orderBy: 'ranking_posicion', orderDir: 'asc', eq_anio: period.year, eq_mes: period.month }) : Promise.resolve({ rows: [] }),
         commercialAccess ? window.metricasApi.fetchMyCommercialArea(period.key) : Promise.resolve(null),
-        csmAccess ? window.metricasApi.fetchAllRows('csm', { limit: 1000 }) : Promise.resolve({ rows: [] }),
-        rankingAccess && !nahuelDashboard ? window.metricasApi.fetchRows('ranking_closers_mensual', { limit: 50, orderBy: 'ranking_posicion', orderDir: 'asc', eq_anio: previousPeriod.year, eq_mes: previousPeriod.month }) : Promise.resolve({ rows: [] }),
-        commercialAccess ? window.metricasApi.fetchMyCommercialArea(previousPeriod.key) : Promise.resolve(null)
+        csmAccess ? window.metricasApi.fetchAllRows('csm', { limit: 1000 }) : Promise.resolve({ rows: [] })
       ]);
       const value = (index, fallback) => requests[index].status === 'fulfilled' ? requests[index].value : fallback;
       const rankingRows = getRealRankingRows(value(0, { rows: [] }).rows || []);
@@ -705,16 +711,19 @@
       const csmByClient = new Map();
       for (const row of value(2, { rows: [] }).rows || []) { const key=row.ghlid||row.id,old=csmByClient.get(key);if(!old||String(row.updated_at||'')>String(old.updated_at||'')) csmByClient.set(key,row); }
       const csmRows = [...csmByClient.values()];
-      const previousRankingRows = getRealRankingRows(value(3, { rows: [] }).rows || []);
-      const previousPersonal = value(4, null);
-      const comparisonAvailable = personal?.summary
-        ? requests[4].status === 'fulfilled'
-        : requests[3].status === 'fulfilled';
-      const kpis = user.role === 'csm'
-        ? csmKpis(csmRows)
-        : commercialKpis(rankingRows, personal, previousRankingRows, previousPersonal, comparisonAvailable);
-
-      if (user.role === 'csm' && personal?.commissionArea) kpis.push(...commercialKpis([], personal, [], previousPersonal, comparisonAvailable));
+      const makeKpis = (previousRankingRows = [], previousPersonal = null, comparisonAvailable = false) => {
+        const items = user.role === 'csm'
+          ? csmKpis(csmRows)
+          : commercialKpis(rankingRows, personal, previousRankingRows, previousPersonal, comparisonAvailable);
+        if (user.role === 'csm' && personal?.commissionArea) items.push(...commercialKpis([], personal, [], previousPersonal, comparisonAvailable));
+        return items;
+      };
+      const kpis = makeKpis();
+      kpis.forEach((item, index) => {
+        if (item.comparison && item.numericValue != null && (user.role !== 'csm' || index >= 4)) {
+          item.comparison = { text: `Comparando con ${previousMonthName}…`, tone: 'neutral', pending: true };
+        }
+      });
       renderDynamicHeader(user, kpis);
       renderKpis(kpis);
       if (user.role === 'csm') { refs.ranking.innerHTML = ''; }
@@ -724,6 +733,18 @@
       renderMonthlyInsight(kpis, user);
       window.requestAnimationFrame(() => document.body.classList.add('dashboard-content-ready'));
       closeWelcomeLoader();
+      // Update only comparison text; keep the current values and navigation usable.
+      const previous = await previousRequests;
+      const previousRankingRows = getRealRankingRows(previous[0].status === 'fulfilled' ? previous[0].value.rows || [] : []);
+      const previousPersonal = previous[1].status === 'fulfilled' ? previous[1].value : null;
+      const comparisonAvailable = personal?.summary ? Boolean(previousPersonal?.summary) : previous[0].status === 'fulfilled';
+      const comparedKpis = makeKpis(previousRankingRows, previousPersonal, comparisonAvailable);
+      refs.kpis.querySelectorAll('.dashboard-kpi-comparison').forEach((node, index) => {
+        const comparison = comparedKpis[index]?.comparison || { text: '', tone: 'neutral' };
+        node.textContent = comparison.text;
+        node.className = `dashboard-kpi-comparison dashboard-kpi-comparison-${comparison.tone}`;
+      });
+      renderMonthlyInsight(comparedKpis, user);
     } catch (error) {
       refs.kpis.innerHTML = '<div class="dashboard-panel-empty">No se pudieron cargar los indicadores.</div>';
       refs.ranking.innerHTML = '<div class="dashboard-panel-empty">No se pudo cargar el ranking.</div>';

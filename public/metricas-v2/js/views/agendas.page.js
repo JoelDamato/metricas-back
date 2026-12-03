@@ -808,12 +808,12 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}) {
   const { byMonth, totals } = aggregateByMonth(rows, selectedYear);
   const months = MONTHS.map((m) => m.value);
   const totalMetrics = metricRowsFor(totals);
-  totalMetrics.aovDia1 = Number(aovDia1Data.total || 0);
+  totalMetrics.aovDia1 = aovDia1Data.pending || aovDia1Data.unavailable ? null : Number(aovDia1Data.total || 0);
 
   const monthMetricsMap = new Map();
   months.forEach((m) => {
     const monthMetrics = metricRowsFor(byMonth.get(m) || emptyAccumulator());
-    monthMetrics.aovDia1 = Number(aovDia1Data.byMonth?.[m] || 0);
+    monthMetrics.aovDia1 = aovDia1Data.pending || aovDia1Data.unavailable ? null : Number(aovDia1Data.byMonth?.[m] || 0);
     monthMetricsMap.set(m, monthMetrics);
   });
 
@@ -1095,12 +1095,14 @@ async function loadAgendaTotales() {
     const yearRange = getYearRange(selectedYear);
     const firstRows = initialAgendaRows;
     initialAgendaRows = null;
-    const [response, totalAovDia1Response] = await Promise.all([
-      firstRows ? Promise.resolve({ rows: firstRows }) : window.metricasApi.fetchAllRows(AGENDA_RESOURCE, query),
-      fetchAovDia1Safely(yearRange, filters)
-    ]);
+    const aovRequest = fetchAovDia1Safely(yearRange, filters);
+    const response = firstRows ? { rows: firstRows } : await window.metricasApi.fetchAllRows(AGENDA_RESOURCE, query);
     const rows = applyLocalFilters(sanitizeRowsForYear(response.rows, selectedYear), filters);
+    buildKpis(rows);
+    buildMatrixTable(rows, filters, { pending: true });
+    const totalAovDia1Response = await aovRequest;
     const aovDia1Data = {
+      unavailable: totalAovDia1Response?.unavailable === true,
       total: Number(totalAovDia1Response?.aovDia1 || 0),
       byMonth: MONTHS.reduce((acc, month, index) => {
         acc[month.value] = Number(totalAovDia1Response?.byMonth?.[month.value]?.aovDia1 || 0);
@@ -1108,7 +1110,6 @@ async function loadAgendaTotales() {
       }, {})
     };
 
-    buildKpis(rows);
     buildMatrixTable(rows, filters, aovDia1Data);
     const aovUnavailable = totalAovDia1Response?.unavailable === true;
     status.textContent = `Filas: ${rows.length} | año ${selectedYear} | ${AGENDA_ORIGIN_LABEL.toLowerCase()} ${formatOriginFilterLabel(filters)}${filters.estrategia ? ` | estrategia ${filters.estrategia}` : ''}${aovUnavailable ? ' | AOV día 1 no disponible' : ''}`;
