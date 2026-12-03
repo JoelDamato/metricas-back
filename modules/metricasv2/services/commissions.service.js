@@ -1202,7 +1202,7 @@ function buildWebinarDocSales({ monthKey, comprobantesRows, details, pending, re
     const setterDetail = details.find(d => ids.has(d.transactionId) && d.role === 'Setter');
     const pend = pending.find(d => ids.has(d.transactionId));
     const ref = reference.find(d => ids.has(d.transactionId));
-    const receipt = receipts[0];
+    const receipt = receipts.find(r => r.id === setterDetail?.transactionId) || receipts[0];
     let status;
     const aparte = isNahuelSetter(row.setter);
     const receiptMonth = String(receipt?.f_acreditacion_only || receipt?.f_venta_only || '').slice(0, 7);
@@ -1220,7 +1220,10 @@ function buildWebinarDocSales({ monthKey, comprobantesRows, details, pending, re
       product: row.club ? 'Club' : row.productos.join(', '), docAmountUsd: row.monto, callDate: String(row.inicio).slice(0, 10),
       receiptId: receipt?.id || null, receiptCashArs: receipt ? receipt.cash_collected_ars : null, receiptStatus: receipt?.estado || null,
       receiptDate: receipt ? (receipt.f_acreditacion_only || receipt.f_venta_only || null) : null, status,
-      aparte, commissionAmount: !aparte && setterDetail ? setterDetail.commissionAmount : null
+      receiptFinancials: receipt ? buildDetailFinancials(receipt) : null,
+      aparte, commissionAmount: !aparte && setterDetail ? setterDetail.commissionAmount : null,
+      commissionBaseArs: !aparte && setterDetail ? setterDetail.baseAmount : null,
+      commissionPct: !aparte && setterDetail ? setterDetail.commissionPct : null
     };
   }).sort((a, b) => a.setter.localeCompare(b.setter, 'es') || a.clientName.localeCompare(b.clientName, 'es'));
 }
@@ -1420,7 +1423,7 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
         cashUsd: row.cash_usd, cashArs: row.cash_collected_ars, ...buildDetailFinancials(row),
         baseAmount, commissionPct: pct, commissionAmount: baseAmount * (pct || 0),
         pendingCommission: pct === null, bonusUsd: 0, bonusArs: 0, isBonus: false,
-        sourceRule: isWebinarClubSale ? 'Setters Webinar · Club: 15% de la venta'
+        sourceRule: isWebinarClubSale ? 'Setters Webinar · Club: 15% sobre el neto comisionable'
           : (agendas <= 11 ? 'Setters Webinar: 0 a 11 agendas vendidas, 3%' : 'Setters Webinar: desde 12 agendas vendidas, 3,5%'),
         counters: { agendas, clubSalesSequential: 0 }
       });

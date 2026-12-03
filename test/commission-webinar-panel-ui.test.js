@@ -315,3 +315,36 @@ test('el resumen de Randazzo no ofrece un porcentaje mensual global', () => {
   assert.doesNotMatch(html,/commissionWebinarNahuelPct|saveWebinarNahuelPct/);
   assert.deepEqual(harness.saveCalls,[]);
 });
+
+test('Club muestra bruto, descuentos y 15% sobre el neto en comprobantes y ventas del documento', () => {
+  const financials = { grossArs: 39500, ivaArs: 6855.371900826445, iibbArs: 1142.5619834710744,
+    paymentFeesArs: 2053.3471074380163, netTotalArs: 29448.719008264463 };
+  const club = receipt({ product: 'Club', cashArs: 39500, baseAmount: financials.netTotalArs,
+    commissionPct: .15, commissionAmount: financials.netTotalArs * .15, ...financials });
+  const harness = makeHarness({ details: [club], docSales: [
+    { setter: club.person, clientName: 'Club con comisión', product: 'Club', club: true, receiptCashArs: 39500,
+      receiptFinancials: financials, commissionBaseArs: club.baseAmount, commissionPct: .15, commissionAmount: club.commissionAmount },
+    { setter: club.person, clientName: 'Club sin comprobante', product: 'Club', club: true, receiptCashArs: null,
+      receiptFinancials: null, commissionBaseArs: null, commissionPct: null, commissionAmount: null }
+  ] });
+  harness.renderWebinarPanel();
+  const html = harness.element('commissionWebinarBreakdown').innerHTML;
+  const doc = html.slice(html.indexOf('<section class="comisiones-webinar-doc">'), html.indexOf('<h3 id="commissionWebinarReceiptsHeading"'));
+  const receipts = html.slice(html.indexOf('<h3 id="commissionWebinarReceiptsHeading"'));
+  for (const section of [doc, receipts]) {
+    assert.match(section, /\$39500\.00/);
+    assert.match(section, /IVA: \$6855\.37/);
+    assert.match(section, /IIBB: \$1142\.56/);
+    assert.match(section, /Gastos de cobro: \$2053\.35/);
+    assert.match(section, /\$29448\.72/);
+    assert.match(section, /15%/);
+    assert.match(section, /\$4417\.31/);
+    assert.doesNotMatch(section, /\$5925\.00/);
+  }
+  assert.match(doc, /15% sobre \$29448\.72 netos/);
+  const missingRow = [...doc.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].find(match => match[1].includes('Club sin comprobante'))[1];
+  assert.doesNotMatch(missingRow, /IVA:|IIBB:|Gastos de cobro:|15%|\$0\.00/);
+  assert.doesNotMatch(html, /Cash neto ARS/);
+  assert.match(html, /Cash cobrado ARS/);
+  assert.doesNotMatch(harness.renderWebinarReceipts([receipt({ ...financials, product: 'MEG' })]), /Gastos de cobro:/);
+});

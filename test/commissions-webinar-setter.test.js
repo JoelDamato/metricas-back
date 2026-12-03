@@ -233,3 +233,56 @@ test('Club vendido en webinar: el setter cobra 15% de la venta; sin origen webin
  assert(setter[0].baseAmount>0);
  assert(details.some(d=>d.transactionId===clubId&&d.role==='Closer'));
 });
+
+test('Club Webinar usa los mismos descuentos que Nahuel y aplica 15% al neto, sin descontarlos dos veces', () => {
+ const cents=value=>Math.round(value*100)/100;
+ for(const medios_de_pago of ['Mercado Pago','Transferencia']) {
+  for(const [cash_ar,net,commission] of [[39500,29448.72,4417.31],[25000,18638.43,2795.76]]) {
+   const sale={...base,producto_format:'Club',origen_actual:'Webinar',medios_de_pago,cash_ar,
+    source_system:'supabase_direct',iva:999,comisiones:0,neto_club:1};
+   const details=run([
+    {...sale,id:'webinar',webinarSetters:['Brenda Damato']},
+    {...sale,id:'nahuel',webinarSetters:['Nahuel Iasci']}
+   ]);
+   const setter=details.find(d=>d.transactionId==='webinar'&&d.role==='Setter');
+   const nahuel=details.find(d=>d.transactionId==='nahuel'&&d.person==='Nahuel Iasci');
+   for(const field of ['grossArs','ivaArs','iibbArs','paymentFeesArs','externalCommissionsArs','totalDeductionsArs','netTotalArs','baseAmount']) {
+    assert.equal(setter[field],nahuel[field],field);
+   }
+   assert.equal(setter.commissionPct,.15);
+   assert.equal(nahuel.commissionPct,medios_de_pago==='Transferencia'?.4:.5);
+   assert.equal(cents(setter.baseAmount),net);
+   assert.equal(cents(setter.commissionAmount),commission);
+   assert.equal(cents(setter.grossArs-setter.totalDeductionsArs),net);
+   if(cash_ar===39500) {
+    assert.equal(cents(setter.ivaArs),6855.37);
+    assert.equal(cents(setter.iibbArs),1142.56);
+    assert.equal(cents(setter.paymentFeesArs),2053.35);
+   }
+  }
+ }
+});
+
+test('el documento Webinar muestra el neto y los gastos del comprobante que genera la comisión Club', () => {
+ const club=require('../modules/commercial-objectives/webinar-doc').doc.rows.find(r=>r.club&&r.nombre.startsWith('Laura'));
+ const rows=[
+  {...base,id:'other-receipt',ghlid:club.ghlid,producto_format:'Club',cash_ar:25000},
+  {...base,id:'club-paid',ghlid:club.ghlid,producto_format:'Club',cash_ar:39500,origen_actual:'Webinar',
+   webinarSetters:[club.setter],f_acreditacion:'2026-11-28',f_venta:'2026-11-28'}
+ ];
+ const details=buildTransactionDetails({monthKey:'2026-11',config,comprobantesRows:rows,settersRows:[]});
+ const out=service._test.buildWebinarDocSales({monthKey:'2026-11',comprobantesRows:rows,details,pending:[],reference:[]});
+ const sale=out.find(r=>r.ghlid===club.ghlid),setter=details.find(r=>r.role==='Setter');
+ assert.equal(sale.receiptId,'club-paid');
+ assert.equal(sale.receiptCashArs,39500);
+ assert.equal(sale.commissionPct,.15);
+ assert.equal(sale.commissionBaseArs,setter.baseAmount);
+ assert.equal(sale.commissionAmount,setter.commissionAmount);
+ assert.equal(sale.receiptFinancials.netTotalArs,setter.baseAmount);
+ assert.equal(sale.receiptFinancials.totalDeductionsArs,setter.totalDeductionsArs);
+ const missing=out.find(r=>r.clientName==='Facundo Santomé');
+ assert.equal(missing.receiptFinancials,null);
+ assert.equal(missing.commissionAmount,null);
+ assert.equal(missing.commissionBaseArs,null);
+ assert.equal(missing.commissionPct,null);
+});

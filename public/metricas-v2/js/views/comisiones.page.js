@@ -2018,7 +2018,7 @@
         <div class="comisiones-webinar-kpis" aria-label="Totales mensuales de setters Webinar">
           <div><span>Ventas acreditadas del mes</span><strong>${formatInteger(monthly.sales)}</strong></div>
           <div><span>Cobranzas del mes</span><strong>${formatInteger(monthly.collections)}</strong></div>
-          <div><span>Cash neto ARS del mes</span><strong>${formatCurrency(monthly.cashArs)}</strong></div>
+          <div><span>Cash cobrado ARS del mes</span><strong>${formatCurrency(monthly.cashArs)}</strong></div>
           <div><span>Comisión Webinar del mes</span><strong>${renderWebinarCommission(monthly)}</strong></div>
         </div>
         <p>Estos totales mensuales se mantienen al filtrar. Cada comprobante se cuenta una sola vez en el cash.</p>
@@ -2170,11 +2170,23 @@
     return url ? `<a class="comisiones-external-link" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">Ver comprobante</a><small>${escapeHtml(id)}</small>` : '<small>Sin comprobante vinculado</small>';
   }
 
+  function renderWebinarClubDeductions(row) {
+    if (!normalizeText(row.product).includes('club') || row.ivaArs == null || row.iibbArs == null || row.paymentFeesArs == null) return '';
+    return `<small>IVA: ${formatCurrency(row.ivaArs)}</small><small>IIBB: ${formatCurrency(row.iibbArs)}</small><small>Gastos de cobro: ${formatCurrency(row.paymentFeesArs)}</small>`;
+  }
+
+  function renderWebinarDocCommission(row) {
+    if (row.commissionAmount == null) return '—';
+    const base = row.club && row.commissionPct != null && row.commissionBaseArs != null
+      ? `<small>${formatPercent(row.commissionPct)} sobre ${formatCurrency(row.commissionBaseArs)} netos</small>` : '';
+    return formatCurrency(row.commissionAmount) + base;
+  }
+
   function renderWebinarReceipts(details, referenceOnly = false) {
     const rows = uniqueWebinarDetails(details, true).sort((a, b) => String(b.acreditacionDate || b.date || '').localeCompare(String(a.acreditacionDate || a.date || '')) || String(a.clientName || '').localeCompare(String(b.clientName || ''), 'es'));
     const totals = summarizeWebinarDetails(rows);
     return `<div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Detalle de comprobantes ${referenceOnly ? 'informativos' : 'Webinar'}">
-      <table class="csm-table"><thead><tr><th>Acreditación / venta</th><th>Cliente / comprobante</th><th>Setter / closer</th><th>Campaña</th><th>Tipo / producto</th><th>Cash neto ARS</th>${referenceOnly ? '' : '<th>Base comisionable ARS</th><th>% aplicado</th><th>Comisión ARS</th>'}</tr></thead>
+      <table class="csm-table"><thead><tr><th>Acreditación / venta</th><th>Cliente / comprobante</th><th>Setter / closer</th><th>Campaña</th><th>Tipo / producto</th><th>Cash cobrado ARS</th>${referenceOnly ? '' : '<th>Base comisionable ARS</th><th>% aplicado</th><th>Comisión ARS</th>'}</tr></thead>
       <tbody>${rows.map(row => {
         const url = window.metricasGhl?.buildContactUrl?.(row.ghlid);
         const client = escapeHtml(row.clientName || 'Sin nombre');
@@ -2183,7 +2195,7 @@
         return `<tr><td>${escapeHtml(formatDetailDate(row.acreditacionDate || row.acreditacionDateTime) || 'Sin fecha')}<small>Venta: ${escapeHtml(formatDetailDate(row.date) || 'Sin fecha')}</small></td>
           <td>${clientHtml}<small>${renderWebinarReceiptLink(row)}</small></td><td>${escapeHtml(row.person || '-')}<small>Closer: ${escapeHtml(row.closer || '-')}</small></td>
           <td>${escapeHtml(webinarCampaignLabel(getWebinarCampaign(row)))}</td><td>${escapeHtml(row.tipo || '-')}<small>${escapeHtml(row.product || '-')}</small><small>${escapeHtml(row.status || '')}</small></td>
-          <td>${formatCurrency(row.cashArs ?? row.baseAmount)}</td>${referenceOnly ? '' : `<td>${formatCurrency(row.baseAmount)}</td><td>${isPending ? 'Pendiente' : formatPercent(row.commissionPct)}</td><td>${isPending ? 'Pendiente' : formatCurrency(row.commissionAmount)}</td>`}</tr>`;
+          <td>${formatCurrency(row.cashArs ?? row.baseAmount)}${renderWebinarClubDeductions(row)}</td>${referenceOnly ? '' : `<td>${formatCurrency(row.baseAmount)}</td><td>${isPending ? 'Pendiente' : formatPercent(row.commissionPct)}</td><td>${isPending ? 'Pendiente' : formatCurrency(row.commissionAmount)}</td>`}</tr>`;
       }).join('') || `<tr><td colspan="${referenceOnly ? 6 : 9}">Sin comprobantes para estos filtros.</td></tr>`}</tbody>
       <tfoot><tr><td colspan="5">${formatInteger(totals.transactions)} comprobantes únicos mostrados</td><td>${formatCurrency(totals.cashArs)}</td>${referenceOnly ? '' : `<td>${formatCurrency(totals.baseAmount)}</td><td></td><td>${renderWebinarCommission(totals)}</td>`}</tr></tfoot></table></div>`;
   }
@@ -2195,11 +2207,11 @@
     const table = (sales, label) => {
       const withAmount = sales.filter(row => row.docAmountUsd);
       return `<div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="${label}"><table class="csm-table"><thead><tr><th>Setter</th><th>Cliente</th><th>Producto</th><th>Monto</th><th>Cash del comprobante ARS</th><th>Situación de la comisión</th><th>Comisión ARS</th></tr></thead>
-      <tbody>${sales.map(row => `<tr><td>${escapeHtml(row.setter)}<small>Closer: ${escapeHtml(row.closer || '-')}</small></td><td>${escapeHtml(row.clientName)}<small>Llamada ${escapeHtml(row.callDate)}</small></td><td>${escapeHtml(row.product || '-')}</td><td>${row.docAmountUsd ? `USD ${formatInteger(row.docAmountUsd)}` : 'Sin monto'}</td><td>${row.receiptCashArs === null || row.receiptCashArs === undefined ? '—' : formatCurrency(row.receiptCashArs)}<small>${escapeHtml(row.receiptStatus || 'Sin comprobante')}</small></td><td>${escapeHtml(row.status)}</td><td>${row.commissionAmount === null || row.commissionAmount === undefined ? '—' : formatCurrency(row.commissionAmount)}</td></tr>`).join('')}</tbody>
+      <tbody>${sales.map(row => `<tr><td>${escapeHtml(row.setter)}<small>Closer: ${escapeHtml(row.closer || '-')}</small></td><td>${escapeHtml(row.clientName)}<small>Llamada ${escapeHtml(row.callDate)}</small></td><td>${escapeHtml(row.product || '-')}</td><td>${row.docAmountUsd ? `USD ${formatInteger(row.docAmountUsd)}` : 'Sin monto'}</td><td>${row.receiptCashArs === null || row.receiptCashArs === undefined ? '—' : formatCurrency(row.receiptCashArs)}<small>${escapeHtml(row.receiptStatus || 'Sin comprobante')}</small>${renderWebinarClubDeductions({ product: row.product, ...row.receiptFinancials })}</td><td>${escapeHtml(row.status)}</td><td>${renderWebinarDocCommission(row)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="3">Total</td><td>USD ${formatInteger(withAmount.reduce((sum, row) => sum + row.docAmountUsd, 0))}</td><td colspan="3"></td></tr></tfoot></table></div>`;
     };
     return `<section class="comisiones-webinar-doc"><h3>Ventas del webinar por setter · ${formatInteger(sales.length)} ventas</h3>
-      <p>Ventas del Webinar 2 (corte 30/11), cada una con la situación de su comprobante. Las ventas de Club no tienen monto ni fecha de compra: se muestra lo que dice su comprobante, y el setter cobra el 15% de esa venta (sobre el neto comisionable del comprobante).</p>
+      <p>Ventas del Webinar 2 (corte 30/11), cada una con la situación de su comprobante. Club paga al setter el 15% sobre el neto: al importe cobrado se le descuentan IVA, IIBB y gastos de cobro una sola vez. Los importes de Club se toman del comprobante.</p>
       ${table(sales, 'Ventas del webinar por setter')}</section>`;
   }
 
@@ -2219,7 +2231,7 @@
     document.getElementById('commissionWebinarBreakdown').innerHTML = `
       <h3>Por persona · ${state.webinarCampaign ? escapeHtml(webinarCampaignLabel(state.webinarCampaign)) : 'Todas las campañas'}</h3>
       <p>Las agendas vendidas del mes determinan la escala y se mantienen al filtrar la campaña. Ventas, cobranzas y cash corresponden a esta selección, acreditados en ${escapeHtml(getMonthLabel(state.month))}. Cada comprobante conserva su porcentaje; las cobranzas no suman ventas nuevas.</p>
-      <div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Resumen por setter y campaña"><table class="csm-table"><thead><tr><th>Setter</th><th>Agendas vendidas del mes</th><th>Ventas del webinar</th><th>Ventas acreditadas</th><th>Cobranzas</th><th>Cash neto ARS</th><th>Base comisionable ARS</th><th>% aplicados</th><th>Comisión ARS</th><th>Detalle</th></tr></thead>
+      <div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Resumen por setter y campaña"><table class="csm-table"><thead><tr><th>Setter</th><th>Agendas vendidas del mes</th><th>Ventas del webinar</th><th>Ventas acreditadas</th><th>Cobranzas</th><th>Cash cobrado ARS</th><th>Base comisionable ARS</th><th>% aplicados</th><th>Comisión ARS</th><th>Detalle</th></tr></thead>
         <tbody>${people.map(row => {
           const month = monthlyPeople.find(person => normalizeText(person.person) === normalizeText(row.person));
           return `<tr><td>${escapeHtml(row.person)}${state.webinarCampaign && month ? `<small>Total del mes: ${formatCurrency(month.cashArs)} cash · ${renderWebinarCommission(month)} comisión</small>` : ''}</td><td data-webinar-month-agendas>${formatInteger(row.agendas)}</td><td data-webinar-sales-count>${formatInteger(docSalesOf(row.person))}</td><td>${formatInteger(row.sales)}</td><td>${formatInteger(row.collections)}</td><td>${formatCurrency(row.cashArs)}</td><td>${formatCurrency(row.baseAmount)}</td><td>${row.rates.length ? row.rates.map(formatPercent).join(' / ') : '—'}${row.pendingCount ? '<small>Con comisión pendiente</small>' : ''}</td><td>${renderWebinarCommission(row)}</td><td><button type="button" class="comisiones-inline-link" data-webinar-person="${escapeHtml(row.person)}">Ver detalle</button></td></tr>`;
