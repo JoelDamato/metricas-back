@@ -1,0 +1,63 @@
+body.commercial-objectives{margin:0;background:#f6f8fc;color:#071730;font-family:'DM Sans',system-ui,sans-serif}.co-container{max-width:1500px;padding:35px 28px 60px;margin:auto}.co-back{color:#385b7e;text-decoration:none;font-size:14px}.co-eyebrow{color:#0658f7;text-transform:uppercase;font-size:13px;letter-spacing:2px;font-weight:800;margin-top:30px}.commercial-objectives h1{font-size:clamp(32px,4vw,58px);letter-spacing:-2px;line-height:1.1;margin:12px 0 18px;color:#061630}.commercial-objectives h2{font-size:23px;color:#10243e}.co-intro{color:#617586;font-size:20px}.co-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:25px 0}.commercial-objectives button,.commercial-objectives input{font:inherit;border:1px solid #cdd8e2;border-radius:9px;padding:11px 14px;background:white;color:#10243e}.commercial-objectives button{cursor:pointer;font-weight:650}.commercial-objectives button:disabled{opacity:.55;cursor:wait}#co-save,#co-edit{background:#0759f7;color:white;border-color:#0759f7}.commercial-objectives [hidden]{display:none!important}#co-status{min-height:24px;color:#617586}.co-error{color:#a02929!important}.co-funnel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:24px}.co-card,.co-panel{background:white;border:1px solid #d9e3e9;border-radius:15px;padding:26px;box-shadow:0 10px 30px #10243e06}.co-card{position:relative}.co-funnel .co-card:not(:last-child):after{content:'→';position:absolute;right:-23px;top:40%;z-index:1;background:#0759f7;color:white;border-radius:50%;width:31px;height:31px;display:grid;place-items:center}.co-label{font-size:15px;font-weight:750;color:#566b7e}.co-number{font-size:clamp(28px,3vw,44px);font-weight:850;letter-spacing:-1px;margin:18px 0 8px;color:#071730;overflow-wrap:anywhere}.co-goal{color:#0759f7;font-weight:700;font-size:14px}.co-progress{height:6px;border-radius:4px;overflow:hidden;background:#e9eff6;margin:18px 0 8px}.co-progress span{display:block;height:100%;background:#0759f7}.co-meta{font-size:12px;color:#617586;line-height:1.6}.co-rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:24px 0}.co-rates .co-card{border-top:4px solid #0759f7}.co-panel{margin-top:24px}.co-scroll{overflow:auto}.commercial-objectives table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}.commercial-objectives th,.commercial-objectives td{text-align:right;padding:14px 10px;border-bottom:1px solid #e3eaf0}.commercial-objectives th{font-size:12px;color:#617586}.commercial-objectives th:first-child,.commercial-objectives td:first-child{text-align:left}.co-form-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.co-form-grid label{display:flex;flex-direction:column;gap:8px;font-size:14px}.co-form-grid input{width:100%}.co-method{font-size:13px;color:#617586;line-height:1.8}.co-method h2{font-size:17px}.co-month-heading{margin-top:30px}.commercial-objectives button:focus-visible,.commercial-objectives a:focus-visible,.commercial-objectives input:focus-visible{outline:3px solid #80afff;outline-offset:3px}@media(max-width:900px){.co-funnel{grid-template-columns:repeat(2,1fr)}.co-funnel .co-card:after{display:none!important}.co-form-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.co-container{padding:22px 16px}.co-rates,.co-form-grid{grid-template-columns:1fr}.co-card,.co-panel{padding:18px}.co-number{font-size:29px}.co-intro{font-size:16px}.co-goal{font-size:12px}}
+.co-container,.co-card,.co-panel,.co-scroll{min-width:0;box-sizing:border-box}.co-label,.co-goal,.co-meta{overflow-wrap:anywhere}.co-funnel,.co-rates{min-width:0}.commercial-objectives .co-scroll{max-width:100%}
+@media(max-width:600px){.co-funnel{grid-template-columns:minmax(0,1fr)}body.commercial-objectives.auth-sidebar-layout{padding-left:0}.co-number{overflow-wrap:normal;font-size:34px}}
+.co-channels{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}.co-channels button[aria-pressed="true"]{background:#0759f7;color:#fff;border-color:#0759f7}.commercial-objectives select{font:inherit;padding:11px;border:1px solid #cdd8e2;border-radius:9px;background:white;color:#10243e;max-width:100%}.co-toolbar label{max-width:100%}.co-toolbar input{max-width:100%;box-sizing:border-box}
+
+.co-period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.co-period label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.co-period select {
+  font-size: 16px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.co-period select:focus-visible {
+  outline: 3px solid #80afff;
+  outline-offset: 3px;
+}
+.commercial-objectives .co-toolbar:has(.co-period) {
+  align-items: end;
+}
+
+.co-detail-button{margin-top:18px;width:100%;font-size:13px!important;color:#0759f7!important}
+#co-detail-dialog{width:min(1180px,calc(100vw - 32px));max-height:85vh;box-sizing:border-box;border:1px solid #d9e3e9;border-radius:16px;padding:24px;color:#10243e;background:white}
+#co-detail-dialog::backdrop{background:#07173099}
+.co-dialog-header{display:flex;align-items:start;justify-content:space-between;gap:16px}.co-dialog-header h2{margin:0}
+.co-attribution{display:block;white-space:normal;max-width:300px;min-width:170px;font-size:12px;font-weight:400;color:#617586;margin-top:6px}
+#co-detail-dialog a{color:#0759f7}#co-detail-dialog .co-toolbar label,#co-webinar-control{display:grid;gap:7px}
+@media(max-width:600px){#co-detail-dialog{padding:16px}.co-dialog-header h2{font-size:20px}#co-detail-dialog .co-toolbar{display:grid}}
+
+/* UX 28-11: avisos, plegables, tarjetas por closer y compactación en celular */
+.co-note,.co-empty{background:#eef4ff;border:1px solid #c9dcff;border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px;line-height:1.55;color:#10243e}
+.co-empty{background:#fff8e6;border-color:#f1d896}
+.co-note details{margin-top:8px;font-size:13px;color:#385b7e}.co-note summary,.co-method summary{cursor:pointer;font-weight:700}
+.co-note details p{margin:8px 0 0}
+.co-method details{border-top:1px solid #e3eaf0;padding:12px 0}.co-method details:first-of-type{margin-top:12px}.co-method summary{color:#10243e;font-size:14px}.co-method details p{margin:10px 0 0}
+.co-closer-cards{display:none}
+@media(max-width:600px){
+ .co-container{padding:14px 12px 40px}.co-eyebrow{margin-top:14px;font-size:11px}.commercial-objectives h1{font-size:28px;margin:6px 0 8px}.co-intro{font-size:14px;margin:0}
+ .co-channels{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.co-channels button{padding:10px 8px;font-size:13px}
+ #co-channel-description{font-size:12px;margin:8px 0}
+ .co-toolbar{margin:12px 0;gap:8px}
+ .co-period{display:grid;grid-template-columns:1fr 1fr;width:100%}.co-period select{width:100%;min-height:42px}
+ #co-webinar-control,#co-webinar{width:100%}
+ .co-toolbar>button{flex:1 1 calc(50% - 8px);padding:10px 8px;font-size:13px}
+ #co-status{font-size:12px;min-height:0}
+ .co-month-heading{margin-top:14px;font-size:20px}
+ .co-funnel,.co-rates{grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+ .co-funnel .co-card,.co-rates .co-card{padding:12px}.co-label{font-size:12px}.co-number{font-size:22px!important;margin:8px 0 4px}
+ .co-card .co-meta{font-size:11px;line-height:1.4}.co-progress{margin:8px 0 6px}.co-detail-button{margin-top:10px;padding:8px!important;font-size:12px!important}
+ .co-closer-table{display:none}.co-closer-cards{display:grid;gap:10px}
+ .co-closer-card{border:1px solid #d9e3e9;border-radius:12px;padding:12px}.co-closer-card h3{margin:0 0 8px;font-size:16px}
+ .co-closer-card dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:0}.co-closer-card dt{font-size:11px;color:#617586}.co-closer-card dd{margin:0;font-weight:700;font-size:15px}
+ .co-closer-total{background:#eef4ff;border-color:#c9dcff}
+ #co-detail-dialog .co-scroll{overflow-x:auto}
+}

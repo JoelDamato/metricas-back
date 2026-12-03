@@ -4,6 +4,7 @@ const controller = require('../modules/metricasv2/controllers/metricas.controlle
 const authController = require('../modules/metricasv2/controllers/auth.controller');
 
 const router = express.Router();
+router.use('/commercial-objectives', require('../modules/commercial-objectives/router').createRouter());
 router.use('/mati-world', require('../modules/mati-world/router').createRouter());
 router.use('/administration', require('../modules/administration/router').createRouter());
 router.use('/settlements',require('../modules/settlements/router'));
@@ -53,6 +54,10 @@ router.post('/pdi', controller.upsertPdiRecord);
 router.delete('/pdi/:closerKey', controller.deletePdiRecord);
 router.get('/commissions/config', controller.getCommissionConfig);
 router.post('/commissions/config', controller.saveCommissionConfig);
+router.post('/commissions/config/webinar-nahuel', async (req,res,next) => {
+  try { res.json({ok:true,rate:await require('../modules/metricasv2/services/webinar-nahuel').writeRate(req.authUser,req.body)}); }
+  catch(error) { next(error); }
+});
 router.post('/commissions/config/default', controller.saveDefaultCommissionConfig);
 router.post('/commissions/config/lock', controller.lockCommissionMonth);
 router.get('/alertas-operativas', controller.getOperationalAlertsData);
@@ -136,6 +141,9 @@ router.post(
 router.patch('/comprobantes-loader/:id', controller.updateEditableComprobante);
 router.delete('/comprobantes-loader/:id', controller.deleteEditableComprobante);
 router.get('/comprobantes-reconciliation', controller.listReconciliationComprobantes);
+// Facturación ARCA (solapa de Conciliación). Va bajo /comprobantes-reconciliation para heredar el permiso de Administración.
+router.get('/comprobantes-reconciliation/arca', async (req, res, next) => { try { res.json({ ok: true, ...await require('../modules/metricasv2/services/facturacion-arca.service').listArcaComprobantes() }); } catch (error) { next(error); } });
+router.post('/comprobantes-reconciliation/arca/billed', async (req, res, next) => { try { res.json({ ok: true, ...await require('../modules/metricasv2/services/facturacion-arca.service').setArcaBilled(req.body, req.authUser) }); } catch (error) { next(error); } });
 router.patch('/comprobantes-reconciliation/:id/note', async (req,res,next) => { try { const result=await require('../modules/metricasv2/services/comprobantes-reconciliation.service').saveReconciliationNote(req.params.id,req.body,req.authUser); res.json({ok:true,...result}); } catch(error) { next(error); } });
 router.patch('/comprobantes-reconciliation/:id', controller.updateReconciliationComprobante);
 router.post('/assistant/ask', controller.askAssistant);

@@ -5,7 +5,7 @@ const {isClientSession} = require('../../../public/metricas-v2/js/marketing-coho
 const env = require('../config/env');
 const csmCheckpoints = require('./csm-checkpoints.service');
 const reportReads = require('./report-read-cache').createReportReadCache();
-const CACHED_REPORTS = new Set(['agenda_totales', 'agenda_detalle_por_origen_closer', 'kpi_marketing_diario']);
+const CACHED_REPORTS = new Set(['agenda_totales', 'agenda_totales_ultimo_origen', 'agenda_detalle_por_origen_closer', 'kpi_marketing_diario']);
 
 function requiredEnv() {
   if (!env.supabaseUrl || !env.supabaseKey) {
@@ -255,7 +255,12 @@ function applyDateFilter(params, from, to, dateField) {
 const MATERIALIZED_VIEWS = {
   ranking_closers_mensual: { source: 'mv_ranking_closers_mensual', order: 'anio.desc,mes.desc,ranking_posicion.asc' },
   setters: { source: 'mv_setters' },
-  agenda_detalle_por_origen_closer: { source: 'mv_agenda_detalle_por_origen_closer' }
+  agenda_detalle_por_origen_closer: { source: 'mv_agenda_detalle_por_origen_closer' },
+  // 29-11-2026: copias de agenda_totales (~5,4 s en vivo) y kpi_closers_mensual; las refresca el cron
+  // refresh-mv-metricas-agendas cada 15 min. Para volver atrás, sacar estas dos entradas.
+  agenda_totales: { source: 'mv_agenda_totales' },
+  agenda_totales_ultimo_origen: { source: 'mv_agenda_totales_ultimo_origen' },
+  kpi_closers_mensual: { source: 'mv_kpi_closers_mensual', order: 'anio.desc,mes.desc,closer.asc' }
 };
 
 async function listRows(resourceName, options = {}) {
@@ -300,14 +305,19 @@ async function listRows(resourceName, options = {}) {
   if (materialized && !params.order && materialized.order) params.order = materialized.order;
   const source = resource === 'comprobantes' && options.dateField === 'fecha_de_agendamiento'
     ? 'comprobantes_agenda_metricas' : (materialized ? materialized.source : resource);
-  const agendaRpc = resource === 'agenda_totales' ? 'agenda_totales_read'
-    : resource === 'agenda_detalle_por_origen_closer' ? 'closer_agendas_read' : null;
+  // agenda_detalle_por_origen_closer se lee de su copia materializada (mv_agenda_detalle_por_origen_closer,
+  // ~0,6 s contra ~3,6-8,5 s de la vista en vivo). La RPC closer_agendas_read pisaba esa copia y la vista
+  // se recalculaba en cada pedido; queda en la base como reserva, pero ya no se usa.
+  // agenda_totales_read (RPC) recalculaba la vista entera en cada pedido; queda en la base como reserva.
+  const agendaRpc = resource === 'agenda_totales' && !materialized ? 'agenda_totales_read' : null;
   const url = `${env.supabaseUrl}/rest/v1/${agendaRpc ? `rpc/${agendaRpc}` : source}`;
 
   try {
     const load = async () => (await axios.get(url, {
       headers: buildHeaders(),
-      ...(agendaRpc ? { timeout: 35000 } : options.timeoutMs ? { timeout: options.timeoutMs } : {}),
+      ...(agendaRpc ? { timeout: 35000 } : options.timeoutMs
+        ? { timeout: options.timeoutMs }
+        : CACHED_REPORTS.has(resource) ? { timeout: 30000 } : {}),
       params
     })).data;
     // Include every normalized filter, column and page in the key. Authorization
@@ -318,7 +328,7 @@ async function listRows(resourceName, options = {}) {
   } catch (err) {
     const message = err.response?.data?.message || err.message;
     const error = new Error(`Error consultando ${resource}: ${message}`);
-    error.statusCode = err.response?.status || 500;
+    error.statusCode = err.response?.status || err.statusCode || 500;
     error.code = err.code;
     error.details = err.response?.data || null;
     throw error;
@@ -2676,10 +2686,10 @@ function getNetCashCollected(row) {
   return Number(row?.cash_collected_neto ?? row?.cash_collected ?? 0);
 }
 
-async function getMarketingAovDia1({ from, to, origen, estrategia, closer }) {
+async function getMarketingAovDia1({ from, to, origen, estrategia, closer, agendaDates }) {
   validateDateRange(from, to);
 
-  const rows = await listAllRows('comprobantes', {
+  const rows = await listAllRows(agendaDates === 'webinar' ? 'agenda_metricas_comprobantes' : 'comprobantes', {
     limit: 1000,
     from,
     to,
@@ -2840,18 +2850,34 @@ async function getMarketingCashCollectedAgenda({ from, to, origen }) {
   };
 }
 
+// Shared by attribution, the dashboard response and the export it powers.
+const MARKETING_LEAD_COLUMNS = [
+  'id', 'ghlid', 'nombre', 'mail', 'telefono', 'fecha_agenda', 'agendo', 'origen_actual',
+  'primer_origen', 'closer', 'setter', 'aplica', 'call_confirm', 'llamada_cc',
+  'cc_whatsapp', 'llamada_meg', 'campaign', 'adset', 'adname', 'calidad_lead',
+  'fecha_venta', 'created_time', 'last_edited_time'
+];
+const MARKETING_LEAD_SELECT = MARKETING_LEAD_COLUMNS.join(',');
+
+function listMarketingAgendaLeads(from, to) {
+  // Keep the same query options for campaign totals and dashboard detail so
+  // they share the paginated result within a request.
+  return listAllRows('leads_raw', {
+    limit: 1000,
+    from,
+    to,
+    dateField: 'fecha_agenda',
+    orderBy: 'fecha_agenda',
+    orderDir: 'desc',
+    select: MARKETING_LEAD_SELECT
+  });
+}
+
 async function getMarketingCampaignTotals({ from, to, origen }) {
   validateDateRange(from, to);
 
   const [leadRows, comprobanteRows] = await Promise.all([
-    listAllRows('leads_raw', {
-      limit: 1000,
-      from,
-      to,
-      dateField: 'fecha_agenda',
-      orderBy: 'fecha_agenda',
-      orderDir: 'desc'
-    }),
+    listMarketingAgendaLeads(from, to),
     listAllRows('comprobantes', {
       limit: 1000,
       from,
@@ -3254,15 +3280,13 @@ async function getMarketingDashboard(filters){
   validateDateRange(filters.from,filters.to);
   return requestData.run(async()=>{
     const {from,to,origen}=filters;
-    const agendaOptions={limit:1000,from,to,dateField:'fecha_agenda',orderBy:'fecha_agenda',orderDir:'desc'};
     const [rows,investment,aov,ventas,cash,campaigns,leads,traceability]=await Promise.all([
       origen==='VSL + rt'?[]:listAllRows('kpi_marketing_diario',{limit:1000,from,to,dateField:'fecha'}),
       getMarketingInvestment(filters),getMarketingAovDia1(filters),getMarketingVentasTotales(filters),getMarketingCashCollectedAgenda(filters),getMarketingCampaignTotals(filters),
-      listAllRows('leads_raw',agendaOptions),
-      listAllRows('leads_raw',{limit:1000,from,to,dateField:'created_time'})
+      listMarketingAgendaLeads(from, to),
+      listAllRows('leads_raw', {limit:1000, from, to, dateField:'created_time', select:MARKETING_LEAD_SELECT})
     ]);
-    const columns=['id','ghlid','nombre','mail','telefono','fecha_agenda','agendo','origen_actual','primer_origen','closer','setter','aplica','call_confirm','llamada_cc','cc_whatsapp','llamada_meg','campaign','adset','adname','calidad_lead','fecha_venta','created_time','last_edited_time'];
-    const slim=records=>records.map(row=>Object.fromEntries(columns.map(key=>[key,row[key]??null])));
+    const slim=records=>records.map(row=>Object.fromEntries(MARKETING_LEAD_COLUMNS.map(key=>[key,row[key]??null])));
     return {rows:rows.filter(row=>!isClientSession(row.origen) && (!origen || normalizeMarketingOriginGroup(row.origen)===normalizeMarketingOriginGroup(origen))),investment,aov,ventas,cash,campaigns,leads:slim(leads.filter(row=>!isClientSession(row.origen_actual))),traceability:slim(traceability.filter(row=>!isClientSession(row.origen_actual)))};
   });
 }

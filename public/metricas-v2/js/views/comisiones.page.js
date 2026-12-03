@@ -3,9 +3,16 @@
   const PIN_NONE_VALUE = '';
   const state = {
     month: '',
+    activeTab: 'overview',
+    loadVersion: 0,
+    dashboardRequest: 0,
+    configRequest: 0,
     dashboard: null,
     agendaRows: [],
     selectedPerson: '',
+    webinarCampaign: '',
+    webinarPerson: '',
+    webinarType: '',
     clientSearch: '',
     reconciliationFilter: '',
     clubFilter: '',
@@ -101,8 +108,16 @@
     return origins.some(matchesApsetOrRt);
   }
 
+  const integerFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+  const currencyFormatter = new Intl.NumberFormat('es-AR', {
+    style: 'currency', currency: 'ARS', minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+  const usdFormatter = new Intl.NumberFormat('es-AR', {
+    style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+
   function formatInteger(value) {
-    return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(Number(value || 0));
+    return integerFormatter.format(Number(value || 0));
   }
 
   function formatPercent(value) {
@@ -110,21 +125,11 @@
   }
 
   function formatCurrency(value) {
-    return new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'ARS',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(Number(value || 0));
+    return currencyFormatter.format(Number(value || 0));
   }
 
   function formatUsd(value) {
-    return new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(Number(value || 0));
+    return usdFormatter.format(Number(value || 0));
   }
 
   function formatSheetInteger(value) {
@@ -430,7 +435,52 @@
     statusNode.dataset.tone = tone;
   }
 
+  const dirtyCommissionPanels = new Set(['overview', 'person', 'agendas', 'webinar', 'rules']);
+
+  function renderActiveCommissionPanel() {
+    const tab = state.activeTab;
+    if (!dirtyCommissionPanels.has(tab)) return;
+    if (tab === 'rules') {
+      if (!state.rulesDraft) return;
+      renderRulesEditor();
+    } else {
+      if (!state.dashboard) return;
+      if (tab === 'overview') renderSheetOverview(state.dashboard);
+      else if (tab === 'person') renderPersonPanel();
+      else if (tab === 'agendas') renderAgendaPanel();
+      else if (tab === 'webinar') renderWebinarPanel();
+    }
+    dirtyCommissionPanels.delete(tab);
+  }
+
+  function queueCommissionPanel(tab) {
+    dirtyCommissionPanels.add(tab);
+    if (state.activeTab === tab) renderActiveCommissionPanel();
+  }
+
+  function resetCommissionPanelResults() {
+    state.loadVersion += 1;
+    state.dashboardRequest += 1;
+    state.configRequest += 1;
+    state.rulesDraft = null;
+    state.configMeta = null;
+    pendingPageLoads.delete(state.month);
+    state.dashboard = null;
+    state.agendaRows = [];
+    const loading = '<div class="card" role="status">Cargando el mes seleccionado…</div>';
+    for (const [tab, ids] of Object.entries({
+      overview: ['commissionsSheetOverview'],
+      person: ['commissionPersonSummary', 'commissionPersonDetails'],
+      agendas: ['commissionAgendaSummary', 'commissionAgendaDetails'],
+      webinar: ['commissionWebinarPanel']
+    })) {
+      dirtyCommissionPanels.add(tab);
+      ids.forEach((id, index) => { document.getElementById(id).innerHTML = index === 0 ? loading : ''; });
+    }
+  }
+
   function setActiveTab(tabKey) {
+    state.activeTab = tabKey;
     document.querySelectorAll('.comisiones-tab').forEach((button) => {
       const isActive = button.dataset.tab === tabKey;
       button.classList.toggle('is-active', isActive);
@@ -439,6 +489,7 @@
     document.querySelectorAll('.comisiones-panel').forEach((panel) => {
       panel.classList.toggle('is-active', panel.dataset.panel === tabKey);
     });
+    renderActiveCommissionPanel();
   }
 
   function fillPinnedColumnSelect(selectNode, options, selectedValue) {
@@ -589,7 +640,7 @@
       emptyLabel: 'Sin calidades',
       onChange: (values) => {
         state.agendaFilters.quality = values;
-        renderAgendaPanel();
+        queueCommissionPanel('agendas');
       }
     });
   }
@@ -602,7 +653,7 @@
       emptyLabel: 'Sin primeros orígenes ni orígenes actuales',
       onChange: (values) => {
         state.agendaFilters.currentOrigin = values;
-        renderAgendaPanel();
+        queueCommissionPanel('agendas');
       }
     });
   }
@@ -1582,7 +1633,7 @@
           key,
           direction: isSameKey && state.comprobanteSort.direction === 'asc' ? 'desc' : 'asc'
         };
-        renderPersonPanel();
+        queueCommissionPanel('person');
       });
     });
     fillPinnedColumnSelect(pinnedPersonColumnSelect, buildPinnedOptionsFromTable(personTable), state.pinnedPersonColumn);
@@ -1738,7 +1789,7 @@
     state.pinnedAgendaColumn = PIN_NONE_VALUE;
     if (pinnedAgendaColumnSelect) pinnedAgendaColumnSelect.value = PIN_NONE_VALUE;
     syncAgendaFilterControls();
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   }
 
   function openAgendaPanel(person = '', preset = '') {
@@ -1748,7 +1799,7 @@
       state.agendaFilters.currentOrigin = getCommissionCurrentOriginFilterValuesForPerson(person);
     }
     syncAgendaFilterControls();
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
     setActiveTab('agendas');
     window.requestAnimationFrame(() => {
       document.getElementById('commissionAgendaDetails')?.scrollIntoView({
@@ -1761,8 +1812,8 @@
   function openPersonComprobantes(person = '') {
     state.selectedPerson = person || '';
     if (personSelect) personSelect.value = state.selectedPerson;
+    queueCommissionPanel('person');
     setActiveTab('person');
-    renderPersonPanel();
     window.requestAnimationFrame(() => {
       document.getElementById('commissionPersonDetails')?.scrollIntoView({
         behavior: 'smooth',
@@ -1866,21 +1917,21 @@
         const type = button.dataset.removeScale;
         const index = Number(button.dataset.index);
         state.rulesDraft[type].splice(index, 1);
-        renderRulesEditor();
+        queueCommissionPanel('rules');
       });
     });
 
     document.querySelectorAll('[data-remove-override]').forEach((button) => {
       button.addEventListener('click', () => {
         state.rulesDraft.fixedOverrides.splice(Number(button.dataset.removeOverride), 1);
-        renderRulesEditor();
+        queueCommissionPanel('rules');
       });
     });
 
     document.querySelectorAll('[data-remove-area]').forEach((button) => {
       button.addEventListener('click', () => {
         state.rulesDraft.personAreas.splice(Number(button.dataset.removeArea), 1);
-        renderRulesEditor();
+        queueCommissionPanel('rules');
       });
     });
 
@@ -1889,6 +1940,7 @@
   function renderRulesEditor() {
     const config = state.rulesDraft;
     if (!config) return;
+    document.querySelectorAll('#commissionRulesPanel .comisiones-rules-grid').forEach(el => { el.style.display = ''; });
 
     document.getElementById('commissionMinimumSetterPct').value = displayPct(config.global.minimumSetterPct);
     document.getElementById('commissionClubTransferPct').value = displayPct(config.global.clubTransferPct);
@@ -1979,14 +2031,18 @@
 
   async function loadRulesConfig() {
     state.rulesDraft = null;
+    dirtyCommissionPanels.add('rules');
+    document.getElementById('commissionRulesLockState').textContent = 'Cargando configuración…';
+    document.querySelectorAll('#commissionRulesPanel .comisiones-rules-grid').forEach(el => { el.style.display = 'none'; });
     document.querySelectorAll('#commissionRulesPanel input, #commissionRulesPanel select, #commissionRulesPanel button').forEach(el => el.disabled = true);
     const requestedMonth = state.month;
+    const request = ++state.configRequest;
     const response = await window.metricasApi.fetchCommissionConfig(requestedMonth);
-    if (requestedMonth !== state.month) return;
+    if (requestedMonth !== state.month || request !== state.configRequest) return;
     document.getElementById('commissionRulesFeedback').textContent = '';
     state.configMeta = response;
     state.rulesDraft = JSON.parse(JSON.stringify(response.config || {}));
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   }
 
   function loadAgendaRows(rows) {
@@ -1995,61 +2051,262 @@
     state.agendaFilters.from = from;
     state.agendaFilters.to = to;
     syncAgendaFilterControls();
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   }
 
   function renderWebinarPanel() {
-    const people = state.dashboard?.webinarSetters || [];
+    const details = getWebinarMonthDetails();
+    const monthly = summarizeWebinarDetails(details);
+    const pending = (state.dashboard?.webinarPending || []).filter(isWebinarPanelRow);
+    const campaigns = [...new Set([...details, ...pending].map(getWebinarCampaign))].sort();
+    if (state.webinarCampaign && !campaigns.includes(state.webinarCampaign)) state.webinarCampaign = '';
+    const people = [...new Set([...details, ...pending, ...(state.dashboard?.webinarSetters || [])].filter(isWebinarPanelRow)
+      .map(row => row.person || row.setter).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    if (state.webinarPerson && !people.includes(state.webinarPerson)) state.webinarPerson = '';
     const nahuel = state.dashboard?.webinarNahuel || { cashArs: 0, pct: 0, commissionAmount: 0 };
     const disabled = state.dashboard?.locked ? 'disabled' : '';
-    const details = (state.dashboard?.details || []).filter(row => row.sector === 'webinar');
     document.getElementById('commissionWebinarPanel').innerHTML = `
       <section class="card"><h2>Setters Webinar</h2>
-        <p>Agendas vendidas del mes · Hasta 11: 3%. Desde 12: 3,5% sobre el monto comisionable. Club queda excluido del cálculo. Las cobranzas no suman ventas nuevas. Nahuel conserva sus reglas habituales.</p>
-        <div class="table-wrap"><table><thead><tr><th>Setter</th><th>% comisión</th><th>Monto comisionable</th><th>Comisión</th></tr></thead>
-        <tbody>${people.map(person => `<tr><td>${escapeHtml(person.person)}</td><td>${person.pct === null ? 'Pendiente de definir' : formatPercent(person.pct)}</td><td>${formatCurrency(person.cashArs)}</td><td>${person.pending ? 'Pendiente de definir' : formatCurrency(person.commissionAmount)}</td></tr>`).join('') || '<tr><td colspan="4">Sin movimientos webinar este mes.</td></tr>'}</tbody></table></div>
-        <h3>Nahuel Randazzo</h3>
-        <p>Porcentaje sobre todo el cash collected del webinar en ARS, del mes seleccionado. Incluye ventas y cobranzas conciliadas con los filtros de verificación del mes.</p>
-        <div class="table-wrap"><table><thead><tr><th>Persona</th><th>% comisión</th><th>Cash collected webinar</th><th>Comisión</th></tr></thead>
-        <tbody><tr><td>Nahuel Randazzo</td><td><input id="commissionWebinarNahuelPct" aria-label="Porcentaje de comisión de Nahuel Randazzo" type="number" min="0" max="100" step="0.01" required value="${Number((nahuel.pct * 100).toFixed(8))}" ${disabled}></td><td>${formatCurrency(nahuel.cashArs)}</td><td id="commissionWebinarNahuelAmount">${formatCurrency(nahuel.commissionAmount)}</td></tr></tbody></table></div>
-        <button type="button" id="saveWebinarNahuelPct" ${disabled}>Guardar porcentaje del mes</button>
-        <p id="commissionWebinarNahuelFeedback" role="status">${disabled ? 'Mes cerrado: el porcentaje no se puede modificar.' : ''}</p>
-        <h3>Detalle de ventas y cobranzas de setters</h3><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Setter</th><th>Tipo</th><th>Producto</th><th>Monto comisionable</th><th>%</th><th>Comisión</th></tr></thead>
-        <tbody>${details.map(row => `<tr><td>${escapeHtml(row.clientName)}</td><td>${escapeHtml(row.person)}</td><td>${escapeHtml(row.tipo)}</td><td>${escapeHtml(row.product)}</td><td>${formatCurrency(row.baseAmount)}</td><td>${row.pendingCommission ? 'Pendiente' : formatPercent(row.commissionPct)}</td><td>${row.pendingCommission ? 'Pendiente' : formatCurrency(row.commissionAmount)}</td></tr>`).join('') || '<tr><td colspan="7">Sin ventas ni cobranzas conciliadas.</td></tr>'}</tbody></table></div>
-      </section>`;
-    const input = document.getElementById('commissionWebinarNahuelPct');
-    const button = document.getElementById('saveWebinarNahuelPct');
-    const feedback = document.getElementById('commissionWebinarNahuelFeedback');
-    input.addEventListener('input', () => {
-      document.getElementById('commissionWebinarNahuelAmount').textContent = input.validity.valid
-        ? formatCurrency(nahuel.cashArs * Number(input.value) / 100) : '—';
-      feedback.textContent = 'Cambios sin guardar';
+        <p><strong>${escapeHtml(getMonthLabel(state.month))}</strong> · Cash por fecha de acreditación. La campaña identifica el webinar de origen; una cobranza de octubre acreditada en noviembre aparece en noviembre.</p>
+        <div class="comisiones-webinar-kpis" aria-label="Totales mensuales de setters Webinar">
+          <div><span>Ventas acreditadas del mes</span><strong>${formatInteger(monthly.sales)}</strong></div>
+          <div><span>Cobranzas del mes</span><strong>${formatInteger(monthly.collections)}</strong></div>
+          <div><span>Cash cobrado ARS del mes</span><strong>${formatCurrency(monthly.cashArs)}</strong></div>
+          <div><span>Comisión Webinar del mes</span><strong>${renderWebinarCommission(monthly)}</strong></div>
+        </div>
+        <p>Estos totales mensuales se mantienen al filtrar. Cada comprobante se cuenta una sola vez en el cash.</p>
+        <div class="comisiones-detail-toolbar comisiones-webinar-toolbar">
+          <label><span>Campaña del webinar</span><select id="commissionWebinarCampaign"><option value="">Todas las campañas</option>${campaigns.map(campaign => `<option value="${escapeHtml(campaign)}" ${state.webinarCampaign === campaign ? 'selected' : ''}>${escapeHtml(webinarCampaignLabel(campaign))}</option>`).join('')}</select></label>
+          <label><span>Persona del detalle</span><select id="commissionWebinarPerson"><option value="">Todas las personas</option>${people.map(person => `<option value="${escapeHtml(person)}" ${state.webinarPerson === person ? 'selected' : ''}>${escapeHtml(person)}</option>`).join('')}</select></label>
+          <label><span>Tipo del detalle</span><select id="commissionWebinarType"><option value="">Ventas y cobranzas</option><option value="venta" ${state.webinarType === 'venta' ? 'selected' : ''}>Ventas</option><option value="cobranza" ${state.webinarType === 'cobranza' ? 'selected' : ''}>Cobranzas</option></select></label>
+        </div>
+        <div id="commissionWebinarBreakdown"></div>
+      </section>
+      ${renderNahuelWebinarSummary(nahuel, disabled)}`;
+    renderWebinarBreakdown();
+    [['commissionWebinarCampaign', 'webinarCampaign'], ['commissionWebinarPerson', 'webinarPerson'], ['commissionWebinarType', 'webinarType']].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('change', event => {
+        state[key] = event.target.value;
+        renderWebinarBreakdown();
+      });
     });
-    button.addEventListener('click', async () => {
-      if (state.dashboard?.locked || button.disabled || !input.reportValidity()) return;
-      button.disabled = true;
-      input.disabled = true;
-      monthInput.disabled = true;
-      feedback.textContent = 'Guardando…';
-      try {
-        await window.metricasApi.saveCommissionConfig({ month: state.month, config: {
-          global: { webinarNahuelRandazzoPct: Number(input.value) / 100 }
-        } });
-        await loadPage();
-        document.getElementById('commissionWebinarNahuelFeedback').textContent = 'Porcentaje guardado para este mes.';
-      } catch (error) {
-        feedback.textContent = error.message || 'No pude guardar el porcentaje.';
-      } finally {
-        button.disabled = Boolean(state.dashboard?.locked);
-        input.disabled = Boolean(state.dashboard?.locked);
-        monthInput.disabled = false;
-      }
+    document.querySelectorAll('[data-nahuel-save]').forEach(button => {
+      const campaign = button.dataset.nahuelSave;
+      const input = document.querySelector(`[data-nahuel-pct="${campaign}"]`);
+      const feedback = document.querySelector(`[data-nahuel-feedback="${campaign}"]`);
+      input.addEventListener('input', () => { feedback.textContent = 'Cambios sin guardar'; });
+      button.addEventListener('click', async () => {
+        if (state.dashboard?.locked || state.dashboard?.month !== state.month || button.disabled || !input.reportValidity()) return;
+        const group = nahuel.campaigns.find(row => row.campaign === campaign);
+        button.disabled = input.disabled = monthInput.disabled = true;
+        feedback.textContent = 'Guardando…';
+        try {
+          await window.http.postJson('/api/metricas/commissions/config/webinar-nahuel', {
+            month: state.month, campaign, pct: Number(input.value) / 100, revision: group.revision
+          });
+          await loadPage();
+          const current = document.querySelector(`[data-nahuel-feedback="${campaign}"]`);
+          if (current) current.textContent = 'Porcentaje guardado para este webinar.';
+        } catch (error) {
+          feedback.textContent = error.message || 'No pude guardar el porcentaje.';
+        } finally {
+          button.disabled = input.disabled = Boolean(state.dashboard?.locked);
+          monthInput.disabled = false;
+        }
+      });
+    });
+  }
+
+  function isWebinarPanelRow(row) {
+    return !row.referenceOnly && !row.aparte && !isNahuelSetter(row.person || row.setter);
+  }
+
+  function renderNahuelWebinarSummary(nahuel, disabled) {
+    const money = value => value == null ? 'Pendiente' : formatCurrency(value);
+    const campaigns = nahuel.campaigns || [];
+    const details = nahuel.details || [];
+    const pending = Number(nahuel.pendingTransactions || 0);
+    const rowInput = row => row.campaign === 'undated' ? 'Falta identificar webinar'
+      : disabled ? (row.pct == null ? 'Sin porcentaje' : formatPercent(row.pct))
+      : `<input data-nahuel-pct="${escapeHtml(row.campaign)}" aria-label="Porcentaje de Nahuel para ${escapeHtml(webinarCampaignLabel(row.campaign))}" type="number" min="0" max="100" step="0.01" required value="${row.pct == null ? '' : Number((row.pct * 100).toFixed(6))}" placeholder="Sin definir">`;
+    return `<section class="card comisiones-webinar-marketing"><h2>Nahuel Randazzo · Comisiones por webinar</h2>
+      <p>Importes cobrados en ${escapeHtml(getMonthLabel(state.month))}, separados por webinar. Cada venta y cobranza conserva el porcentaje de su webinar de origen.</p>
+      <p>Base: importe cobrado de cada comprobante conciliado, en pesos y por fecha de acreditación. Se excluyen las ventas de Club y sus cobranzas. El porcentaje se guarda para ese webinar y se aplica también a sus cobranzas de otros meses. Los meses cerrados conservan sus porcentajes.</p>
+      ${pending ? `<p class="nahuel-pending" role="status">Falta completar el cálculo de ${formatInteger(pending)} comprobantes. Revisá los porcentajes o el webinar indicado en el detalle.</p>` : ''}
+      ${disabled ? '<p>Mes cerrado: los porcentajes no se pueden modificar desde este mes.</p>' : ''}
+      <div class="comisiones-webinar-table" tabindex="0" role="region" aria-label="Comisiones de Nahuel por webinar"><table><thead><tr>
+        <th>Webinar</th><th>% del webinar</th><th>Cobrado por ventas</th><th>Comisión ventas</th><th>Cobrado por cobranzas</th><th>Comisión cobranzas</th><th>Total comisión</th><th></th>
+      </tr></thead><tbody>${campaigns.map(row => `<tr>
+        <td>${escapeHtml(webinarCampaignLabel(row.campaign))}</td><td>${rowInput(row)}</td>
+        <td>${formatCurrency(row.salesCashArs)}<small>${formatInteger(row.sales)} ventas</small></td><td>${money(row.salesCommissionArs)}</td>
+        <td>${formatCurrency(row.collectionsCashArs)}<small>${formatInteger(row.collections)} cobranzas</small></td><td>${money(row.collectionsCommissionArs)}</td>
+        <td>${money(row.commissionAmount)}</td><td>${!disabled && row.campaign !== 'undated' ? `<button type="button" class="button-secondary" data-nahuel-save="${escapeHtml(row.campaign)}">Guardar %</button><small role="status" data-nahuel-feedback="${escapeHtml(row.campaign)}"></small>` : ''}</td>
+      </tr>`).join('') || '<tr><td colspan="8">No hay ventas ni cobranzas de webinar conciliadas en este mes.</td></tr>'}</tbody>
+      <tfoot><tr><th>${pending ? 'Subtotal calculado del mes' : 'Total del mes'}</th><td></td><td>${formatCurrency(nahuel.salesCashArs || 0)}</td><td>${money(nahuel.salesCommissionArs)}</td><td>${formatCurrency(nahuel.collectionsCashArs || 0)}</td><td>${money(nahuel.collectionsCommissionArs)}</td><td>${formatCurrency(nahuel.knownCommissionArs ?? nahuel.commissionAmount ?? 0)}</td><td></td></tr></tfoot></table></div>
+      ${details.length ? `<details class="nahuel-receipts"><summary>Ver ${formatInteger(details.length)} comprobantes del mes</summary><div class="comisiones-webinar-table" tabindex="0" role="region" aria-label="Detalle de comisiones de Nahuel"><table><thead><tr><th>Webinar</th><th>Cliente</th><th>Tipo</th><th>Acreditación</th><th>Importe cobrado</th><th>Porcentaje</th><th>Comisión</th></tr></thead><tbody>${details.map(row => `<tr><td>${escapeHtml(webinarCampaignLabel(row.campaign))}</td><td>${escapeHtml(row.clientName)}</td><td>${escapeHtml(row.tipo)}</td><td>${formatDetailDate(row.date)}</td><td>${formatCurrency(row.cashArs)}</td><td>${row.pct == null ? 'Sin definir' : formatPercent(row.pct)}</td><td>${money(row.commissionAmount)}${row.pendingReason ? `<small>${escapeHtml(row.pendingReason)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    </section>`;
+  }
+
+  function getWebinarCampaign(row) {
+    const campaign = String(row?.webinarCampaign || '').trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(campaign) ? campaign : 'undated';
+  }
+
+  function webinarCampaignLabel(campaign) {
+    return campaign && campaign !== 'undated' ? `Webinar ${formatDetailDate(campaign)}` : 'Sin campaña identificada';
+  }
+
+  function getWebinarMonthDetails(referenceOnly = false) {
+    if (state.dashboard?.month && state.dashboard.month !== state.month) return [];
+    const source = referenceOnly ? state.dashboard?.webinarReferenceDetails : state.dashboard?.details;
+    return (source || []).filter(row => {
+      if (!referenceOnly && (row.sector !== 'webinar' || !isWebinarPanelRow(row))) return false;
+      const accreditation = String(row.acreditacionDate || row.acreditacionDateTime || row.date || '').slice(0, 7);
+      return !accreditation || accreditation === state.month;
+    });
+  }
+
+  function uniqueWebinarDetails(details, perPerson = false) {
+    const rows = new Map();
+    details.forEach((row, index) => {
+      const id = row.transactionId || row.id || `row-${index}`;
+      const key = `${perPerson ? `${normalizeText(row.person)}:` : ''}${id}`;
+      if (!rows.has(key)) rows.set(key, row);
+    });
+    return [...rows.values()];
+  }
+
+  function summarizeWebinarDetails(details) {
+    const unique = uniqueWebinarDetails(details);
+    const commissions = uniqueWebinarDetails(details, true).filter(row => !row.referenceOnly && !isNahuelSetter(row.person));
+    const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+    const pending = row => row.pendingCommission || row.commissionPct === null;
+    return {
+      sales: unique.filter(row => normalizeText(row.tipo) === 'venta').length,
+      collections: unique.filter(row => normalizeText(row.tipo) === 'cobranza').length,
+      transactions: unique.length,
+      cashArs: unique.reduce((sum, row) => sum + number(row.cashArs ?? row.baseAmount), 0),
+      baseAmount: unique.reduce((sum, row) => sum + number(row.baseAmount), 0),
+      commissionAmount: commissions.filter(row => !pending(row)).reduce((sum, row) => sum + number(row.commissionAmount), 0),
+      pendingCount: commissions.filter(pending).length,
+      rates: [...new Set(commissions.filter(row => !pending(row) && row.commissionPct !== undefined)
+        .map(row => number(row.commissionPct)))].sort((a, b) => a - b)
+    };
+  }
+
+  function buildWebinarPersonRows(details, includeEmptyPeople = false, additionalPeople = []) {
+    const groups = new Map();
+    [...(includeEmptyPeople ? state.dashboard?.webinarSetters || [] : []), ...additionalPeople].forEach(row => {
+      const person = row.person || row.setter;
+      if (person && isWebinarPanelRow(row)) groups.set(normalizeText(person), { person, details: [] });
+    });
+    uniqueWebinarDetails(details.filter(isWebinarPanelRow), true).forEach(row => {
+      const person = row.person || 'Sin setter identificado';
+      const key = normalizeText(person);
+      if (!groups.has(key)) groups.set(key, { person, details: [] });
+      groups.get(key).details.push(row);
+    });
+    return [...groups.values()].map(row => ({ ...row, ...summarizeWebinarDetails(row.details),
+      agendas: Number((state.dashboard?.webinarSetters || []).find(person => normalizeText(person.person) === normalizeText(row.person))?.agendas || 0)
+    }))
+      .sort((a, b) => a.person.localeCompare(b.person, 'es'));
+  }
+
+  function renderWebinarCommission(row) {
+    const amount = formatCurrency(row.commissionAmount);
+    return row.pendingCount ? `${amount}<small>${formatInteger(row.pendingCount)} ${row.pendingCount === 1 ? 'comprobante pendiente' : 'comprobantes pendientes'} de comisión</small>` : amount;
+  }
+
+  function renderWebinarReceiptLink(row) {
+    const id = String(row.transactionId || '').trim();
+    const url = id ? buildNotionPageUrl(id) : '';
+    return url ? `<a class="comisiones-external-link" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">Ver comprobante</a><small>${escapeHtml(id)}</small>` : '<small>Sin comprobante vinculado</small>';
+  }
+
+  function renderWebinarClubDeductions(row) {
+    if (!normalizeText(row.product).includes('club') || row.ivaArs == null || row.iibbArs == null || row.paymentFeesArs == null) return '';
+    return `<small>IVA: ${formatCurrency(row.ivaArs)}</small><small>IIBB: ${formatCurrency(row.iibbArs)}</small><small>Gastos de cobro: ${formatCurrency(row.paymentFeesArs)}</small>`;
+  }
+
+  function renderWebinarDocCommission(row) {
+    if (row.commissionAmount == null) return '—';
+    const base = row.club && row.commissionPct != null && row.commissionBaseArs != null
+      ? `<small>${formatPercent(row.commissionPct)} sobre ${formatCurrency(row.commissionBaseArs)} netos</small>` : '';
+    return formatCurrency(row.commissionAmount) + base;
+  }
+
+  function renderWebinarReceipts(details, referenceOnly = false) {
+    const rows = uniqueWebinarDetails(details, true).sort((a, b) => String(b.acreditacionDate || b.date || '').localeCompare(String(a.acreditacionDate || a.date || '')) || String(a.clientName || '').localeCompare(String(b.clientName || ''), 'es'));
+    const totals = summarizeWebinarDetails(rows);
+    return `<div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Detalle de comprobantes ${referenceOnly ? 'informativos' : 'Webinar'}">
+      <table class="csm-table"><thead><tr><th>Acreditación / venta</th><th>Cliente / comprobante</th><th>Setter / closer</th><th>Campaña</th><th>Tipo / producto</th><th>Cash cobrado ARS</th>${referenceOnly ? '' : '<th>Base comisionable ARS</th><th>% aplicado</th><th>Comisión ARS</th>'}</tr></thead>
+      <tbody>${rows.map(row => {
+        const url = window.metricasGhl?.buildContactUrl?.(row.ghlid);
+        const client = escapeHtml(row.clientName || 'Sin nombre');
+        const clientHtml = url ? `<a class="comisiones-external-link" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${client}</a>` : client;
+        const isPending = row.pendingCommission || row.commissionPct === null;
+        return `<tr><td>${escapeHtml(formatDetailDate(row.acreditacionDate || row.acreditacionDateTime) || 'Sin fecha')}<small>Venta: ${escapeHtml(formatDetailDate(row.date) || 'Sin fecha')}</small></td>
+          <td>${clientHtml}<small>${renderWebinarReceiptLink(row)}</small></td><td>${escapeHtml(row.person || '-')}<small>Closer: ${escapeHtml(row.closer || '-')}</small></td>
+          <td>${escapeHtml(webinarCampaignLabel(getWebinarCampaign(row)))}</td><td>${escapeHtml(row.tipo || '-')}<small>${escapeHtml(row.product || '-')}</small><small>${escapeHtml(row.status || '')}</small></td>
+          <td>${formatCurrency(row.cashArs ?? row.baseAmount)}${renderWebinarClubDeductions(row)}</td>${referenceOnly ? '' : `<td>${formatCurrency(row.baseAmount)}</td><td>${isPending ? 'Pendiente' : formatPercent(row.commissionPct)}</td><td>${isPending ? 'Pendiente' : formatCurrency(row.commissionAmount)}</td>`}</tr>`;
+      }).join('') || `<tr><td colspan="${referenceOnly ? 6 : 9}">Sin comprobantes para estos filtros.</td></tr>`}</tbody>
+      <tfoot><tr><td colspan="5">${formatInteger(totals.transactions)} comprobantes únicos mostrados</td><td>${formatCurrency(totals.cashArs)}</td>${referenceOnly ? '' : `<td>${formatCurrency(totals.baseAmount)}</td><td></td><td>${renderWebinarCommission(totals)}</td>`}</tr></tfoot></table></div>`;
+  }
+
+  function renderWebinarDocSales() {
+    const sales = (state.dashboard?.webinarDocSales || []).filter(isWebinarPanelRow).filter(row => !state.webinarCampaign || state.webinarCampaign === '2026-11-26')
+      .filter(row => !state.webinarPerson || normalizeText(row.setter) === normalizeText(state.webinarPerson));
+    if (!sales.length) return '';
+    const table = (sales, label) => {
+      const withAmount = sales.filter(row => row.docAmountUsd);
+      return `<div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="${label}"><table class="csm-table"><thead><tr><th>Setter</th><th>Cliente</th><th>Producto</th><th>Monto</th><th>Cash del comprobante ARS</th><th>Situación de la comisión</th><th>Comisión ARS</th></tr></thead>
+      <tbody>${sales.map(row => `<tr><td>${escapeHtml(row.setter)}<small>Closer: ${escapeHtml(row.closer || '-')}</small></td><td>${escapeHtml(row.clientName)}<small>Llamada ${escapeHtml(row.callDate)}</small></td><td>${escapeHtml(row.product || '-')}</td><td>${row.docAmountUsd ? `USD ${formatInteger(row.docAmountUsd)}` : 'Sin monto'}</td><td>${row.receiptCashArs === null || row.receiptCashArs === undefined ? '—' : formatCurrency(row.receiptCashArs)}<small>${escapeHtml(row.receiptStatus || 'Sin comprobante')}</small>${renderWebinarClubDeductions({ product: row.product, ...row.receiptFinancials })}</td><td>${escapeHtml(row.status)}</td><td>${renderWebinarDocCommission(row)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="3">Total</td><td>USD ${formatInteger(withAmount.reduce((sum, row) => sum + row.docAmountUsd, 0))}</td><td colspan="3"></td></tr></tfoot></table></div>`;
+    };
+    return `<section class="comisiones-webinar-doc"><h3>Ventas del webinar por setter · ${formatInteger(sales.length)} ventas</h3>
+      <p>Ventas del Webinar 2 (corte 30/11), cada una con la situación de su comprobante. Club paga al setter el 15% sobre el neto: al importe cobrado se le descuentan IVA, IIBB y gastos de cobro una sola vez. Los importes de Club se toman del comprobante.</p>
+      ${table(sales, 'Ventas del webinar por setter')}</section>`;
+  }
+
+  function renderWebinarBreakdown() {
+    const monthDetails = getWebinarMonthDetails();
+    const campaignMatch = row => !state.webinarCampaign || getWebinarCampaign(row) === state.webinarCampaign;
+    const detailMatch = row => (!state.webinarPerson || normalizeText(row.person || row.setter) === normalizeText(state.webinarPerson))
+      && (!state.webinarType || normalizeText(row.tipo) === state.webinarType);
+    const details = monthDetails.filter(campaignMatch);
+    const monthlyPeople = buildWebinarPersonRows(monthDetails, true);
+    const docSalesAll = (state.dashboard?.webinarDocSales || []).filter(isWebinarPanelRow).filter(row => !state.webinarCampaign || state.webinarCampaign === '2026-11-26');
+    const campaignPending = (state.dashboard?.webinarPending || []).filter(isWebinarPanelRow).filter(campaignMatch);
+    const people = buildWebinarPersonRows(details, !state.webinarCampaign, [...campaignPending, ...docSalesAll]);
+    const totals = summarizeWebinarDetails(details);
+    const docSalesOf = person => docSalesAll.filter(row => normalizeText(row.setter) === normalizeText(person)).length;
+    const pending = campaignPending.filter(detailMatch);
+    document.getElementById('commissionWebinarBreakdown').innerHTML = `
+      <h3>Por persona · ${state.webinarCampaign ? escapeHtml(webinarCampaignLabel(state.webinarCampaign)) : 'Todas las campañas'}</h3>
+      <p>Las agendas vendidas del mes determinan la escala y se mantienen al filtrar la campaña. Ventas, cobranzas y cash corresponden a esta selección, acreditados en ${escapeHtml(getMonthLabel(state.month))}. Cada comprobante conserva su porcentaje; las cobranzas no suman ventas nuevas.</p>
+      <div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Resumen por setter y campaña"><table class="csm-table"><thead><tr><th>Setter</th><th>Agendas vendidas del mes</th><th>Ventas del webinar</th><th>Ventas acreditadas</th><th>Cobranzas</th><th>Cash cobrado ARS</th><th>Base comisionable ARS</th><th>% aplicados</th><th>Comisión ARS</th><th>Detalle</th></tr></thead>
+        <tbody>${people.map(row => {
+          const month = monthlyPeople.find(person => normalizeText(person.person) === normalizeText(row.person));
+          return `<tr><td>${escapeHtml(row.person)}${state.webinarCampaign && month ? `<small>Total del mes: ${formatCurrency(month.cashArs)} cash · ${renderWebinarCommission(month)} comisión</small>` : ''}</td><td data-webinar-month-agendas>${formatInteger(row.agendas)}</td><td data-webinar-sales-count>${formatInteger(docSalesOf(row.person))}</td><td>${formatInteger(row.sales)}</td><td>${formatInteger(row.collections)}</td><td>${formatCurrency(row.cashArs)}</td><td>${formatCurrency(row.baseAmount)}</td><td>${row.rates.length ? row.rates.map(formatPercent).join(' / ') : '—'}${row.pendingCount ? '<small>Con comisión pendiente</small>' : ''}</td><td>${renderWebinarCommission(row)}</td><td><button type="button" class="comisiones-inline-link" data-webinar-person="${escapeHtml(row.person)}">Ver detalle</button></td></tr>`;
+        }).join('') || '<tr><td colspan="10">Sin movimientos de setters para esta campaña en el mes.</td></tr>'}</tbody>
+        <tfoot><tr><td>Total de la campaña</td><td>—</td><td>${formatInteger(docSalesAll.length)}</td><td>${formatInteger(totals.sales)}</td><td>${formatInteger(totals.collections)}</td><td>${formatCurrency(totals.cashArs)}</td><td>${formatCurrency(totals.baseAmount)}</td><td></td><td>${renderWebinarCommission(totals)}</td><td></td></tr></tfoot></table></div>
+      ${renderWebinarDocSales()}
+      <h3 id="commissionWebinarReceiptsHeading" tabindex="-1">Comprobantes · ${escapeHtml(state.webinarPerson || 'Todas las personas')}</h3>
+      ${renderWebinarReceipts(details.filter(detailMatch))}
+      ${pending.length ? `<details class="comisiones-webinar-pending" open><summary>Comprobantes por revisar · ${formatInteger(pending.length)} comprobantes</summary><p>Fuera del total liquidable hasta resolver el motivo indicado.</p><div class="table-wrap comisiones-webinar-table" tabindex="0" role="region" aria-label="Comprobantes por revisar"><table class="csm-table"><thead><tr><th>Fecha</th><th>Cliente / comprobante</th><th>Persona / campaña</th><th>Producto / estado</th><th>Monto registrado ARS</th><th>Motivo</th></tr></thead><tbody>${pending.map(row => `<tr><td>${escapeHtml(formatDetailDate(row.date))}</td><td>${escapeHtml(row.clientName || 'Sin nombre')}<small>${renderWebinarReceiptLink(row)}</small></td><td>${escapeHtml(row.person || row.setter || 'Sin asignar')}<small>${escapeHtml(webinarCampaignLabel(getWebinarCampaign(row)))}</small>${row.referenceOnly ? '<small>Informativo · se liquida en Setting</small>' : ''}</td><td>${escapeHtml(row.product || '-')}<small>${escapeHtml(row.status || '-')}</small></td><td>${row.recordedCashArs === undefined || row.recordedCashArs === null ? '—' : formatCurrency(row.recordedCashArs)}</td><td>${escapeHtml(row.reason || 'Pendiente de revisión')}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
+    document.querySelectorAll('#commissionWebinarBreakdown [data-webinar-person]').forEach(button => {
+      button.addEventListener('click', () => {
+        state.webinarPerson = button.dataset.webinarPerson;
+        document.getElementById('commissionWebinarPerson').value = state.webinarPerson;
+        renderWebinarBreakdown();
+        document.getElementById('commissionWebinarReceiptsHeading').focus();
+      });
     });
   }
 
   function refreshCommissionViews() {
     const filteredPeople = buildCloserPeopleFromDetails(getFilteredCommissionDetails().filter((detail) => detail.category !== 'Bono'));
-    renderSheetOverview(state.dashboard);
+    queueCommissionPanel('overview');
     fillPersonSelect(filteredPeople);
     if (
       state.selectedPerson
@@ -2063,19 +2320,20 @@
       state.selectedPerson = filteredPeople.length ? ALL_PEOPLE_VALUE : '';
       if (state.selectedPerson) personSelect.value = state.selectedPerson;
     }
-    renderPersonPanel();
+    queueCommissionPanel('person');
   }
 
   async function loadDashboard() {
     setStatus(`Cargando comisiones de ${getMonthLabel(state.month)}...`);
     const requestedMonth = state.month;
+    const request = ++state.dashboardRequest;
     const response = await window.metricasApi.fetchCommissionsDashboard(requestedMonth);
-    if (requestedMonth !== state.month) return;
+    if (requestedMonth !== state.month || request !== state.dashboardRequest) return;
     state.dashboard = response;
-    renderWebinarPanel();
+    queueCommissionPanel('webinar');
     loadAgendaRows(response.agendaRows);
     refreshCommissionViews();
-    if (state.rulesDraft) renderRulesEditor();
+    if (state.rulesDraft) queueCommissionPanel('rules');
     updateCommissionsStatus();
   }
 
@@ -2085,18 +2343,21 @@
     if (pendingPageLoads.has(month)) return pendingPageLoads.get(month);
     const pending = loadPageForMonth(month);
     pendingPageLoads.set(month, pending);
-    try { await pending; } finally { pendingPageLoads.delete(month); }
+    try { await pending; } finally {
+      if (pendingPageLoads.get(month) === pending) pendingPageLoads.delete(month);
+    }
   }
 
   async function loadPageForMonth(month) {
+    const loadVersion = state.loadVersion;
     try {
       await Promise.all([loadDashboard(), loadRulesConfig().catch(error => {
-        if (state.month !== month) return;
+        if (state.month !== month || state.loadVersion !== loadVersion) return;
         document.getElementById('commissionRulesFeedback').textContent = error.message || 'No pude cargar la configuración.';
       })]);
     } catch (error) {
       console.error(error);
-      if (state.month === month) setStatus(error.message || 'No pude cargar las comisiones.');
+      if (state.month === month && state.loadVersion === loadVersion) setStatus(error.message || 'No pude cargar las comisiones.');
     }
   }
 
@@ -2132,37 +2393,37 @@
   });
   document.getElementById('addCloserScaleRow').addEventListener('click', () => {
     state.rulesDraft.setterSalesScale.push({min: Math.max(-1, ...state.rulesDraft.setterSalesScale.map(r => r.min)) + 1, pct: 0});
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('saveCommissionRules').addEventListener('click', () => saveRules('month'));
   document.getElementById('addAgendaScaleRow').addEventListener('click', () => {
     state.rulesDraft.agendaScale.push({ min: Math.max(-1, ...state.rulesDraft.agendaScale.map(r => r.min)) + 1, pct: 0, bonusUsd: 0 });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('commissionSetterSalesScaleRows')?.addEventListener('change', () => {
     state.rulesDraft.setterSalesScale = readScaleRows('commissionSetterSalesScaleRows');
   });
   document.getElementById('addClubScaleRow').addEventListener('click', () => {
     state.rulesDraft.clubScale.push({ min: Math.max(-1, ...state.rulesDraft.clubScale.map(r => r.min)) + 1, pct: 0 });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('addCommissionOverrideRow').addEventListener('click', () => {
     state.rulesDraft.fixedOverrides.push({ person: '', pct: 0, enabled: true });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
   document.getElementById('addCommissionAreaRow').addEventListener('click', () => {
     state.rulesDraft.personAreas.push({ person: '', area: 'Comercial' });
-    renderRulesEditor();
+    queueCommissionPanel('rules');
   });
 
   personSelect.addEventListener('change', () => {
     state.selectedPerson = personSelect.value;
-    renderPersonPanel();
+    queueCommissionPanel('person');
   });
 
   agendaSearchInput?.addEventListener('input', () => {
     state.agendaFilters.search = agendaSearchInput.value || '';
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   });
 
   clientSearchInput?.addEventListener('input', () => {
@@ -2173,7 +2434,7 @@
 
   pinnedPersonColumnSelect?.addEventListener('change', () => {
     state.pinnedPersonColumn = pinnedPersonColumnSelect.value || PIN_NONE_VALUE;
-    renderPersonPanel();
+    queueCommissionPanel('person');
   });
 
   reconciliationFilterSelect?.addEventListener('change', () => {
@@ -2202,13 +2463,13 @@
   ].forEach(([id, key]) => {
     document.getElementById(id)?.addEventListener('change', (event) => {
       state.agendaFilters[key] = event.target.value || '';
-      renderAgendaPanel();
+      queueCommissionPanel('agendas');
     });
   });
 
   pinnedAgendaColumnSelect?.addEventListener('change', () => {
     state.pinnedAgendaColumn = pinnedAgendaColumnSelect.value || PIN_NONE_VALUE;
-    renderAgendaPanel();
+    queueCommissionPanel('agendas');
   });
 
   document.getElementById('commissionAgendaClearFilters')?.addEventListener('click', () => {
@@ -2230,9 +2491,11 @@
   state.month = monthInput.value;
   monthInput.addEventListener('change', () => {
     state.month = monthInput.value;
+    resetCommissionPanelResults();
     loadPage();
   });
 
   window.addEventListener('settlement-updated', loadPage);
+  resetCommissionPanelResults();
   loadPage();
 })();

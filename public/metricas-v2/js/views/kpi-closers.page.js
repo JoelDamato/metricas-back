@@ -752,7 +752,9 @@ async function initFilters() {
   const status = document.getElementById('status');
   status.textContent = 'Cargando opciones...';
 
+  // Sólo año y mes: pedir todas las columnas de la vista completa pasa los 8 s de la base y falla.
   const response = await window.metricasApi.fetchRows(RESOURCE, {
+    select: 'anio,mes',
     limit: 2000,
     orderBy: 'anio',
     orderDir: 'desc'

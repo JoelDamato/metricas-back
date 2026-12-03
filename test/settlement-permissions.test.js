@@ -41,7 +41,7 @@ test('nueve comisionistas ven sólo su liquidación y no pueden cargar ni anular
   assert.equal(response.status,200);const data=await response.json();assert.equal(data.canManage,false);assert.equal(data.rows.length,1);assert.equal(data.rows[0].email,user.email);assert(data.rows[0].entries.every(e=>e.person_email===user.email));assert(!('bank' in data.rows[0]),'los datos bancarios no se mandan a quien no administra liquidaciones');
   assert.equal(access.canAccessCommissionsForUser(user),false);
   for(const email of [user.email,people[0].email])assert.equal((await request(user,'','POST',{email,month:'2026-10',kind:'adelanto',amount:100,currency:'ARS'})).status,403);
-  if(user.email!=='leonardoalaniz19@gmail.com'){
+  {
    assert.equal((await request(user,'/0/void','POST',{reason:'Intento no autorizado'})).status,403);
    assert.equal((await request(user,'/approve','POST',{email:people[0].email})).status,403);
    assert.deepEqual(data.candidates,[]);
@@ -58,7 +58,7 @@ test('nueve comisionistas ven sólo su liquidación y no pueden cargar ni anular
  assert.equal((await request(managers[0],'','POST',manual)).status,200);
  assert.equal(saved.source_key,'manual:'+manual.requestKey);assert.equal(saved.person_email,people[1].email);assert.equal(saved.actor,managers[0].email);
  assert.equal((await request(people[1],'','POST',manual)).status,403);
- assert.equal((await request(managers[0],'/approve','POST',manual)).status,403);
+ assert.equal((await request(managers[0],'/approve','POST',manual)).status,409);
  assert.equal((await request(managers[0],'','POST',{...manual,email:'unknown@example.com'})).status,400);
 });
 

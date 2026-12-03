@@ -13,7 +13,8 @@ const MONTHS = [
   { value: 12, label: 'Diciembre' }
 ];
 
-const ORIGIN_WHITELIST = ['VSL', 'ORG', 'CLASES', 'APSET'];
+const ORIGIN_WHITELIST = ['VSL', 'ORG', 'CLASES', 'APSET', 'Webinar'];
+const AGENDA_VIEW_VERSION = '20261202-webinar-dates';
 const AGENDA_RESOURCE = document.body?.dataset.agendaResource || 'agenda_totales';
 const AGENDA_VIEW_LABEL = `"${AGENDA_RESOURCE}"`;
 const AGENDA_ORIGIN_LABEL = document.body?.dataset.agendaOriginLabel || 'Origen';
@@ -600,6 +601,7 @@ async function fetchAovDia1ForFilters(range, filters) {
   const baseOptions = {
     from: range.from,
     to: range.to,
+    agendaDates: 'webinar',
     estrategia: filters.estrategia || undefined
   };
 
@@ -805,22 +807,28 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}) {
   const currentMonth = new Date().getMonth() + 1;
   const selectedYear = Number(filters?.anio);
 
-  if (!rows.length) {
-    container.innerHTML = '<p>No hay datos para el filtro seleccionado.</p>';
-    return;
-  }
-
   const { byMonth, totals } = aggregateByMonth(rows, selectedYear);
   const months = MONTHS.map((m) => m.value);
   const totalMetrics = metricRowsFor(totals);
-  totalMetrics.aovDia1 = Number(aovDia1Data.total || 0);
+  totalMetrics.aovDia1 = aovDia1Data.pending || aovDia1Data.unavailable ? null : Number(aovDia1Data.total || 0);
 
   const monthMetricsMap = new Map();
   months.forEach((m) => {
     const monthMetrics = metricRowsFor(byMonth.get(m) || emptyAccumulator());
-    monthMetrics.aovDia1 = Number(aovDia1Data.byMonth?.[m] || 0);
+    monthMetrics.aovDia1 = aovDia1Data.pending || aovDia1Data.unavailable ? null : Number(aovDia1Data.byMonth?.[m] || 0);
     monthMetricsMap.set(m, monthMetrics);
   });
+
+  window.agendaMobile?.setData({
+    year: selectedYear,
+    metricsByMonth: monthMetricsMap,
+    availableMonths: [...byMonth.keys()],
+    scope: `${AGENDA_ORIGIN_LABEL}: ${formatOriginFilterLabel(filters)}${filters.estrategia ? ` · Estrategia: ${filters.estrategia}` : ''}`
+  });
+  if (!rows.length) {
+    container.innerHTML = '<p>No hay datos para el filtro seleccionado.</p>';
+    return;
+  }
 
   const metricDefinitions = [
     { key: 'agendados', label: 'Agendados', format: 'number' },
@@ -1023,6 +1031,7 @@ async function initFilters() {
   status.textContent = 'Cargando opciones de filtros...';
 
   const response = await window.metricasApi.fetchAllRows(AGENDA_RESOURCE, {
+    viewVersion: AGENDA_VIEW_VERSION,
     limit: 1000,
     orderBy: 'anio',
     orderDir: 'desc'
@@ -1062,16 +1071,21 @@ async function initFilters() {
 async function loadAgendaTotales() {
   const status = document.getElementById('status');
   const filters = getFilters();
+  window.agendaMobile?.loading();
+  document.getElementById('kpiContainer').replaceChildren();
+  document.getElementById('tableContainer').replaceChildren();
   status.textContent = `Cargando ${AGENDA_RESOURCE}...`;
 
   try {
     const selectedYear = Number(filters.anio);
     if (!Number.isInteger(selectedYear) || selectedYear < 2000) {
       status.textContent = 'Seleccioná un año válido.';
+      window.agendaMobile?.error(status.textContent);
       return;
     }
 
     const query = {
+      viewVersion: AGENDA_VIEW_VERSION,
       limit: 1000,
       orderBy: 'mes',
       orderDir: 'asc',
@@ -1085,12 +1099,14 @@ async function loadAgendaTotales() {
     const yearRange = getYearRange(selectedYear);
     const firstRows = initialAgendaRows;
     initialAgendaRows = null;
-    const [response, totalAovDia1Response] = await Promise.all([
-      firstRows ? Promise.resolve({ rows: firstRows }) : window.metricasApi.fetchAllRows(AGENDA_RESOURCE, query),
-      fetchAovDia1Safely(yearRange, filters)
-    ]);
+    const aovRequest = fetchAovDia1Safely(yearRange, filters);
+    const response = firstRows ? { rows: firstRows } : await window.metricasApi.fetchAllRows(AGENDA_RESOURCE, query);
     const rows = applyLocalFilters(sanitizeRowsForYear(response.rows, selectedYear), filters);
+    buildKpis(rows);
+    buildMatrixTable(rows, filters, { pending: true });
+    const totalAovDia1Response = await aovRequest;
     const aovDia1Data = {
+      unavailable: totalAovDia1Response?.unavailable === true,
       total: Number(totalAovDia1Response?.aovDia1 || 0),
       byMonth: MONTHS.reduce((acc, month, index) => {
         acc[month.value] = Number(totalAovDia1Response?.byMonth?.[month.value]?.aovDia1 || 0);
@@ -1098,12 +1114,12 @@ async function loadAgendaTotales() {
       }, {})
     };
 
-    buildKpis(rows);
     buildMatrixTable(rows, filters, aovDia1Data);
     const aovUnavailable = totalAovDia1Response?.unavailable === true;
     status.textContent = `Filas: ${rows.length} | año ${selectedYear} | ${AGENDA_ORIGIN_LABEL.toLowerCase()} ${formatOriginFilterLabel(filters)}${filters.estrategia ? ` | estrategia ${filters.estrategia}` : ''}${aovUnavailable ? ' | AOV día 1 no disponible' : ''}`;
   } catch (error) {
     status.textContent = error.message;
+    window.agendaMobile?.error();
   }
 }
 
@@ -1121,6 +1137,7 @@ async function initPage() {
     }
     await loadAgendaTotales();
   } catch (error) {
+    globalThis.window?.agendaMobile?.error();
     document.getElementById('status').textContent = `No se pudieron cargar las agendas. ${error.message}. Tocá Aplicar filtros para reintentar.`;
   } finally {
     agendaLoading = false;

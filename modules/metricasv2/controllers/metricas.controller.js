@@ -110,6 +110,19 @@ async function listAllResourceRows(resource, options = {}) {
 
 async function getOperationalAlertsData(req, res, next) {
   try {
+    const { from, to } = req.query || {};
+    let leadRange = {};
+    if (from !== undefined || to !== undefined) {
+      const isValidDate = (value) => {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number(value.slice(0, 4)) < 1) return false;
+        const parsed = new Date(`${value}T00:00:00.000Z`);
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+      };
+      if (!isValidDate(from) || !isValidDate(to) || from > to) {
+        return res.status(400).json({ ok: false, message: 'Indicá un rango de fechas válido para las llamadas.' });
+      }
+      leadRange = { from, to, dateField: 'fecha_llamada' };
+    }
     const [csmRows, comprobantesRows, leadsRows] = await Promise.all([
       listAllResourceRows('csm', {
         select: 'nombre,ghlid,abandono,f_pago_con_acceso,f_acceso,f_onboarding,f_diagnostico,modulo_1,modelo_negocio'
@@ -118,6 +131,7 @@ async function getOperationalAlertsData(req, res, next) {
         select: 'creado_por,responsable_venta,estado,tipo,producto_format,f_venta,f_acreditacion,facturacion,cash_collected_neto_total,cash_collected_neto,cash_collected_total,cash_collected,ghlid'
       }),
       listAllResourceRows('leads_raw', {
+        ...leadRange,
         select: 'nombre,mail,telefono,whatsapp,ghlid,fecha_creada,created_time,origen,primer_origen,setter,closer,fecha_agenda,fecha_llamada,agendo,aplica,llamada_meg,estrategia_a'
       })
     ]);
@@ -555,7 +569,8 @@ async function getMarketingAovDia1(req, res, next) {
       to: req.query.to,
       origen: req.query.origen,
       estrategia: req.query.estrategia,
-      closer: req.query.closer
+      closer: req.query.closer,
+      agendaDates: req.query.agendaDates === 'webinar' ? 'webinar' : undefined
     });
 
     res.json({
