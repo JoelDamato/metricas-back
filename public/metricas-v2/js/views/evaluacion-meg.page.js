@@ -28,6 +28,13 @@
   const dirty = () => editVersion > savedVersion;
   const locked = () => !active() || Boolean(conflict) || submitting || synchronizing || submitUncertain || statusUncertain;
   const remaining = () => Math.max(0, clockRemaining - (performance.now() - clockAnchor));
+  function showDuration(durationSeconds) {
+    const seconds = Number.isInteger(durationSeconds) && durationSeconds > 0 && durationSeconds <= 86400
+      && durationSeconds % 60 === 0 ? durationSeconds : 1200;
+    const minutes = seconds / 60, label = `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
+    $('meg-duration').textContent = label;
+    $('meg-start').textContent = `Empezar evaluación · ${label}`;
+  }
   function anchorClock(data) {
     const next = Math.max(0, Date.parse(data.deadlineAt) - Date.parse(data.serverNow));
     const previous = clockAttempt === data.attemptId ? remaining() : Infinity;
@@ -191,6 +198,7 @@
         if (['submitted', 'expired'].includes(data.status)) { terminal(data); return; }
         if (timeExpired) { expiryTimer = setTimeout(() => { expiryTimer = null; void synchronize(); }, 1000); return; }
         if (data.status === 'not_started') {
+          showDuration(data.durationSeconds);
           state = data; $('meg-intro').hidden = false; $('meg-active').hidden = $('meg-receipt').hidden = true;
           $('meg-status').textContent = ''; $('meg-retry').hidden = true; return;
         }

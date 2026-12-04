@@ -67,15 +67,40 @@ function page() {
 test('abrir sólo consulta; inicio explícito es único y reanudar usa el plazo del servidor', async () => {
   const app = page();
   assert.equal(app.calls.length, 1); assert.equal(app.calls[0].options.method, 'GET');
-  await app.reply(0, { ok: true, status: 'not_started' });
+  await app.reply(0, { ok: true, status: 'not_started', durationSeconds: 1200 });
   assert.equal(app.elements['meg-intro'].hidden, false);
+  assert.equal(app.elements['meg-duration'].textContent, '20 minutos');
+  assert.equal(app.elements['meg-start'].textContent, 'Empezar evaluación · 20 minutos');
   app.elements['meg-start'].dispatch('click'); app.elements['meg-start'].dispatch('click');
   assert.equal(app.calls.length, 2); assert.match(app.calls[1].url, /\/start$/);
-  await app.reply(1, active({ serverNow: '2026-12-04T12:20:00Z' }));
-  assert.equal(app.elements['meg-timer'].textContent, '10:00');
+  await app.reply(1, active({ deadlineAt: '2026-12-04T12:20:00Z' }));
+  assert.equal(app.elements['meg-timer'].textContent, '20:00');
   app.setClock(9999999999999); await app.advance(1000);
-  assert.equal(app.elements['meg-timer'].textContent, '09:59');
+  assert.equal(app.elements['meg-timer'].textContent, '19:59');
   assert.match(html, /Podés consultar tus apuntes/); assert.match(html, /1 intento/);
+  assert.doesNotMatch(html, /30 minutos|30:00/);
+  const campus = fs.readFileSync('public/metricas-v2/views/entrenamiento.html', 'utf8');
+  assert.match(campus, /Tenés 20 minutos y un único intento/);
+});
+
+test('intento anterior de treinta minutos conserva su deadline y no se recorta al nuevo límite', async () => {
+  const app = page(); await app.reply(0, active({ answers: { q1: { option: 'b' } } }));
+  assert.equal(app.elements['meg-timer'].textContent, '30:00');
+  assert.equal(app.elements['meg-intro'].hidden, true); assert.equal(app.calls.length, 1);
+  await app.advance(61000); assert.equal(app.elements['meg-timer'].textContent, '28:59');
+  app.event('pageshow', { persisted: true });
+  await app.reply(1, active({ serverNow: '2026-12-04T12:02:00Z', answers: { q1: { option: 'b' } } }));
+  assert.equal(app.elements['meg-timer'].textContent, '28:00');
+  assert.match(app.elements['meg-questions'].innerHTML, /value="b" checked/);
+  assert(app.calls.every(call => call.options.method === 'GET'));
+});
+
+test('aviso previo usa durationSeconds validado del servidor sin modificar el reloj del intento', async () => {
+  for (const [durationSeconds, expected] of [[1800, '30 minutos'], [1200, '20 minutos'], [60, '1 minuto'], [null, '20 minutos'], [-1200, '20 minutos'], ['1800', '20 minutos'], [1200.5, '20 minutos']]) {
+    const app = page(); await app.reply(0, { ok: true, status: 'not_started', durationSeconds });
+    assert.equal(app.elements['meg-duration'].textContent, expected);
+    assert.equal(app.elements['meg-start'].textContent, `Empezar evaluación · ${expected}`);
+  }
 });
 
 test('autoguardado serializa snapshots y envío espera los cambios más recientes y exige confirmación', async () => {
@@ -140,7 +165,7 @@ test('las veinte opciones contestadas sin Ninguna permiten enviar con todos los 
   assert(Object.values(app.calls[1].payload.answers).every(answer => answer.text === ''));
   await app.reply(1, closed()); assert.equal(app.elements['meg-receipt'].hidden, false);
   assert.match(html, /sólo es obligatorio escribir si elegís «Ninguna de las anteriores»/);
-  assert.match(html, /evaluacion-meg\.page\.js\?v=20261204-meg-conditional-text-2/);
+  assert.match(html, /evaluacion-meg\.page\.js\?v=20261204-meg-20-minutes-3/);
 });
 
 test('Ninguna exige el texto de su propia pregunta 7, 16 o 20; q6 sigue opcional y q19 no agrega texto', async () => {

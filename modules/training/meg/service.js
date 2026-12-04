@@ -100,7 +100,7 @@ function createService({ catalog, rpc = callRpc } = {}) {
     }
     const response = publicState(result);
     if (result.status === 'not_started') Object.assign(response, {
-      title: snapshot.title, questionCount: snapshot.questions.length, durationSeconds: 1800
+      title: snapshot.title, questionCount: snapshot.questions.length, durationSeconds: 1200
     });
     return response;
   }

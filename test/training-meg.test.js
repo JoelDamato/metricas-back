@@ -40,7 +40,7 @@ test('MEG SQL: intento único, reloj, CAS, cierre y permisos sin base real', asy
       assert.equal(new Set(starts.map(s => s.attemptId)).size, 1);
       assert.equal(new Set(starts.map(s => s.startedAt)).size, 1);
       assert.equal(new Set(starts.map(s => s.deadlineAt)).size, 1);
-      assert.equal(Date.parse(starts[0].deadlineAt) - Date.parse(starts[0].startedAt), 1800000);
+      assert.equal(Date.parse(starts[0].deadlineAt) - Date.parse(starts[0].startedAt), 1200000);
       assert(Math.abs(Date.parse(starts[0].serverNow) - Date.now()) < 5000);
       const newer = createService({ catalog: { ...catalog, version: 'meg-test-v2', questions: [catalog.questions[0]] }, rpc });
       const resumed = await newer.participant(user(1), 'start');
