@@ -29,9 +29,10 @@ function createStore() {
       const { data } = await axios.post(`${base()}/scalito_mensajes`, fila, { headers: headers({ Prefer: 'return=representation' }), timeout: 15000 });
       return data[0];
     },
-    async tareas() {
-      const { data } = await axios.get(`${base()}/scalito_tareas`, { headers: headers(), params: { select: 'id,titulo,estado,pidio,creada,actualizada', order: 'actualizada.desc.nullslast', limit: 1000 }, timeout: 15000 });
-      return data;
+    async tareas(email) {
+      const { data } = await axios.get(`${base()}/scalito_tareas`, { headers: headers(), params: { select: 'id,titulo,estado,pidio,personas,creada,actualizada', order: 'actualizada.desc.nullslast', limit: 1000 }, timeout: 15000 });
+      // «mia»: la pidió o la sigue quien entra (cambio de Nadia, 04-12). No se devuelven los emails.
+      return data.map(({ personas, ...t }) => ({ ...t, mia: Array.isArray(personas) && personas.includes(email) }));
     },
     async latido() {
       const { data } = await axios.get(`${base()}/scalito_estado`, { headers: headers(), params: { clave: 'eq.worker', select: 'actualizado' }, timeout: 15000 });
@@ -73,7 +74,7 @@ function createRouter(store = createStore()) {
   });
 
   router.get('/tareas', async (req, res, next) => {
-    try { res.json({ ok: true, tareas: await store.tareas() }); } catch (e) { next(e); }
+    try { res.json({ ok: true, tareas: await store.tareas(conversacion(req)) }); } catch (e) { next(e); }
   });
 
   return router;

@@ -13,7 +13,7 @@
     terminadas: ['terminada', 'cancelada'],
     todas: null
   };
-  let tareas = [], filtro = 'pendientes', limite = 40;
+  let tareas = [], filtro = 'pendientes', limite = 40, quien = null;
   let mensajes = [], ultimaFecha = null, temporizador = null;
 
   const escapar = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +41,7 @@
   function pintarTareas() {
     const q = plegar($('buscarTareas').value);
     const estados = FILTROS[filtro];
-    const lista = tareas.filter((t) => (!estados || estados.includes(t.estado)) && plegar(t.titulo).includes(q));
+    const lista = tareas.filter((t) => (quien !== 'mias' || t.mia) && (!estados || estados.includes(t.estado)) && plegar(t.titulo).includes(q));
     $('tareasCuenta').textContent = `${lista.length}`;
     $('listaTareas').innerHTML = lista.length ? lista.slice(0, limite).map((t) => `
       <li><button type="button" class="scalito-tarea" data-id="${escapar(t.id)}" data-titulo="${escapar(t.titulo)}" title="Preguntarle a Scalito cómo va">
@@ -51,7 +51,14 @@
     $('masTareas').hidden = lista.length <= limite;
   }
   async function cargarTareas() {
-    try { tareas = (await pedir('/tareas')).tareas || []; pintarTareas(); }
+    try {
+      tareas = (await pedir('/tareas')).tareas || [];
+      // Por defecto, sólo los pedidos de quien entra; si no tiene ninguno, todos (sin selector).
+      const tiene = tareas.some((t) => t.mia);
+      $('tareasDeQuien').hidden = !tiene;
+      if (quien === null || !tiene) quien = tiene ? 'mias' : 'todos';
+      pintarTareas();
+    }
     catch (e) { $('listaTareas').innerHTML = `<li class="scalito-vacio">${escapar(e.message)}</li>`; }
   }
 
@@ -101,6 +108,10 @@
   document.querySelectorAll('.scalito-filtros button').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('.scalito-filtros button').forEach((x) => x.classList.toggle('is-activo', x === b));
     filtro = b.dataset.filtro; limite = 40; pintarTareas();
+  }));
+  document.querySelectorAll('#tareasDeQuien button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#tareasDeQuien button').forEach((x) => x.classList.toggle('is-activo', x === b));
+    quien = b.dataset.quien; limite = 40; pintarTareas();
   }));
   $('buscarTareas').addEventListener('input', () => { limite = 40; pintarTareas(); });
   $('masTareas').addEventListener('click', () => { limite += 40; pintarTareas(); });
