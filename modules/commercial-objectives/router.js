@@ -146,6 +146,7 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
 }catch(e){next(e);}});router.get('/history',async(req,res,next)=>{try{const channel=model.channelKey(req.query.channel);if(model.webinarKey(req.query.webinar)!=='all')throw Object.assign(new Error('La comparación mensual corresponde al acumulado, no a un lanzamiento.'),{statusCode:400});const year=Number(req.query.year);model.monthKey(`${year}-01`);const records=await rows(year);const months=await Promise.all(Array.from({length:12},async(_,i)=>{const month=`${year}-${String(i+1).padStart(2,'0')}`;return {month,target:await read(month,channel),...model.aggregate(model.channelRows(records.filter(r=>Number(r.mes)===i+1),channel))};}));res.json({ok:true,months});}catch(e){next(e);}});router.get('/',async(req,res,next)=>{try{
   const {channel,month,webinar,event}=model.scope(req.query);
   const [year,m]=month.split('-').map(Number);
+  // Total tiene metas mensuales propias; nunca hereda metas de otro canal o evento.
   const targetRead=webinar==='unassigned'?null:read(month,channel,webinar);
   const [target,records,eventFunnel]=await Promise.all([
     webinar===bookings.WEBINAR?optionalRead(targetRead,4000):targetRead,
@@ -160,7 +161,7 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
     }
   }
   res.json({ok:true,month,channel,webinar,event,webinars:model.WEBINARS,target,bookingTotals:eventFunnel?.bookingTotals || null,docTotals:eventFunnel?.docTotals || null,crmAvailable,
-    legacyTarget:event?null:target||await read(month,channel==='evergreen'?'lanzamiento':'evergreen')?null:await read(month),
+    legacyTarget:event||channel==='total'?null:target||await read(month,channel==='evergreen'?'lanzamiento':'evergreen')?null:await read(month),
     ...result,
     canEdit:crmAvailable&&canEdit(req.authUser)&&webinar!=='unassigned',canViewLeads:canViewLeads(req.authUser),
     canViewStages:{agendas:canViewLeads(req.authUser),calls:canViewLeads(req.authUser),sales:crmAvailable&&canViewSales(req.authUser),billing:crmAvailable&&canViewSales(req.authUser)},

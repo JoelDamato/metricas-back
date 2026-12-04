@@ -42,9 +42,11 @@ body.commercial-objectives{margin:0;background:#f6f8fc;color:#071730;font-family
 .co-note details p{margin:8px 0 0}
 .co-method details{border-top:1px solid #e3eaf0;padding:12px 0}.co-method details:first-of-type{margin-top:12px}.co-method summary{color:#10243e;font-size:14px}.co-method details p{margin:10px 0 0}
 .co-closer-cards{display:none}
+.co-channels button{min-height:44px;line-height:1.4;min-width:0;white-space:normal}
 @media(max-width:600px){
  .co-container{padding:14px 12px 40px}.co-eyebrow{margin-top:14px;font-size:11px}.commercial-objectives h1{font-size:28px;margin:6px 0 8px}.co-intro{font-size:14px;margin:0}
  .co-channels{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.co-channels button{padding:10px 8px;font-size:13px}
+ .co-channels [data-channel="total"]{grid-column:1/-1}
  #co-channel-description{font-size:12px;margin:8px 0}
  .co-toolbar{margin:12px 0;gap:8px}
  .co-period{display:grid;grid-template-columns:1fr 1fr;width:100%}.co-period select{width:100%;min-height:42px}
