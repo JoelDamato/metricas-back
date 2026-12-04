@@ -6,7 +6,11 @@ async function applyConditionalTextMigration(db) {
   await db.exec(fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261204170000_training_meg_conditional_text.sql'), 'utf8'));
 }
 
-async function createMegTestDb({ applyLatest = true } = {}) {
+async function applyPrivateGradingMigration(db) {
+  await db.exec(fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261204183000_training_meg_private_grading.sql'), 'utf8'));
+}
+
+async function createMegTestDb({ applyLatest = true, applyGrading = applyLatest } = {}) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
@@ -19,6 +23,7 @@ async function createMegTestDb({ applyLatest = true } = {}) {
   `);
   await db.exec(fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261204150000_training_meg_evaluation.sql'), 'utf8'));
   if (applyLatest) await applyConditionalTextMigration(db);
+  if (applyGrading) await applyPrivateGradingMigration(db);
   async function rpc(name, params) {
     if (name === 'training_meg_attempt') {
       return (await db.query('select public.training_meg_attempt($1,$2,$3,$4,$5,$6,$7) as result', [
@@ -44,4 +49,4 @@ async function createMegTestDb({ applyLatest = true } = {}) {
   return { db, rpc, seedExpired };
 }
 
-module.exports = { createMegTestDb, applyConditionalTextMigration };
+module.exports = { createMegTestDb, applyConditionalTextMigration, applyPrivateGradingMigration };

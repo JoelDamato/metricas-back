@@ -64,11 +64,19 @@ function publicState(result) {
   return response;
 }
 
+function gradeSummary(grade) {
+  if (!grade || typeof grade !== 'object') return null;
+  // The detailed key is never returned in list rows or the submission summary.
+  return Object.fromEntries(['percentage', 'correctCount', 'totalQuestions', 'passed', 'threshold', 'keyVersion']
+    .map(key => [key, grade[key]]));
+}
+
 function reviewSummary(row) {
   return {
     id: row.attemptId, userId: row.userId, name: row.name, email: row.email, status: row.status,
     startedAt: row.startedAt, deadlineAt: row.deadlineAt, submittedAt: row.submittedAt,
     version: row.version, answeredCount: row.answeredCount, questionCount: row.questionCount,
+    grade: gradeSummary(row.grade),
     ...(row.title ? { title: row.title } : {})
   };
 }
@@ -99,7 +107,10 @@ function createService({ catalog, rpc = callRpc } = {}) {
   async function review(user, id = null, offset = 0) {
     const result = await rpc('training_meg_review', { p_reviewer_id: String(user.id), p_id: id, p_offset: offset });
     if (!result.ok) return { ok: false, code: result.code };
-    if (id) return { ok: true, submission: reviewSummary(result.row), questions: result.row.questions, answers: result.row.answers };
+    if (id) return {
+      ok: true, submission: reviewSummary(result.row), questions: result.row.questions, answers: result.row.answers,
+      grading: result.row.grade?.questionResults || null
+    };
     return { ok: true, rows: result.rows.slice(0, 50).map(reviewSummary), hasMore: result.rows.length > 50, serverNow: result.serverNow };
   }
   return { participant, review };
