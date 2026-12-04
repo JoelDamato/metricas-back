@@ -129,8 +129,9 @@
     ],
     "required": true,
     "allowText": true,
-    "textRequired": true,
-    "textLabel": "Justificá tu elección en una frase."
+    "textRequired": false,
+    "textLabel": "Justificá tu elección en una frase.",
+    "textRequiredOptions": []
   },
   {
     "id": "q7",
@@ -156,8 +157,11 @@
     ],
     "required": true,
     "allowText": true,
-    "textRequired": true,
-    "textLabel": "Justificá tu elección en una frase."
+    "textRequired": false,
+    "textLabel": "Justificá tu elección en una frase.",
+    "textRequiredOptions": [
+      "d"
+    ]
   },
   {
     "id": "q8",
@@ -359,8 +363,11 @@
     ],
     "required": true,
     "allowText": true,
-    "textRequired": true,
-    "textLabel": "Justificá tu elección en una frase."
+    "textRequired": false,
+    "textLabel": "Justificá tu elección en una frase.",
+    "textRequiredOptions": [
+      "d"
+    ]
   },
   {
     "id": "q17",
@@ -456,7 +463,10 @@
     ],
     "required": true,
     "allowText": true,
-    "textRequired": true,
-    "textLabel": "¿Qué le dirías al prospecto?"
+    "textRequired": false,
+    "textLabel": "¿Qué le dirías al prospecto?",
+    "textRequiredOptions": [
+      "d"
+    ]
   }
 ]

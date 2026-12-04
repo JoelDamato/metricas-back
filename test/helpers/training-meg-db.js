@@ -2,7 +2,11 @@ const { PGlite } = require('@electric-sql/pglite');
 const fs = require('node:fs');
 const path = require('node:path');
 
-async function createMegTestDb() {
+async function applyConditionalTextMigration(db) {
+  await db.exec(fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261204170000_training_meg_conditional_text.sql'), 'utf8'));
+}
+
+async function createMegTestDb({ applyLatest = true } = {}) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
@@ -14,6 +18,7 @@ async function createMegTestDb() {
     update public.metricas_usuarios set activo=false where id=99;
   `);
   await db.exec(fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261204150000_training_meg_evaluation.sql'), 'utf8'));
+  if (applyLatest) await applyConditionalTextMigration(db);
   async function rpc(name, params) {
     if (name === 'training_meg_attempt') {
       return (await db.query('select public.training_meg_attempt($1,$2,$3,$4,$5,$6,$7) as result', [
@@ -39,4 +44,4 @@ async function createMegTestDb() {
   return { db, rpc, seedExpired };
 }
 
-module.exports = { createMegTestDb };
+module.exports = { createMegTestDb, applyConditionalTextMigration };

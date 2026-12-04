@@ -8,17 +8,18 @@
 <button id="meg-retry" class="campus-button secondary" type="button" hidden>Reintentar</button>
 <section id="meg-intro" class="lesson-panel meg-intro" hidden aria-labelledby="meg-intro-title"><h2 id="meg-intro-title">Antes de empezar</h2>
 <div class="meg-facts"><span><strong>30 minutos</strong> desde que empezás</span><span><strong>1 intento</strong> por cuenta</span></div>
-<p>Podés consultar tus apuntes. Elegí una opción en cada pregunta y completá los campos de texto que se indiquen. Tus respuestas se guardan automáticamente mientras tenés conexión.</p>
+<p>Podés consultar tus apuntes. Elegí una opción en cada pregunta. En las preguntas con campo de texto, sólo es obligatorio escribir si elegís «Ninguna de las anteriores»; con cualquier otra opción, el texto es opcional. Tus respuestas se guardan automáticamente mientras tenés conexión.</p>
 <p>Podés volver a esta página para continuar tu intento. El reloj sigue corriendo aunque salgas. Al llegar a cero, se cierra con las respuestas que quedaron guardadas.</p>
 <p>Antes de enviar te pediremos confirmación. Después del envío no podrás cambiar tus respuestas. Leonardo y Matías podrán revisarlas.</p>
 <button id="meg-start" class="campus-button" type="button">Empezar evaluación · 30 minutos</button></section>
 <section id="meg-active" hidden aria-label="Tu evaluación en curso">
 <div id="meg-toolbar" class="meg-toolbar"><div><span class="meg-toolbar-label">Tiempo restante</span><strong id="meg-timer" role="timer" aria-live="off">30:00</strong></div><div class="meg-save-info"><strong id="meg-progress">0 respondidas</strong><span id="meg-save-status" role="status" aria-live="polite">Respuestas guardadas.</span></div></div>
 <div id="meg-conflict" class="meg-notice" role="alert" hidden><p>La evaluación cambió en otra pestaña o dispositivo. Para evitar reemplazar esas respuestas, pausamos la edición. Cargá la versión guardada para seguir; los cambios pendientes de esta pantalla se descartarán.</p><button id="meg-reload-state" class="campus-button secondary" type="button">Cargar respuestas guardadas</button></div>
+<p class="meg-muted">En las preguntas con campo de texto, sólo es obligatorio escribir si elegís «Ninguna de las anteriores». Con cualquier otra opción, el texto es opcional.</p>
 <form id="meg-form" novalidate><div id="meg-questions" class="meg-questions"></div><div class="meg-submit-bar"><p id="meg-form-error" class="meg-error" role="alert"></p><button id="meg-submit" class="campus-button" type="submit">Revisar y enviar evaluación</button><p class="meg-muted">Una vez enviado, el intento queda cerrado.</p></div></form>
 </section>
 <section id="meg-receipt" class="lesson-panel meg-receipt" hidden aria-labelledby="meg-receipt-title"><span class="meg-receipt-icon" aria-hidden="true">✓</span><h2 id="meg-receipt-title">Evaluación enviada</h2><p id="meg-receipt-message"></p><p id="meg-receipt-date" class="meg-muted"></p><a class="campus-button secondary" href="/views/entrenamiento.html">Volver a capacitaciones</a></section>
 <noscript>Activá JavaScript para realizar la evaluación.</noscript>
 </main>
 <dialog id="meg-confirm" class="meg-dialog" aria-labelledby="meg-confirm-title" aria-describedby="meg-confirm-message"><h2 id="meg-confirm-title">¿Estás seguro?</h2><p id="meg-confirm-message">Vas a enviar tu evaluación. Después no podrás editar las respuestas ni empezar otro intento.</p><p id="meg-confirm-count"></p><div class="meg-dialog-actions"><button id="meg-cancel" class="campus-button secondary" type="button" autofocus>Volver a revisar</button><button id="meg-confirm-submit" class="campus-button" type="button">Sí, enviar evaluación</button></div></dialog>
-<script src="/js/api/http.js"></script><script src="/js/auth-shell.js?v=20261015-training-menu-1"></script><script src="/js/views/evaluacion-meg.page.js?v=20261204-meg-1"></script></body></html>
+<script src="/js/api/http.js"></script><script src="/js/auth-shell.js?v=20261015-training-menu-1"></script><script src="/js/views/evaluacion-meg.page.js?v=20261204-meg-conditional-text-2"></script></body></html>

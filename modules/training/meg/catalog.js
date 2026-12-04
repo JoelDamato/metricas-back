@@ -3,6 +3,6 @@ module.exports = {
   key: 'meg',
   version: 'meg-v1',
   title: 'Evaluación comercial MEG',
-  instructions: 'Podés consultar tus apuntes. Marcá una sola respuesta por pregunta. En las preguntas 6, 7 y 16 justificá tu elección en una frase. En la 20, escribí qué le dirías al prospecto.',
+  instructions: 'Podés consultar tus apuntes. Marcá una sola respuesta por pregunta. Los campos escritos son obligatorios sólo si elegís «Ninguna de las anteriores» en esa pregunta; en los demás casos son opcionales.',
   questions: require('./questions.json'),
 };

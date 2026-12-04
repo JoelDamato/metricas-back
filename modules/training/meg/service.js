@@ -34,10 +34,18 @@ function snapshotCatalog(catalog) {
       return { id: option.id, label: option.label };
     });
     if (question.textRequired === true && question.allowText !== true) throw new Error('Texto MEG inválido');
+    const conditionalText = question.textRequiredOptions;
+    if (conditionalText !== undefined && (!Array.isArray(conditionalText)
+        || new Set(conditionalText).size !== conditionalText.length
+        || conditionalText.some(id => typeof id !== 'string' || !optionIds.has(id))
+        || (conditionalText.length > 0 && question.allowText !== true))) {
+      throw new Error('Condición de texto MEG inválida');
+    }
     return {
       id: question.id, prompt: question.prompt, options,
       required: question.required !== false, allowText: question.allowText === true,
       textRequired: question.textRequired === true,
+      ...(conditionalText !== undefined ? { textRequiredOptions: [...conditionalText] } : {}),
       ...(typeof question.section === 'string' ? { section: question.section } : {}),
       ...(typeof question.textLabel === 'string' ? { textLabel: question.textLabel } : {})
     };

@@ -35,10 +35,19 @@
     clockAnchor = performance.now(); clockAttempt = data.attemptId;
   }
   function metadata(data) { state = data; revision = Number(data.revision) || 0; anchorClock(data); }
+  function requiresText(question) {
+    if (question.allowText !== true) return false;
+    if (Array.isArray(question.textRequiredOptions)) return question.textRequiredOptions.includes(answers[question.id]?.option);
+    return question.textRequired === true;
+  }
+  function textRequirement(question) {
+    if (!requiresText(question)) return ' · Opcional';
+    return Array.isArray(question.textRequiredOptions) ? ' · Obligatorio porque elegiste «Ninguna de las anteriores»' : ' · Obligatorio';
+  }
   function complete(question) {
     const answer = answers[question.id] || {};
     return (!question.required || question.options.some(option => option.id === answer.option))
-      && (!question.textRequired || Boolean(String(answer.text || '').trim()));
+      && (!requiresText(question) || Boolean(String(answer.text || '').trim()));
   }
   function answeredCount() { return (state?.questions || []).filter(q => Boolean(answers[q.id]?.option)).length; }
   function updateControls() {
@@ -48,13 +57,20 @@
     $('meg-questions').querySelectorAll('fieldset').forEach(field => { field.disabled = locked(); });
     $('meg-conflict').hidden = !conflict;
     $('meg-reload-state').disabled = synchronizing;
-    if (active()) $('meg-progress').textContent = `${answeredCount()} de ${state.questions.length} respondidas`;
+    if (active()) {
+      $('meg-progress').textContent = `${answeredCount()} de ${state.questions.length} respondidas`;
+      for (const question of state.questions) {
+        const input = $(`meg-text-${question.id}`), label = $(`meg-text-requirement-${question.id}`);
+        if (input) input.required = requiresText(question);
+        if (label) label.textContent = textRequirement(question);
+      }
+    }
   }
   function saveStatus(message) { $('meg-save-status').textContent = message; }
   function renderQuestions() {
     $('meg-questions').innerHTML = state.questions.map((q, index) => {
       const answer = answers[q.id] || {};
-      return `<fieldset class="meg-question" id="meg-question-${esc(q.id)}"><legend><span>${index + 1}.</span> ${esc(q.prompt)}</legend>${q.section ? `<p class="meg-question-section">${esc(q.section)}</p>` : ''}<div class="meg-options">${q.options.map(option => `<label class="meg-option"><input type="radio" name="meg-${esc(q.id)}" data-question="${esc(q.id)}" value="${esc(option.id)}"${answer.option === option.id ? ' checked' : ''}${q.required ? ' required' : ''}><span>${esc(option.label)}</span></label>`).join('')}</div>${q.allowText ? `<label class="meg-text-label">${esc(q.textLabel || 'Tu explicación')}${q.textRequired ? ' · Obligatorio' : ' · Opcional'}<textarea data-question="${esc(q.id)}" data-answer-text="true" maxlength="4000"${q.textRequired ? ' required' : ''}>${esc(answer.text || '')}</textarea></label>` : ''}</fieldset>`;
+      return `<fieldset class="meg-question" id="meg-question-${esc(q.id)}"><legend><span>${index + 1}.</span> ${esc(q.prompt)}</legend>${q.section ? `<p class="meg-question-section">${esc(q.section)}</p>` : ''}<div class="meg-options">${q.options.map(option => `<label class="meg-option"><input type="radio" name="meg-${esc(q.id)}" data-question="${esc(q.id)}" value="${esc(option.id)}"${answer.option === option.id ? ' checked' : ''}${q.required ? ' required' : ''}><span>${esc(option.label)}</span></label>`).join('')}</div>${q.allowText ? `<label class="meg-text-label">${esc(q.textLabel || 'Tu explicación')}<span id="meg-text-requirement-${esc(q.id)}">${esc(textRequirement(q))}</span><textarea id="meg-text-${esc(q.id)}" data-question="${esc(q.id)}" data-answer-text="true" maxlength="4000"${requiresText(q) ? ' required' : ''}>${esc(answer.text || '')}</textarea></label>` : ''}</fieldset>`;
     }).join('');
   }
   function showActive(data, preserve = false) {

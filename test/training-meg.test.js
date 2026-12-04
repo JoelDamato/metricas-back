@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { createMegTestDb } = require('./helpers/training-meg-db');
+const { createMegTestDb, applyConditionalTextMigration } = require('./helpers/training-meg-db');
 const { createService, snapshotCatalog, publicState } = require('../modules/training/meg/service');
 const { createRouter } = require('../modules/training/meg/router');
 
@@ -140,6 +140,7 @@ test('MEG SQL: intento único, reloj, CAS, cierre y permisos sin base real', asy
         await assert.rejects(db.query('select * from training_meg_attempts'), /permission denied/);
         await assert.rejects(db.query('delete from training_meg_attempts'), /permission denied/);
         await assert.rejects(db.query("select training_meg_answers_valid('[]','{}',false)"), /permission denied/);
+        await assert.rejects(db.query("select training_meg_effective_questions('[]')"), /permission denied/);
         if (role !== 'service_role') await assert.rejects(service.participant(user(1), 'status'), /permission denied/);
         else assert.equal((await service.participant(user(1), 'status')).status, 'submitted');
         await db.exec('reset role');
@@ -216,4 +217,105 @@ test('MEG service cierra si el reloj vence dentro del UPDATE sin reintentar resp
   } });
   assert.deepEqual(await service.participant(user(1), 'save', { answers, revision: 2 }), { ok: true, status: 'expired' });
   assert.deepEqual(actions, ['save', 'status']);
+});
+
+test('MEG catálogo condiciona únicamente los textos existentes a Ninguna de las anteriores', () => {
+  const realCatalog = require('../modules/training/meg/catalog');
+  const snapshot = snapshotCatalog(realCatalog);
+  assert.deepEqual(snapshot.questions.filter(q => q.allowText).map(q => [q.id, q.textRequired, q.textRequiredOptions]), [
+    ['q6', false, []], ['q7', false, ['d']], ['q16', false, ['d']], ['q20', false, ['d']]
+  ]);
+  assert.equal(snapshot.questions.find(q => q.id === 'q19').allowText, false);
+  for (const invalid of [null, 'd', ['missing'], ['d', 'd'], [1]]) {
+    const copy = structuredClone(realCatalog);
+    copy.questions.find(q => q.id === 'q7').textRequiredOptions = invalid;
+    assert.throws(() => snapshotCatalog(copy), /Condición de texto/);
+  }
+  const copy = structuredClone(realCatalog);
+  copy.questions[0].textRequiredOptions = ['a'];
+  assert.throws(() => snapshotCatalog(copy), /Condición de texto/);
+});
+
+test('MEG migración corrige intentos ya iniciados sin reescribir preguntas, respuestas ni tiempos', async () => {
+  const realCatalog = require('../modules/training/meg/catalog');
+  const legacyCatalog = structuredClone(realCatalog);
+  for (const question of legacyCatalog.questions) {
+    delete question.textRequiredOptions;
+    if (question.allowText) question.textRequired = true;
+  }
+  const { db, rpc } = await createMegTestDb({ applyLatest: false });
+  const legacyService = createService({ catalog: legacyCatalog, rpc });
+  const service = createService({ catalog: realCatalog, rpc });
+  const nonNone = Object.fromEntries(realCatalog.questions.map(q => [q.id, { option: 'a' }]));
+  // Question 19 has no written field, so selecting Ninguna never invents one.
+  nonNone.q19.option = 'd';
+  const storedRow = async id => (await db.query('select to_jsonb(a) row from training_meg_attempts a where user_id=$1', [id])).rows[0].row;
+  try {
+    const legacyStart = await legacyService.participant(user(1), 'start');
+    assert.equal(legacyStart.questions.find(q => q.id === 'q6').textRequired, true);
+    const saved = await legacyService.participant(user(1), 'save', { answers: nonNone, revision: 0 });
+    assert.equal((await legacyService.participant(user(1), 'submit', { answers: nonNone, revision: 1 })).code, 'INVALID_ANSWERS');
+    // A second unfinished attempt will check the three individually required fields.
+    const otherStart = await legacyService.participant(user(2), 'start');
+    const completedAnswers = structuredClone(nonNone);
+    for (const id of ['q6', 'q7', 'q16', 'q20']) completedAnswers[id].text = 'Respuesta anterior';
+    await legacyService.participant(user(3), 'start');
+    await legacyService.participant(user(3), 'submit', { answers: completedAnswers, revision: 0 });
+    const before = await Promise.all([1, 2, 3].map(storedRow));
+    await applyConditionalTextMigration(db);
+    assert.deepEqual(await Promise.all([1, 2, 3].map(storedRow)), before);
+    const resumed = await service.participant(user(1), 'status');
+    assert.equal(resumed.deadlineAt, legacyStart.deadlineAt);
+    assert.equal(resumed.startedAt, legacyStart.startedAt);
+    assert.equal(resumed.attemptId, legacyStart.attemptId);
+    assert.equal(resumed.revision, saved.revision);
+    assert.deepEqual(resumed.answers, nonNone);
+    assert.deepEqual(resumed.questions.filter(q => q.allowText).map(q => [q.id, q.textRequired, q.textRequiredOptions]), [
+      ['q6', false, []], ['q7', false, ['d']], ['q16', false, ['d']], ['q20', false, ['d']]
+    ]);
+    assert.equal((await service.participant(user(1), 'submit', { answers: nonNone, revision: 1 })).status, 'submitted');
+    const submitted = await storedRow(1);
+    assert.deepEqual(submitted.questions, before[0].questions);
+    assert.equal(submitted.deadline_at, before[0].deadline_at);
+    assert.deepEqual(submitted.answers, nonNone);
+    const choicesNone = structuredClone(nonNone);
+    for (const id of ['q7', 'q16', 'q20']) choicesNone[id] = { option: 'd', text: 'Mi alternativa' };
+    for (const id of ['q7', 'q16', 'q20']) {
+      for (const whitespace of ['   ', '\n\t\r', '\u00a0\ufeff', '\u1680\u2000\u2028\u2029\u202f\u205f\u3000']) {
+        assert.equal(whitespace.trim(), '');
+        const missing = structuredClone(choicesNone); missing[id].text = whitespace;
+        assert.equal((await service.participant(user(2), 'submit', { answers: missing, revision: 0 })).code, 'INVALID_ANSWERS');
+        assert.deepEqual(await storedRow(2), before[1]);
+      }
+    }
+    const partial = structuredClone(choicesNone); delete partial.q7.text;
+    assert.equal((await service.participant(user(2), 'save', { answers: partial, revision: 0 })).status, 'in_progress');
+    const sent = await service.participant(user(2), 'submit', { answers: choicesNone, revision: 1 });
+    assert.equal(sent.status, 'submitted'); assert.equal(sent.deadlineAt, otherStart.deadlineAt);
+    assert.equal(sent.answers, undefined); assert.equal(sent.questions, undefined);
+    assert.deepEqual((await service.review(user(90), otherStart.attemptId)).answers, choicesNone);
+    assert.deepEqual(await storedRow(3), before[2]);
+    assert.equal((await service.participant(user(3), 'start')).status, 'submitted');
+  } finally { await db.close(); }
+});
+
+test('MEG nuevos intentos aceptan textos opcionales y exigen sólo la alternativa seleccionada', async () => {
+  const realCatalog = require('../modules/training/meg/catalog');
+  const { db, rpc } = await createMegTestDb();
+  const service = createService({ catalog: realCatalog, rpc });
+  const nonNone = Object.fromEntries(realCatalog.questions.map(q => [q.id, { option: 'a' }]));
+  try {
+    await service.participant(user(1), 'start');
+    const savedText = { ...nonNone, q6: { option: 'a', text: 'Aclaración opcional' }, q7: { option: 'b', text: 'Texto conservado al cambiar de opción' } };
+    assert.equal((await service.participant(user(1), 'submit', { answers: savedText, revision: 0 })).status, 'submitted');
+    assert.deepEqual((await db.query('select answers from training_meg_attempts where user_id=1')).rows[0].answers, savedText);
+    await service.participant(user(2), 'start');
+    const missing = { ...nonNone, q20: { option: 'd' } };
+    assert.equal((await service.participant(user(2), 'submit', { answers: missing, revision: 0 })).code, 'INVALID_ANSWERS');
+    assert.equal((await service.participant(user(2), 'submit', { answers: nonNone, revision: 0 })).status, 'submitted');
+    // Explicit [] is authoritative even if a stale unconditional flag is present.
+    const explicitOptional = [{ ...realCatalog.questions.find(q => q.id === 'q6'), textRequired: true, textRequiredOptions: [] }];
+    const valid = await db.query('select public.training_meg_answers_valid($1,$2,true) valid', [JSON.stringify(explicitOptional), JSON.stringify({ q6: { option: 'a' } })]);
+    assert.equal(valid.rows[0].valid, true);
+  } finally { await db.close(); }
 });

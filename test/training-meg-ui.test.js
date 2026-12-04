@@ -7,7 +7,7 @@ const html = fs.readFileSync('public/metricas-v2/views/evaluacion-meg.html', 'ut
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const questions = [
   { id: 'q1', prompt: 'Pregunta uno', section: 'Sección', required: true, allowText: false, options: [{ id: 'a', label: 'Primera' }, { id: 'b', label: 'Segunda' }] },
-  { id: 'q2', prompt: 'Pregunta dos', required: true, allowText: true, textRequired: true, textLabel: 'Justificá', options: [{ id: 'a', label: 'Opción A' }] }
+  { id: 'q2', prompt: 'Pregunta dos', required: true, allowText: true, textRequired: false, textRequiredOptions: ['d'], textLabel: 'Justificá', options: [{ id: 'a', label: 'Opción A' }, { id: 'd', label: 'Ninguna de las anteriores' }] }
 ];
 function active(overrides = {}) {
   return { ok: true, status: 'in_progress', attemptId: 'attempt1', startedAt: '2026-12-04T12:00:00Z', deadlineAt: '2026-12-04T12:30:00Z', serverNow: '2026-12-04T12:00:00Z', revision: 0, questions, answers: {}, ...overrides };
@@ -18,13 +18,17 @@ function page() {
   let mono = 0, sequence = 0, localNow = 1;
   function element(id) {
     const events = new Map(); let markup = '';
-    const el = { hidden: false, disabled: false, textContent: '', value: '', dataset: {}, open: false,
+    const el = { hidden: false, disabled: false, required: false, textContent: '', value: '', dataset: {}, open: false,
       addEventListener(name, listener) { events.set(name, listener); },
       dispatch(name, event = {}) { return events.get(name)?.({ type: name, preventDefault() {}, ...event }); },
       classList: { toggle() {} }, scrollIntoView() {}, focus() {}, showModal() { this.open = true; }, close() { this.open = false; },
       querySelectorAll(selector) { return selector === 'fieldset' ? Object.entries(elements).filter(([key]) => key.startsWith('meg-question-q')).map(([, value]) => value) : []; },
       querySelector() { return { focus() {} }; },
-      get innerHTML() { return markup; }, set innerHTML(value) { markup = value; for (const [, child] of value.matchAll(/id="(meg-question-[^"]+)"/g)) if (!elements[child]) elements[child] = element(child); }
+      get innerHTML() { return markup; }, set innerHTML(value) {
+        markup = value;
+        for (const [, child] of value.matchAll(/id="(meg-(?:question|text)-[^"]+)"/g)) if (!elements[child]) elements[child] = element(child);
+        for (const [, child, content] of value.matchAll(/<textarea id="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g)) elements[child].value = content;
+      }
     };
     return el;
   }
@@ -51,7 +55,10 @@ function page() {
     },
     setClock(value) { localNow = value; },
     choose(id, value) { elements['meg-questions'].dispatch('change', { target: { dataset: { question: id }, type: 'radio', value } }); },
-    write(id, value) { elements['meg-questions'].dispatch('input', { target: { dataset: { question: id, answerText: 'true' }, type: 'textarea', value } }); },
+    write(id, value) {
+      if (elements[`meg-text-${id}`]) elements[`meg-text-${id}`].value = value;
+      elements['meg-questions'].dispatch('input', { target: { dataset: { question: id, answerText: 'true' }, type: 'textarea', value } });
+    },
     event(name, event = {}) { return windowEvents.get(name)?.(event); },
     visibility() { return documentEvents.get('visibilitychange')?.(); }
   };
@@ -93,11 +100,83 @@ test('autoguardado serializa snapshots y envío espera los cambios más reciente
   assert.equal(app.calls.length, 4, 'terminal no guarda ni vuelve a cargar respuestas');
 });
 
-test('campos de texto obligatorios impiden confirmar y respetan el límite del servidor', async () => {
-  const app = page(); await app.reply(0, active()); app.choose('q1', 'a'); app.choose('q2', 'a');
+test('el texto condicional impide confirmar sólo al elegir Ninguna y respeta el límite del servidor', async () => {
+  const app = page(); await app.reply(0, active()); app.choose('q1', 'a'); app.choose('q2', 'd');
   app.elements['meg-form'].dispatch('submit');
   assert.equal(app.elements['meg-confirm'].open, false); assert.match(app.elements['meg-form-error'].textContent, /una pregunta/);
   assert.match(app.elements['meg-questions'].innerHTML, /maxlength="4000"/);
+});
+
+test('el contrato genérico conserva textRequired cuando falta la lista, y una lista explícita tiene prioridad', async () => {
+  const generic = { ...questions[1], textRequired: true }; delete generic.textRequiredOptions;
+  for (const [question, expectedRequired] of [[generic, true], [{ ...generic, textRequiredOptions: [] }, false]]) {
+    const app = page(); await app.reply(0, active({ questions: [questions[0], question] }));
+    app.choose('q1', 'a'); app.choose('q2', 'a'); app.elements['meg-form'].dispatch('submit');
+    assert.equal(app.elements['meg-text-q2'].required, expectedRequired);
+    assert.equal(app.elements['meg-text-requirement-q2'].textContent, expectedRequired ? ' · Obligatorio' : ' · Opcional');
+    assert.equal(app.elements['meg-confirm'].open, !expectedRequired);
+  }
+});
+
+function fullQuestions() {
+  return Array.from({ length: 20 }, (_, index) => {
+    const number = index + 1, conditional = [7, 16, 20].includes(number);
+    return { id: `q${number}`, prompt: `Pregunta ${number}`, required: true,
+      allowText: number === 6 || conditional, textRequired: false, textRequiredOptions: conditional ? ['d'] : [],
+      options: [{ id: 'a', label: 'Opción A' }, ...(conditional || number === 19 ? [{ id: 'd', label: 'Ninguna de las anteriores' }] : [])] };
+  });
+}
+
+test('las veinte opciones contestadas sin Ninguna permiten enviar con todos los textos vacíos', async () => {
+  const catalog = fullQuestions(), saved = Object.fromEntries(catalog.map(q => [q.id, { option: 'a', text: '' }]));
+  const app = page(); await app.reply(0, active({ questions: catalog, answers: saved, revision: 6 }));
+  for (const id of ['q6', 'q7', 'q16', 'q20']) {
+    assert.equal(app.elements[`meg-text-${id}`].required, false, id);
+    assert.equal(app.elements[`meg-text-requirement-${id}`].textContent, ' · Opcional', id);
+  }
+  app.elements['meg-form'].dispatch('submit'); assert.equal(app.elements['meg-confirm'].open, true);
+  app.elements['meg-confirm-submit'].dispatch('click'); await flush();
+  assert.match(app.calls[1].url, /\/submit$/); assert.equal(app.calls[1].payload.revision, 6);
+  assert(Object.values(app.calls[1].payload.answers).every(answer => answer.text === ''));
+  await app.reply(1, closed()); assert.equal(app.elements['meg-receipt'].hidden, false);
+  assert.match(html, /sólo es obligatorio escribir si elegís «Ninguna de las anteriores»/);
+  assert.match(html, /evaluacion-meg\.page\.js\?v=20261204-meg-conditional-text-2/);
+});
+
+test('Ninguna exige el texto de su propia pregunta 7, 16 o 20; q6 sigue opcional y q19 no agrega texto', async () => {
+  const catalog = fullQuestions(), saved = Object.fromEntries(catalog.map(q => [q.id, { option: 'a', text: '' }]));
+  const app = page(); await app.reply(0, active({ questions: catalog, answers: saved }));
+  app.choose('q19', 'd'); assert.equal(app.elements['meg-text-q19'], undefined);
+  app.elements['meg-form'].dispatch('submit'); assert.equal(app.elements['meg-confirm'].open, true);
+  app.elements['meg-cancel'].dispatch('click');
+  for (const id of ['q7', 'q16', 'q20']) {
+    app.choose(id, 'd');
+    assert.equal(app.elements[`meg-text-${id}`].required, true);
+    assert.match(app.elements[`meg-text-requirement-${id}`].textContent, /Obligatorio porque elegiste/);
+    assert.equal(app.elements['meg-text-q6'].required, false);
+    app.write('q6', 'Este texto opcional no reemplaza la respuesta de otra pregunta');
+    app.write(id, '   '); app.elements['meg-form'].dispatch('submit');
+    assert.equal(app.elements['meg-confirm'].open, false, id); assert.match(app.elements['meg-form-error'].textContent, /una pregunta/);
+    app.write(id, 'Mi alternativa'); app.elements['meg-form'].dispatch('submit');
+    assert.equal(app.elements['meg-confirm'].open, true, id); app.elements['meg-cancel'].dispatch('click');
+    app.choose(id, 'a'); app.write(id, '');
+  }
+});
+
+test('cambiar entre Ninguna y otra opción actualiza required y etiqueta sin recrear ni perder el texto escrito', async () => {
+  const catalog = fullQuestions(), saved = Object.fromEntries(catalog.map(q => [q.id, { option: 'a' }]));
+  const app = page(); await app.reply(0, active({ questions: catalog, answers: saved }));
+  const input = app.elements['meg-text-q7'];
+  app.choose('q7', 'd'); app.write('q7', 'Texto que debe conservarse');
+  assert.equal(input.required, true);
+  app.choose('q7', 'a');
+  assert.equal(app.elements['meg-text-q7'], input); assert.equal(input.value, 'Texto que debe conservarse');
+  assert.equal(input.required, false); assert.equal(app.elements['meg-text-requirement-q7'].textContent, ' · Opcional');
+  app.choose('q7', 'd');
+  assert.equal(input.required, true); assert.equal(input.value, 'Texto que debe conservarse');
+  app.elements['meg-form'].dispatch('submit'); assert.equal(app.elements['meg-confirm'].open, true);
+  await app.advance(600);
+  assert.equal(app.calls[1].payload.answers.q7.text, 'Texto que debe conservarse'); assert.equal(app.calls[1].payload.answers.q7.option, 'd');
 });
 
 test('fallo de red conserva borrador; una respuesta perdida se reconoce sin pisar cambios posteriores', async () => {
