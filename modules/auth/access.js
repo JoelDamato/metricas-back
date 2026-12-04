@@ -3,6 +3,7 @@ const PAGE_ROLE_ACCESS = {
   'objetivos-comerciales.html': ['total', 'comercial'],
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
+  'scalito.html': ['total'],
   'dashboard.html': ['total', 'comercial', 'csm'],
   'metricas.html': ['total', 'comercial', 'csm'],
   'index.html': ['total', 'comercial', 'csm'],
@@ -508,6 +509,8 @@ function canAccessPageForUser(user, pageName) {
   if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
+  // Scalito (SOL-261204-24): todos los que tienen acceso admin (rol total), sin overrides.
+  if (pageName === 'scalito.html') return user?.role === 'total';
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
   if (pageName === 'grabaciones.html') return Boolean(user) && canAccessPage(user?.role, pageName);
   if (pageName === 'comprobantes-config.html') return canAccessComprobantesLabForUser(user);
@@ -655,6 +658,7 @@ function getUserPermissions(user) {
   if (allowedPages && canAccessPageForUser(user, 'pdi.html')) {
     allowedPages.add('pdi.html');
   }
+  if (allowedPages && canAccessPageForUser(user, 'scalito.html')) allowedPages.add('scalito.html');
   if (allowedPages) {
     for (const page of ['equipo-mr.html','tutoriales-admin.html']) {
       if (canAccessPageForUser(user, page)) allowedPages.add(page);
