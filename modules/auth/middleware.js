@@ -103,8 +103,17 @@ async function metricasApiGuard(req, res, next) {
       return res.status(401).json({ ok: false, message: 'Sesión requerida' });
     }
 
-    if (access.isTrainingOnlyUser(req.authUser) && !/^\/recordings(?:\/|$)/.test(reqPath) && !(reqPath === '/launch-gifts' && req.method === 'GET')) {
+    const isOwnMegAttempt = (req.method === 'GET' && reqPath === '/training/meg/status')
+      || (req.method === 'POST' && ['/training/meg/start', '/training/meg/save', '/training/meg/submit'].includes(reqPath));
+    if (access.isTrainingOnlyUser(req.authUser) && !/^\/recordings(?:\/|$)/.test(reqPath) && !(reqPath === '/launch-gifts' && req.method === 'GET') && !isOwnMegAttempt) {
       return res.status(403).json({ ok: false, message: 'Tu cuenta tiene acceso a capacitaciones y grabaciones.' });
+    }
+
+    if (reqPath === '/training/meg' || reqPath.startsWith('/training/meg/')) {
+      if (!access.canAccessPageForUser(req.authUser, 'evaluacion-meg.html')) {
+        return res.status(403).json({ ok: false, message: 'Sin acceso a la evaluación MEG.' });
+      }
+      return next();
     }
 
     if (reqPath === '/views') {

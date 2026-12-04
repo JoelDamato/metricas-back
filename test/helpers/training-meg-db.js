@@ -1,0 +1,42 @@
+const { PGlite } = require('@electric-sql/pglite');
+const fs = require('node:fs');
+const path = require('node:path');
+
+async function createMegTestDb() {
+  const db = new PGlite();
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role;
+    create table public.metricas_usuarios(id bigint primary key, email text not null, nombre text, activo boolean not null default true);
+    insert into public.metricas_usuarios(id,email,nombre)
+      select n, 'persona' || n || '@example.test', 'Persona ' || n from generate_series(1,100) n;
+    update public.metricas_usuarios set email='leonardoalaniz19@gmail.com' where id=90;
+    update public.metricas_usuarios set email='matirandazzo@gmail.com' where id=91;
+    update public.metricas_usuarios set activo=false where id=99;
+  `);
+  await db.exec(fs.readFileSync(path.join(__dirname, '../../supabase/migrations/20261204150000_training_meg_evaluation.sql'), 'utf8'));
+  async function rpc(name, params) {
+    if (name === 'training_meg_attempt') {
+      return (await db.query('select public.training_meg_attempt($1,$2,$3,$4,$5,$6,$7) as result', [
+        params.p_user_id, params.p_action, params.p_questions === undefined ? null : JSON.stringify(params.p_questions),
+        params.p_version ?? null, params.p_title ?? null, params.p_answers === undefined ? null : JSON.stringify(params.p_answers), params.p_revision ?? null
+      ])).rows[0].result;
+    }
+    if (name === 'training_meg_review') {
+      return (await db.query('select public.training_meg_review($1,$2,$3) as result', [
+        params.p_reviewer_id, params.p_id ?? null, params.p_offset ?? 0
+      ])).rows[0].result;
+    }
+    throw new Error(`RPC inesperado: ${name}`);
+  }
+  // Seed a past attempt without modifying the clock or weakening production rules.
+  async function seedExpired(userId, catalog, answers = {}) {
+    return (await db.query(`with moment as (select clock_timestamp() t)
+      insert into public.training_meg_attempts(user_id,user_name,user_email,content_version,title,questions,answers,started_at,deadline_at)
+      select id,nombre,email,$2,$3,$4,$5,t-interval '31 minutes',t-interval '1 minute'
+      from public.metricas_usuarios cross join moment where id=$1 returning id`,
+    [userId, catalog.version, catalog.title, JSON.stringify(catalog.questions), JSON.stringify(answers)])).rows[0].id;
+  }
+  return { db, rpc, seedExpired };
+}
+
+module.exports = { createMegTestDb };

@@ -49,6 +49,8 @@ const PAGE_ROLE_ACCESS = {
   'generador-params.html': ['total', 'comercial', 'csm'],
   'area-comercial.html': ['total', 'comercial'],
   'entrenamiento.html': ['total', 'comercial', 'csm'],
+  'evaluacion-meg.html': ['total', 'comercial', 'csm'],
+  'evaluacion-meg-respuestas.html': ['total', 'comercial', 'csm'],
   'guion-meg.html': ['total', 'comercial', 'csm'],
   'entrenamiento-disc.html': ['total', 'comercial'],
   'grabaciones.html': ['total', 'comercial', 'csm'],
@@ -485,7 +487,7 @@ function canAccessFeature(role, featureName) {
   return hasRoleAccess(FEATURE_ROLE_ACCESS[featureName], role);
 }
 
-const TRAINING_PAGES = new Set(['entrenamiento.html', 'guion-meg.html', 'grabaciones.html']);
+const TRAINING_PAGES = new Set(['entrenamiento.html', 'guion-meg.html', 'grabaciones.html', 'evaluacion-meg.html']);
 
 function isTrainingOnlyUser(user) {
   const config = getAccessConfig(user);
@@ -498,6 +500,8 @@ function isTrainingOnlyUser(user) {
 function canAccessPageForUser(user, pageName) {
   if (pageName === 'objetivos-comerciales.html') return canAccessPageForUser(user, 'mag-sistema-agendas.html');
   pageName = canonicalPageName(pageName);
+  if (pageName === 'evaluacion-meg.html') return canAccessPageForUser(user, 'entrenamiento.html');
+  if (pageName === 'evaluacion-meg-respuestas.html') return require('../training/router').canRead(user);
   if (pageName === 'mati-world.html') return user?.role === 'total' && ['agendas-totales.html','comprobantes.html','csm-cuadro.html'].every(page => canAccessPageForUser(user,page));
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
@@ -639,7 +643,7 @@ function getUserPermissions(user) {
     allowedPages.add('tickets.html');
     allowedPages.add('estado-contacto-comisiones.html');
   }
-  for (const page of ['entrenamiento.html', 'guion-meg.html', 'entrenamiento-disc.html']) {
+  for (const page of ['entrenamiento.html', 'guion-meg.html', 'entrenamiento-disc.html', 'evaluacion-meg.html', 'evaluacion-meg-respuestas.html']) {
     if (allowedPages && canAccessPageForUser(user, page)) allowedPages.add(page);
   }
   if (allowedPages && canAccessPageForUser(user, 'dashboard.html')) {
@@ -662,6 +666,7 @@ function getUserPermissions(user) {
   return {
     trainingOnly: isTrainingOnlyUser(user),
     canReviewDisc: require('../training/router').canRead(user),
+    canReviewMeg: require('../training/router').canRead(user),
     onlyMarketingAccess: isMarketingOnlyUser(user),
     homePath: canonicalHomePath(override?.homePath || null),
     allowedPages: allowedPages ? Array.from(allowedPages) : null,

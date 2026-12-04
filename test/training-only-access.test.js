@@ -4,7 +4,7 @@ const {metricasApiGuard,metricasPageGuard}=require('../modules/auth/middleware')
 const user={email:'student@example.com',role:'comercial',access_config:{useCustomAccess:true,homePath:'/views/entrenamiento.html',allowedPages:['entrenamiento.html','guion-meg.html','grabaciones.html'],allowedResources:[],allowedFeatures:{views:['GET']}}};
 test('capacitación no hereda páginas operativas ni respuestas DISC',()=>{
  assert(access.isTrainingOnlyUser(user));
- const expected=user.access_config.allowedPages;
+ const expected=[...user.access_config.allowedPages,'evaluacion-meg.html'];
  for(const page of Object.keys(access.PAGE_ROLE_ACCESS))assert.equal(access.canAccessPageForUser(user,page),expected.includes(page),page);
  assert.deepEqual(access.getUserPermissions(user).allowedPages,expected);
  assert.equal(access.getUserPermissions(user).trainingOnly,true);

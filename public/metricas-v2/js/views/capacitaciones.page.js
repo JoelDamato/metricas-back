@@ -331,5 +331,5 @@
 `;
     if (['#materiales', '#clases'].includes(location.hash)) document.getElementById('clases').scrollIntoView();
   }
-  window.http.getJson('/api/metricas/auth/session').then(({user})=>{document.getElementById('discResults').hidden=user?.permissions?.canReviewDisc!==true;}).catch(()=>{});
+  window.http.getJson('/api/metricas/auth/session').then(({user})=>{document.getElementById('discResults').hidden=user?.permissions?.canReviewDisc!==true;document.getElementById('megResults').hidden=user?.permissions?.canReviewMeg!==true;}).catch(()=>{});
 })();

@@ -1,0 +1,462 @@
+[
+  {
+    "id": "q1",
+    "section": "La marca y el cliente",
+    "prompt": "Un dueño te pregunta «¿Qué hacen ustedes en MEG?». ¿Qué respuesta explica mejor la propuesta?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Ayudamos a aumentar la facturación y después revisamos los números si hace falta."
+      },
+      {
+        "id": "b",
+        "label": "Partimos de un diagnóstico y acompañamos al dueño y a su equipo a entender sus números, trabajar sobre costos, precios y gestión, y tomar mejores decisiones."
+      },
+      {
+        "id": "c",
+        "label": "Nuestro equipo se encarga de llevar la gestión financiera del cliente todos los meses."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q2",
+    "section": "La marca y el cliente",
+    "prompt": "¿Cuál de estos prospectos se acerca más al perfil de cliente de MEG?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Una persona que está eligiendo un rubro y calculando cuánto necesita para abrir su primer local."
+      },
+      {
+        "id": "b",
+        "label": "Un comerciante que conoce sus márgenes y busca una agencia que se encargue de su publicidad."
+      },
+      {
+        "id": "c",
+        "label": "El dueño de una distribuidora en marcha, con empleados, clientes y proveedores, que factura todos los meses pero no sabe cuánto gana ni qué precios revisar."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q3",
+    "section": "La marca y el cliente",
+    "prompt": "Un prospecto te pregunta cuál es la diferencia entre el Club y MEG. ¿Qué le explicarías?",
+    "options": [
+      {
+        "id": "a",
+        "label": "El Club ofrece capacitaciones, herramientas y comunidad por suscripción. MEG parte de un diagnóstico del negocio y ofrece acompañamiento para trabajar sobre su gestión."
+      },
+      {
+        "id": "b",
+        "label": "Ambos incluyen el mismo diagnóstico y acompañamiento. La diferencia principal es la forma de pago."
+      },
+      {
+        "id": "c",
+        "label": "El Club es para empresas con equipo y MEG principalmente para quienes están por abrir su primer negocio."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q4",
+    "section": "La marca y el cliente",
+    "prompt": "El dueño de una fábrica dice «El negocio deja ganancia, pero esta semana no llego a pagar los sueldos». ¿Qué explorarías primero?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Qué productos debería dejar de fabricar porque podrían estar vendiéndose por debajo del costo."
+      },
+      {
+        "id": "b",
+        "label": "Cuándo cobra sus ventas y cuándo tiene que afrontar sus pagos, para entender por qué le falta dinero disponible."
+      },
+      {
+        "id": "c",
+        "label": "Cuánto más debería facturar este mes para cubrir los sueldos."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q5",
+    "section": "Calificación del prospecto",
+    "prompt": "Una dueña registra compras y ventas y quiere saber qué productos le conviene seguir vendiendo. ¿Cuál es el siguiente paso?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Presentarle la inversión porque ya identificó su problema y tiene registros."
+      },
+      {
+        "id": "b",
+        "label": "Ofrecerle el Club porque su consulta se refiere a productos."
+      },
+      {
+        "id": "c",
+        "label": "Profundizar el diagnóstico. Le pediría un ejemplo de una decisión que necesita tomar y revisaría qué información tiene."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q6",
+    "section": "Calificación del prospecto",
+    "prompt": "Un lead factura 40 millones de pesos, lleva un año en el rubro y registra sus compras y ventas en papel. No tiene sistema de gestión. ¿Aplica hoy a MEG y qué harías después?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Sí. Avanzaría por su facturación y le sugeriría incorporar un sistema durante el programa."
+      },
+      {
+        "id": "b",
+        "label": "Hoy no aplica. Le explicaría el motivo y cerraría el caso sin programar otro contacto."
+      },
+      {
+        "id": "c",
+        "label": "Hoy no aplica. Le explicaría que necesita incorporar un sistema y registrar sus compras y ventas. Agendaría un seguimiento para dentro de seis meses y revisaría sus datos para reevaluar el ingreso."
+      }
+    ],
+    "required": true,
+    "allowText": true,
+    "textRequired": true,
+    "textLabel": "Justificá tu elección en una frase."
+  },
+  {
+    "id": "q7",
+    "section": "Calificación del prospecto",
+    "prompt": "Un dueño factura 4 millones de pesos argentinos por mes, lleva más de dos años en el rubro y registra sus compras y ventas en un sistema. ¿Aplica hoy a MEG?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Sí. Tiene un negocio en marcha, experiencia y registros para trabajar durante el programa."
+      },
+      {
+        "id": "b",
+        "label": "No. Tiene antigüedad y registros, pero su facturación mensual está por debajo del perfil al que apunta MEG."
+      },
+      {
+        "id": "c",
+        "label": "Sí, siempre que pueda pagar la inversión."
+      },
+      {
+        "id": "d",
+        "label": "Ninguna de las anteriores."
+      }
+    ],
+    "required": true,
+    "allowText": true,
+    "textRequired": true,
+    "textLabel": "Justificá tu elección en una frase."
+  },
+  {
+    "id": "q8",
+    "section": "Calificación del prospecto",
+    "prompt": "Un dueño dice «Vendo y no gano». ¿Qué pregunta te ayudaría a entender qué significa eso en su negocio?",
+    "options": [
+      {
+        "id": "a",
+        "label": "«¿Me contás la última vez que te pasó? ¿Qué pago o decisión se te complicó?»"
+      },
+      {
+        "id": "b",
+        "label": "«Entonces, ¿dirías que el problema principal es el margen de tus productos?»"
+      },
+      {
+        "id": "c",
+        "label": "«¿Te gustaría ganar más y manejar el negocio con mayor tranquilidad?»"
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q9",
+    "section": "Preparación de la reunión",
+    "prompt": "Faltan diez minutos para tu primera llamada. ¿Qué deberías tener preparado?",
+    "options": [
+      {
+        "id": "a",
+        "label": "La presentación y el enlace de reunión. Revisaría la ficha mientras el prospecto habla."
+      },
+      {
+        "id": "b",
+        "label": "La cámara, la conexión y la ficha. Buscaría el guion y los medios de pago si el prospecto muestra interés."
+      },
+      {
+        "id": "c",
+        "label": "Ya probé cámara, iluminación, audio y conexión. Tengo espacio para grabar, revisé la ficha y dejé a mano el guion, la oferta y los medios de pago vigentes."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q10",
+    "section": "Preparación de la reunión",
+    "prompt": "Tu cara queda oscura por una ventana detrás tuyo y se escucha una conversación de fondo. ¿Qué harías antes de empezar?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Activaría un fondo virtual y silenciaría el micrófono mientras habla el prospecto."
+      },
+      {
+        "id": "b",
+        "label": "Buscaría un lugar tranquilo, me ubicaría con luz de frente y probaría cómo me ven y cómo se escucha mi voz."
+      },
+      {
+        "id": "c",
+        "label": "Empezaría con la cámara apagada y la prendería al presentar el programa."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q11",
+    "section": "Preparación de la reunión",
+    "prompt": "La ficha dice «Tiene dos locales y no sabe cuál le deja más ganancia». ¿Cómo aprovecharías ese dato?",
+    "options": [
+      {
+        "id": "a",
+        "label": "«Vi que querés comparar tus dos locales. ¿Sigue siendo tu prioridad? ¿Qué información mirás hoy para compararlos?»"
+      },
+      {
+        "id": "b",
+        "label": "«Como ya sabemos cuál es el problema, te voy a mostrar directamente el módulo que necesitás»."
+      },
+      {
+        "id": "c",
+        "label": "«Antes de revisar lo que anotó el equipo, contame desde cero a qué te dedicás y por qué agendaste»."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q12",
+    "section": "Preparación de la reunión",
+    "prompt": "Ayer usaste un enlace de pago para otra propuesta. Hoy tenés una reunión de MEG. ¿Qué harías antes de la llamada?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Usaría el enlace de ayer si abre y muestra el nombre de la marca."
+      },
+      {
+        "id": "b",
+        "label": "Prepararía una captura con los valores que recuerdo y confirmaría las condiciones después."
+      },
+      {
+        "id": "c",
+        "label": "Verificaría la oferta vigente, los medios habilitados y que cada enlace corresponda al producto, importe y modalidad de pago."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q13",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "¿En qué orden se desarrolla el proceso comercial?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Apertura y rapport → presentación → cualificación → propuesta → cierre → seguimiento."
+      },
+      {
+        "id": "b",
+        "label": "Apertura y rapport → cualificación → presentación → propuesta → cierre → seguimiento."
+      },
+      {
+        "id": "c",
+        "label": "Apertura y rapport → cualificación → propuesta → presentación → cierre → seguimiento."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q14",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "Durante la cualificación, el prospecto dice «Necesito ordenar mi empresa». ¿Cómo continuarías?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Le preguntaría cómo se maneja hoy, qué dificultad concreta tuvo y qué le gustaría poder hacer de otra manera."
+      },
+      {
+        "id": "b",
+        "label": "Le mostraría las herramientas del programa para que elija cuál necesita."
+      },
+      {
+        "id": "c",
+        "label": "Le preguntaría cuántos empleados tiene y usaría ese dato para definir su prioridad."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q15",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "El dueño vende bien, pero no sabe cuánto le queda por producto. ¿Qué harías en la presentación y qué dejarías para la propuesta?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Primero explicaría la inversión y las cuotas. En la propuesta retomaría su problema y le mostraría cómo lo trabajaríamos."
+      },
+      {
+        "id": "b",
+        "label": "Recorrería todos los módulos y en la propuesta preguntaría qué problema quiere resolver."
+      },
+      {
+        "id": "c",
+        "label": "En la presentación le mostraría cómo trabajaría sus costos y márgenes con MEG. En la propuesta explicaría la inversión, las condiciones y las opciones de pago vigentes."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q16",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "Antes de pagar, el prospecto dice «Perfecto, entonces yo les mando los datos y ustedes se ocupan de todo cada mes». ¿Cómo respondés?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Le pediría que me diga quién va a enviarnos los datos cada mes y pasaría a definir el medio de pago."
+      },
+      {
+        "id": "b",
+        "label": "Le confirmo que va a estar acompañado y dejo la definición de responsabilidades para la primera sesión."
+      },
+      {
+        "id": "c",
+        "label": "Le pregunto cómo prefiere pagar porque su comentario indica que ya decidió entrar."
+      },
+      {
+        "id": "d",
+        "label": "Ninguna de las anteriores."
+      }
+    ],
+    "required": true,
+    "allowText": true,
+    "textRequired": true,
+    "textLabel": "Justificá tu elección en una frase."
+  },
+  {
+    "id": "q17",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "El dueño decide sus gastos personales, pero acuerda las inversiones de la empresa con su socio. ¿Cómo seguís?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Le pediría una seña personal para reservar las condiciones mientras consulta."
+      },
+      {
+        "id": "b",
+        "label": "Le preguntaría cómo toman esa decisión, qué necesita evaluar cada uno y propondría una conversación con ambos."
+      },
+      {
+        "id": "c",
+        "label": "Le enviaría la presentación para que se la explique a su socio y esperaría a que alguno me contacte."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q18",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "La dueña dice «Quiero revisar la inversión con mi socio. El jueves lo hablamos». ¿Cómo organizarías el seguimiento?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Aclararía qué necesitan revisar, acordaría con ella un día y horario para retomar después del jueves y registraría el próximo paso en la ficha."
+      },
+      {
+        "id": "b",
+        "label": "Le enviaría la propuesta y anotaría un recordatorio para escribirle el jueves sin acordarlo con ella."
+      },
+      {
+        "id": "c",
+        "label": "Le pediría que me escriba cuando tenga una respuesta y dejaría la oportunidad abierta."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q19",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "Durante la cualificación, un dueño dice «Tengo sistema, pero ahora no recuerdo qué información guarda de cada venta». ¿Qué harías antes de decidir si aplica a MEG?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Avanzaría a la presentación. Que use un sistema alcanza para dar por cumplido el requisito de registro."
+      },
+      {
+        "id": "b",
+        "label": "Le pediría que abra una venta reciente y me muestre si puede consultar los productos, las cantidades, los precios y el medio de pago."
+      },
+      {
+        "id": "c",
+        "label": "Lo dejaría en seguimiento por seis meses porque no pudo confirmar qué datos guarda."
+      },
+      {
+        "id": "d",
+        "label": "Ninguna de las anteriores."
+      }
+    ],
+    "required": true,
+    "allowText": false,
+    "textRequired": false
+  },
+  {
+    "id": "q20",
+    "section": "Proceso de venta y seguimiento",
+    "prompt": "Ya hiciste la presentación y explicaste la propuesta. El prospecto dice «Me interesa, pero lo quiero pensar». ¿Cuál sería tu primera respuesta?",
+    "options": [
+      {
+        "id": "a",
+        "label": "«¿Querés que veamos las cuotas para que la inversión te quede más cómoda?»"
+      },
+      {
+        "id": "b",
+        "label": "«¿Querés que coordinemos otra llamada con tu socio para que puedan decidir juntos?»"
+      },
+      {
+        "id": "c",
+        "label": "«¿Te parece si te mando el temario completo para que revises los módulos con más tiempo?»"
+      },
+      {
+        "id": "d",
+        "label": "Ninguna de las anteriores."
+      }
+    ],
+    "required": true,
+    "allowText": true,
+    "textRequired": true,
+    "textLabel": "¿Qué le dirías al prospecto?"
+  }
+]

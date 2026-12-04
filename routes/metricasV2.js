@@ -8,6 +8,7 @@ router.use('/commercial-objectives', require('../modules/commercial-objectives/r
 router.use('/mati-world', require('../modules/mati-world/router').createRouter());
 router.use('/administration', require('../modules/administration/router').createRouter());
 router.use('/settlements',require('../modules/settlements/router'));
+router.use('/training/meg', require('../modules/training/meg/router').createRouter());
 router.use('/training', require('../modules/training/router').privateRouter());
 router.use('/recordings', require('../modules/recordings/router').createRouter());
 router.use('/tickets', require('../modules/tickets/router'));
