@@ -234,12 +234,13 @@ test('CUIT sin IVA ni Monotributo se factura B como Consumidor Final conservando
 });
 
 test('credenciales ARCA contemplan la ubicación oficial de Secret Files en Render', () => {
-  const candidates = credentialPathCandidates('certificado.crt', '/ruta/explicita/certificado.crt');
+  // Normaliza separadores para que el test también pase en Windows (producción corre en Linux).
+  const candidates = credentialPathCandidates('certificado.crt', '/ruta/explicita/certificado.crt').map(p => p.split('\\').join('/'));
 
   assert.equal(candidates[0], '/ruta/explicita/certificado.crt');
   assert.equal(candidates[1], '/etc/secrets/certificado.crt');
   // El certificado real no se versiona: la ruta local sólo se resuelve si existe, pero siempre es candidata.
-  assert.ok(credentialPathCandidates('matias-randazzo-wsfe-produccion.crt').some(p => /secrets\/arca\/matias-randazzo-wsfe-produccion\.crt$/.test(p)));
+  assert.ok(credentialPathCandidates('matias-randazzo-wsfe-produccion.crt').map(p => p.split('\\').join('/')).some(p => /secrets\/arca\/matias-randazzo-wsfe-produccion\.crt$/.test(p)));
 });
 
 test('credenciales ARCA detectan certificados y claves aunque Render cambie sus nombres', () => {
@@ -271,8 +272,11 @@ test('credenciales ARCA aceptan PEM multilínea desde variables de entorno', () 
     );
 
     assert.equal(fs.readFileSync(certificatePath, 'utf8'), '-----BEGIN CERTIFICATE-----\ncontenido\n-----END CERTIFICATE-----\n');
-    assert.equal(fs.statSync(certificatePath).mode & 0o777, 0o600);
-    assert.equal(fs.statSync(keyPath).mode & 0o777, 0o600);
+    // Windows no maneja permisos POSIX.
+    if (process.platform !== 'win32') {
+      assert.equal(fs.statSync(certificatePath).mode & 0o777, 0o600);
+      assert.equal(fs.statSync(keyPath).mode & 0o777, 0o600);
+    }
   } finally {
     fs.rmSync(tempRoot, { recursive: true, force: true });
   }
