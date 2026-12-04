@@ -45,3 +45,19 @@ test('contrato con cuotas usa el plan de la última venta, no cuenta las cobranz
 test('resumen de CSM ya no contiene Actividad', () => {
   assert(!summary.summary({actividad:'Activo'}).some(item=>item.label==='Actividad'));
 });
+
+test('portal público expone el avance de módulos sin notas internas ni NPS', () => {
+  const result = publicPortal('client',{
+    nombre:'Cliente',modulo_1:'2026-07-01',modulo_1_fin:'2026-07-10',modulo_2:'2026-07-11',modulo_2_fin:null,
+    modulo_3:'2026-07-20',modulo_3_fin:'2026-07-01',progreso_curso:'Nota interna 20%'
+  },{available:true,fields:{},appointments:[]},false);
+  const progress = result.csmProgress.moduleProgress;
+  assert.equal(progress.total,10);
+  assert.equal(progress.completed,1);
+  assert.equal(progress.current,3);
+  assert.equal(progress.modules[0].completed,true);
+  assert.equal(progress.modules[2].completed,false);
+  assert.equal(progress.modules[2].end,'');
+  assert.doesNotMatch(JSON.stringify(progress),/Nota interna|nps|invalid|platformProgress/i);
+  assert.equal(publicPortal('client',{nombre:'Lead'},{available:false,appointments:[]},false).csmProgress.moduleProgress,null);
+});
