@@ -1,6 +1,6 @@
 // Retargeting webinar (SOL-261207-10): la lista de postulantes que no agendaron, repartida entre los
 // setters del webinar. Cada setter ve y completa sólo la suya (contactó / resultado / fechas / notas);
-// los administradores (rol total) ven todo, filtran por setter y pueden reasignar.
+// Leo ve todo, filtran por setter y pueden reasignar.
 const express = require('express');
 const axios = require('axios');
 const env = require('../metricasv2/config/env');
@@ -12,7 +12,9 @@ const SETTERS = ['Carol Garay', 'Nahuel Iasci', 'Brenda Damato', 'Tomás Mórtol
 const NOTAS_MAX = 2000;
 
 const plegar = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
-const esAdmin = (user) => user?.role === 'total';
+// Ven todo (y reasignan) sólo quienes coordinan a los setters: Leo. El resto de los administradores no lo ve.
+const SUPERVISORES = new Set(['leonardoalaniz19@gmail.com']);
+const esAdmin = (user) => SUPERVISORES.has(String(user?.email || '').trim().toLowerCase());
 function setterDe(user) {
   const n = plegar(user?.nombre);
   return SETTERS.find((s) => plegar(s) === n) || null;
