@@ -1,4 +1,5 @@
 body.retargeting-page{background:radial-gradient(ellipse at 85% 5%,#193a704d,transparent 48%),#071326;color:#e8f1ff;min-height:100vh}
+.retargeting-page [hidden]{display:none!important}
 .retargeting-page .container{max-width:1400px;padding-bottom:40px}
 .rt-header{padding:12px 0 14px}
 .rt-header h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.04em;margin:6px 0;color:#f2f7ff}
@@ -24,7 +25,11 @@ body.retargeting-page{background:radial-gradient(ellipse at 85% 5%,#193a704d,tra
 .rt-n{color:#6f89ab}
 .rt-nombre{font-weight:700;color:#f0f6ff}
 .rt-sub{display:block;color:#8ea8c9;font-size:11.5px;margin-top:2px}
-.rt-wa{display:inline-block;margin-top:4px;background:#1f5a4a40;color:#8fe3c3;border-radius:99px;padding:2px 9px;font-size:12px;text-decoration:none}
+.rt-contacto-links{display:flex;flex-wrap:wrap;gap:6px}
+.rt-wa,.rt-ghl{display:inline-block;margin-top:4px;border-radius:99px;padding:2px 9px;font-size:12px;text-decoration:none}
+.rt-wa{background:#1f5a4a40;color:#8fe3c3}
+.rt-ghl{background:#245b8e40;color:#9dd6ff}
+.rt-contacto-links a:focus-visible{outline:2px solid #9dd6ff;outline-offset:3px}
 .rt-datos{font-size:12px;color:#c3d4ea;line-height:1.5;min-width:230px}
 .rt-datos em{font-style:normal;color:#8ea8c9}
 .rt-tabla select,.rt-tabla input,.rt-tabla textarea{width:100%;box-sizing:border-box;border:1px solid #355679;border-radius:8px;padding:6px 8px;background:#08192f;color:#e8f2ff;font:inherit;font-size:12.5px}
