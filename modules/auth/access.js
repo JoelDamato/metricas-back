@@ -3,7 +3,7 @@ const PAGE_ROLE_ACCESS = {
   'objetivos-comerciales.html': ['total', 'comercial'],
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
-  'scalito.html': ['total'],
+  'scalito.html': ['total', 'comercial', 'csm'],
   'retargeting.html': ['total', 'comercial'],
   'dashboard.html': ['total', 'comercial', 'csm'],
   'metricas.html': ['total', 'comercial', 'csm'],
@@ -505,6 +505,8 @@ function canAccessPageForUser(user, pageName) {
   if (pageName === 'evaluacion-meg.html') return canAccessPageForUser(user, 'entrenamiento.html');
   if (pageName === 'evaluacion-meg-respuestas.html') return require('../training/router').canRead(user);
   if (pageName === 'mati-world.html') return user?.role === 'total' && ['agendas-totales.html','comprobantes.html','csm-cuadro.html'].every(page => canAccessPageForUser(user,page));
+  // Scalito (SOL-261204-24, Jota 07-12-2026): sólo la lista de personas del router, sin importar el rol.
+  if (pageName === 'scalito.html') return require('../scalito-chat/router').puedeUsar(user);
   // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
@@ -512,8 +514,6 @@ function canAccessPageForUser(user, pageName) {
   if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
-  // Scalito (SOL-261204-24): todos los que tienen acceso admin (rol total), sin overrides.
-  if (pageName === 'scalito.html') return user?.role === 'total';
   // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
@@ -684,6 +684,7 @@ function getUserPermissions(user) {
     allowedFeatures: override ? override.allowedFeatures : null,
     canAccessComisiones: canAccessPageForUser(user, 'comisiones.html'),
     canAccessRetargeting: canAccessPageForUser(user, 'retargeting.html'),
+    canAccessScalito: canAccessPageForUser(user, 'scalito.html'),
     canAccessAdministration: canAccessAdministrationForUser(user),
     canAccessComprobantesLab: canAccessComprobantesLabForUser(user),
     canAccessLeadsBdd: canAccessPageForUser(user, 'leads-bdd.html'),
