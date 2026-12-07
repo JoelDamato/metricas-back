@@ -505,6 +505,8 @@ function canAccessPageForUser(user, pageName) {
   if (pageName === 'evaluacion-meg.html') return canAccessPageForUser(user, 'entrenamiento.html');
   if (pageName === 'evaluacion-meg-respuestas.html') return require('../training/router').canRead(user);
   if (pageName === 'mati-world.html') return user?.role === 'total' && ['agendas-totales.html','comprobantes.html','csm-cuadro.html'].every(page => canAccessPageForUser(user,page));
+  // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
+  if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
   if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);

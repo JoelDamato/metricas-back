@@ -33,11 +33,20 @@ test('un setter no toca contactos de otro ni reasigna', async () => {
 });
 test('quien no es setter ni admin queda afuera; el admin ve todo y reasigna', async () => {
   assert.equal((await call(app({ nombre: 'Walter Alegre', role: 'comercial' }, datos()), 'GET', '/')).status, 403);
-  const a = app({ nombre: 'Nadia Cavallini', role: 'total' }, datos());
+  const a = app({ nombre: 'Leo Alaniz', email: 'leonardoalaniz19@gmail.com', role: 'comercial' }, datos());
   assert.equal((await call(a, 'GET', '/')).body.filas.length, 2);
   assert.equal((await call(a, 'PATCH', `/${ID1}`, { setter: 'Brenda Damato' })).status, 200);
 });
 test('valida valores', async () => {
   const a = app({ nombre: 'Carol Garay', role: 'comercial' }, datos());
   for (const b of [{ resultado: 'xx' }, { contactado: 'tal vez' }, { fecha_proximo: '10/12' }, {}]) assert.equal((await call(a, 'PATCH', `/${ID1}`, b)).status, 400);
+});
+
+test('los setters con cuenta de sólo capacitación igual acceden a la página y al menú', () => {
+  const access = require('../modules/auth/access');
+  const user = { nombre: 'Brenda Damato', email: 'x@y.com', role: 'comercial', access_config: { useCustomAccess: true, homePath: '/views/entrenamiento.html', allowedPages: ['entrenamiento.html', 'guion-meg.html', 'grabaciones.html'] } };
+  assert.equal(access.isTrainingOnlyUser(user), true);
+  assert.equal(access.canAccessPageForUser(user, 'retargeting.html'), true);
+  assert.equal(access.getUserPermissions(user).canAccessRetargeting, true);
+  assert.equal(access.canAccessPageForUser({ ...user, nombre: 'Walter Alegre' }, 'retargeting.html'), false);
 });
