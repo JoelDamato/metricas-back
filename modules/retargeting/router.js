@@ -15,7 +15,11 @@ const plegar = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 // Ven todo (y reasignan) sólo quienes coordinan a los setters: Leo. El resto de los administradores no lo ve.
 const SUPERVISORES = new Set(['leonardoalaniz19@gmail.com']);
 const esAdmin = (user) => SUPERVISORES.has(String(user?.email || '').trim().toLowerCase());
+// Cuentas cuyo nombre en la central no coincide con el del setter: se reconocen por mail.
+const SETTER_POR_MAIL = { 'tomas@romsconsultora.com': 'Tomás Mórtola' };
 function setterDe(user) {
+  const porMail = SETTER_POR_MAIL[String(user?.email || '').trim().toLowerCase()];
+  if (porMail) return porMail;
   const n = plegar(user?.nombre);
   return SETTERS.find((s) => plegar(s) === n) || null;
 }
