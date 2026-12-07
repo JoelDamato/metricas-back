@@ -4,6 +4,7 @@ const PAGE_ROLE_ACCESS = {
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
   'scalito.html': ['total'],
+  'retargeting.html': ['total', 'comercial'],
   'dashboard.html': ['total', 'comercial', 'csm'],
   'metricas.html': ['total', 'comercial', 'csm'],
   'index.html': ['total', 'comercial', 'csm'],
@@ -511,6 +512,8 @@ function canAccessPageForUser(user, pageName) {
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
   // Scalito (SOL-261204-24): todos los que tienen acceso admin (rol total), sin overrides.
   if (pageName === 'scalito.html') return user?.role === 'total';
+  // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
+  if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
   if (pageName === 'grabaciones.html') return Boolean(user) && canAccessPage(user?.role, pageName);
   if (pageName === 'comprobantes-config.html') return canAccessComprobantesLabForUser(user);
@@ -659,6 +662,7 @@ function getUserPermissions(user) {
     allowedPages.add('pdi.html');
   }
   if (allowedPages && canAccessPageForUser(user, 'scalito.html')) allowedPages.add('scalito.html');
+  if (allowedPages && canAccessPageForUser(user, 'retargeting.html')) allowedPages.add('retargeting.html');
   if (allowedPages) {
     for (const page of ['equipo-mr.html','tutoriales-admin.html']) {
       if (canAccessPageForUser(user, page)) allowedPages.add(page);

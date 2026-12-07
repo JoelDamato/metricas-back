@@ -12,6 +12,7 @@ router.use('/training/meg', require('../modules/training/meg/router').createRout
 router.use('/training', require('../modules/training/router').privateRouter());
 router.use('/recordings', require('../modules/recordings/router').createRouter());
 router.use('/tickets', require('../modules/tickets/router'));
+router.use('/retargeting', require('../modules/retargeting/router').createRouter());
 router.use('/scalito', require('../modules/scalito-chat/router').createRouter());
 const comprobanteAttachments = multer({
   storage: multer.memoryStorage(),
