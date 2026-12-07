@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retargeting webinar | Central</title>
+  <link rel="stylesheet" href="/css/styles.css?v=20261009-release-1">
+  <link rel="stylesheet" href="/css/retargeting.css?v=20261207-1">
+</head>
+<body class="ranking-page retargeting-page premium-navy-background">
+<main class="container">
+  <header class="rt-header">
+    <p class="rt-eyebrow">COMERCIAL · WEBINAR</p>
+    <h1>Retargeting webinar</h1>
+    <p>Postulantes que completaron el formulario entre el 5/9 y el 4/12 y no agendaron. Anotá si los contactaste, cómo te fue y cuándo seguir.</p>
+  </header>
+  <section id="rtResumen" class="rt-resumen" aria-label="Resumen"></section>
+  <div class="rt-barra">
+    <label id="rtSetterBox" hidden>Setter <select id="rtSetter"></select></label>
+    <label>Estado <select id="rtEstado">
+      <option value="">Todos</option><option value="pendientes">Sin contactar</option><option value="contactados">Contactados</option><option value="seguir">Para seguir hoy o antes</option>
+    </select></label>
+    <label>Rubro <select id="rtRubro"><option value="">Todos</option></select></label>
+    <label class="rt-buscar">Buscar <input id="rtBuscar" type="search" placeholder="Nombre, mail, teléfono…"></label>
+    <span id="rtCuenta" class="rt-cuenta"></span>
+  </div>
+  <p id="rtAviso" class="rt-aviso" role="status" aria-live="polite"></p>
+  <div class="rt-tabla-wrap">
+    <table class="rt-tabla">
+      <thead><tr><th>#</th><th>Contacto</th><th>Datos</th><th>¿Contactado?</th><th>Resultado</th><th>Fecha contacto</th><th>Próximo seguimiento</th><th>Notas</th></tr></thead>
+      <tbody id="rtCuerpo"></tbody>
+    </table>
+  </div>
+  <button id="rtMas" type="button" class="rt-mas" hidden>Mostrar más</button>
+</main>
+<script src="/js/auth-shell.js?v=20261009-release-1"></script>
+<script src="/js/views/retargeting.page.js?v=20261207-1"></script>
+</body></html>
