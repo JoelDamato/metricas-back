@@ -681,6 +681,7 @@ function getUserPermissions(user) {
     allowedResources: override ? Array.from(override.allowedResources) : null,
     allowedFeatures: override ? override.allowedFeatures : null,
     canAccessComisiones: canAccessPageForUser(user, 'comisiones.html'),
+    canAccessRetargeting: canAccessPageForUser(user, 'retargeting.html'),
     canAccessAdministration: canAccessAdministrationForUser(user),
     canAccessComprobantesLab: canAccessComprobantesLabForUser(user),
     canAccessLeadsBdd: canAccessPageForUser(user, 'leads-bdd.html'),
