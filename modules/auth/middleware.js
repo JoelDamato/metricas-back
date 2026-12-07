@@ -105,7 +105,7 @@ async function metricasApiGuard(req, res, next) {
 
     const isOwnMegAttempt = (req.method === 'GET' && reqPath === '/training/meg/status')
       || (req.method === 'POST' && ['/training/meg/start', '/training/meg/save', '/training/meg/submit'].includes(reqPath));
-    if (access.isTrainingOnlyUser(req.authUser) && !/^\/recordings(?:\/|$)/.test(reqPath) && !(reqPath === '/launch-gifts' && req.method === 'GET') && !isOwnMegAttempt) {
+    if (access.isTrainingOnlyUser(req.authUser) && !/^\/recordings(?:\/|$)/.test(reqPath) && !/^\/retargeting(?:\/|$)/.test(reqPath) && !(reqPath === '/launch-gifts' && req.method === 'GET') && !isOwnMegAttempt) {
       return res.status(403).json({ ok: false, message: 'Tu cuenta tiene acceso a capacitaciones y grabaciones.' });
     }
 

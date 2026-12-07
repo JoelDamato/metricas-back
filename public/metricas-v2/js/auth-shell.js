@@ -399,7 +399,8 @@
       shell.querySelector('#metricasSidebarNav').innerHTML = `
         <span class="auth-sidebar-section-label">Tu formación</span>
         <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/entrenamiento.html')}" href="/views/entrenamiento.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('training')}</span><span class="auth-sidebar-label">Capacitaciones</span></a>
-        <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/grabaciones.html')}" href="/views/grabaciones.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('recordings')}</span><span class="auth-sidebar-label">Grabaciones</span></a>`;
+        <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/grabaciones.html')}" href="/views/grabaciones.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('recordings')}</span><span class="auth-sidebar-label">Grabaciones</span></a>
+        ${permissions.canAccessRetargeting === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/retargeting.html')}" href="/views/retargeting.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Retargeting webinar</span></a>` : ''}`;
     }
     document.body.prepend(shell);
     document.body.classList.add('auth-sidebar-layout');
