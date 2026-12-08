@@ -72,11 +72,29 @@ const bookingTime = value => value ? new Intl.DateTimeFormat('es-AR', {
   timeZone:'America/Argentina/Buenos_Aires', day:'2-digit', month:'2-digit',
   hour:'2-digit', minute:'2-digit', hourCycle:'h23'
 }).format(new Date(value)) : '—';
-const stageLabel = (data,key,label) => (data.bookingTotals||data.docTotals) && key==='agendas' ? (data.docTotals?'Personas con cita':'Personas con cita confirmada') : label;
+const sourceTime = value => value && Number.isFinite(Date.parse(value)) ? new Intl.DateTimeFormat('es-AR', {
+  timeZone:'America/Argentina/Buenos_Aires', day:'2-digit', month:'2-digit', year:'numeric',
+  hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+}).format(new Date(value)) : 'fecha no disponible';
+const stageLabel = (data,key,label) => (data.liveTotals||data.bookingTotals||data.docTotals) && key==='agendas' ? (data.liveTotals||data.docTotals?'Personas con cita':'Personas con cita confirmada') : label;
+function missingAmountNote(totals) {
+  const count = Number(totals?.missingAmounts) || 0;
+  return count > 0 ? `Hay ${number(count,0)} ${count===1?'venta sin monto cargado':'ventas sin monto cargado'} en GHL; facturación parcial.` : '';
+}
+function liveSummary(d) {
+  const missing = missingAmountNote(d);
+  return `<div class="co-note"><strong>Datos actuales de GoHighLevel · última actualización: ${esc(sourceTime(d.verifiedAt))}.</strong><br>${number(d.people,0)} personas con cita · ${number(d.sold,0)} compras (${number(d.sold-d.club,0)} MEG/Costos Rentables + ${number(d.club,0)} Club).${missing?`<p><strong>${esc(missing)}</strong></p>`:''}<p>Se conservan las ${number(d.baselinePeople,0)} personas del corte original (${esc(bookingTime(d.baselineCutoff))}) y se agregan ${number(d.newPeople,0)} personas nuevas con atribución al Webinar 2. Los resultados de sus citas y compras se actualizan desde GoHighLevel.</p><details><summary>¿Qué cuenta y qué no?</summary><p>${esc(d.criteria)} Una fila por persona. Las otras citas figuran en «Otras reservas». Las compras se reconocen según «Producto Adquirido» en GoHighLevel. Club suma a compras sin monto y puede corresponder a una compra anterior al webinar porque GoHighLevel no registra su fecha. La facturación suma sólo los montos cargados.</p></details></div>`;
+}
+function freshnessStatus(data) {
+  if (data.liveTotals) return 'Datos actualizados desde GoHighLevel: ' + sourceTime(data.liveTotals.verifiedAt) + ' · hora Argentina.';
+  if (data.docTotals) return 'Datos del documento al corte: ' + sourceTime(data.docTotals.cutoff) + ' · hora Argentina.';
+  return 'Datos consultados: ' + new Date(data.consultedAt).toLocaleString('es-AR');
+}
 function docSummary(d) {
   return `<div class="co-note"><strong>Este lanzamiento se cuenta desde el doc de agendas (corte ${esc(bookingTime(d.cutoff))}).</strong><br>${number(d.people,0)} personas con cita · ${number(d.sold,0)} vendidos (${number(d.sold-d.club,0)} MEG/Costos Rentables + ${number(d.club,0)} Club) · ${number(d.inProgress,0)} en curso · ${number(d.notSold,0)} no vendidos.<details><summary>¿Qué cuenta y qué no?</summary><p>${esc(d.criteria)} Una fila por persona: si tiene varias citas se cuenta la primera y las demás figuran en «Otras reservas». Las ventas de Club suman a «Ventas» sin monto, y pueden ser compras anteriores al webinar porque GoHighLevel no registra la fecha. Antes esta página contaba sólo las citas agendadas durante el vivo (54 personas) y 5 ventas del registro de ventas; desde el 1/12 se cuenta igual que el doc.</p></details></div>`;
 }
 function bookingSummary(data) {
+  if (data.liveTotals) return liveSummary(data.liveTotals);
   if (data.docTotals) return docSummary(data.docTotals);
   if (!data.bookingTotals) return '';
   const {confirmed_at_cutoff:count,reservation_count:reservations,verified_at:verifiedAt}=data.bookingTotals;
@@ -90,19 +108,24 @@ function monthlyNote(data) {
 }
 function render(data){const {actual:a,target:t,closers}=data;const current=!data.event&&data.month===currentPeriod; $('co-results').innerHTML=`<h2 class="co-month-heading">${data.event?esc(data.event.label):(data.channel==='total'?'Total mensual · ':'Evergreen · ')+esc(monthName(data.month))}</h2><p class="co-meta">${data.event?'Todas las fechas del lanzamiento. ':''}${current?'Mes en curso · resultados parciales. ':''}${!t&&data.legacyTarget?'Existe un objetivo anterior sin canal asignado; no se aplica automáticamente a esta pestaña. ':''}${t?'Objetivos guardados · '+esc(new Date(t.updatedAt).toLocaleString('es-AR')):''}</p>${t?'':emptyTargets(data)}${monthlyNote(data)}${bookingSummary(data)}${data.crmAvailable===false?'<p class="co-meta">El CRM no respondió. Las llamadas pueden estar incompletas y falta consultar ventas y facturación.</p>':''}<div class="co-funnel">${fields.slice(0,4).map(([k,l,type])=>card(k,stageLabel(data,k,l),type,a,t)).join('')}</div><div class="co-rates">${data.event?'':card('fortnightAverage','Promedio de agendas por quincena','number',a,t?{fortnightAverage:t.agendas/2}:null)}${fields.slice(4).map(([k,l,type])=>card(k,l,type,a,t)).join('')}</div><p class="co-meta">Ticket promedio real: <b>${fmt(a.ticket,'money')}</b> · Ticket objetivo: <b>${fmt(t?.sales?t.billing/t.sales:null,'money')}</b></p><section class="co-panel"><h2>Detalle real por closer</h2><div class="co-closer-cards">${closers.length?closers.map(r=>`<article class="co-closer-card"><h3>${esc(r.closer)}</h3><dl>${fields.map(([k,l,type])=>`<div><dt>${k==='agendas'?stageLabel(data,k,'Agendas'):l.replace(' efectuadas','').replace(' USD','')}</dt><dd>${fmt(r[k],type)}</dd></div>`).join('')}</dl></article>`).join(''):'<p class="co-meta">Sin registros para esta selección.</p>'}<article class="co-closer-card co-closer-total"><h3>Total equipo</h3><dl>${fields.map(([k,l,type])=>`<div><dt>${k==='agendas'?stageLabel(data,k,'Agendas'):l.replace(' efectuadas','').replace(' USD','')}</dt><dd>${fmt(a[k],type)}</dd></div>`).join('')}</dl></article></div><div class="co-scroll co-closer-table"><table><thead><tr><th>Closer</th><th>${stageLabel(data,'agendas','Agendas aplicables')}</th><th>Llamadas</th><th>Ventas</th><th>Facturación</th><th>Asistencia</th><th>Cierre</th></tr></thead><tbody>${closers.length?closers.map(r=>`<tr><td>${esc(r.closer)}</td>${fields.map(([k,,type])=>`<td>${fmt(r[k],type)}</td>`).join('')}</tr>`).join(''):'<tr><td colspan="7">Sin registros para esta selección.</td></tr>'}</tbody><tfoot><tr><th>Total equipo</th>${fields.map(([k,,type])=>`<th>${fmt(a[k],type)}</th>`).join('')}</tr></tfoot></table></div></section>${data.event&&data.canViewLeads?'<section class="co-panel" id="co-compare"><h2>Webinar 1 vs Webinar 2</h2><p class="co-meta">Consultando…</p></section>':''}`;if(data.event&&data.canViewLeads)loadComparison();}
 const products=p=>Object.entries(p).map(([k,v])=>`${v} ${esc(k)}`).join(', ')||'—';
+function comparisonSource(webinar) {
+  if (webinar.liveTotals) return `${esc(webinar.label)}: GoHighLevel actualizado al ${esc(sourceTime(webinar.liveTotals.verifiedAt))} (hora Argentina), una fila por persona; ${number(webinar.liveTotals.baselinePeople,0)} del corte original y ${number(webinar.liveTotals.newPeople,0)} nuevas. Las compras incluyen Club sin monto. ${esc(missingAmountNote(webinar.liveTotals))}`;
+  if (webinar.docTotals) return `${esc(webinar.label)}: filas del documento de agendas al corte ${esc(sourceTime(webinar.docTotals.cutoff))}, una por persona; las ventas incluyen Club sin monto.`;
+  return `${esc(webinar.label)}: agendas y ventas del CRM de lanzamientos.`;
+}
 async function loadComparison(){
  const id=state.loadId;
  try{
   const {webinars}=await window.http.getJson('/api/metricas/commercial-objectives/comparison');
   const box=$('co-compare');if(id!==state.loadId||!box)return;
   const rows=[['Agendas (personas con cita)',w=>number(w.agendas,0)],['Canceladas',w=>number(w.cancelled,0)],['No show',w=>number(w.noShow,0)],['Llamadas hechas',w=>number(w.calls,0)],['Todavía por hacerse',w=>number(w.pending,0)],['Cita pasada sin resultado cargado',w=>number(w.withoutResult,0)],['Compraron',w=>`${number(w.sales,0)} (${products(w.products)})`],['Compra sobre llamadas hechas',w=>fmt(w.salesOverCalls,'percent')],['Cancelan o no show sobre las ya resueltas',w=>fmt(w.lostOverResolved,'percent')],['Facturación (monto de venta)',w=>fmt(w.billing,'money')]];
-  box.innerHTML=`<h2>Webinar 1 vs Webinar 2</h2><div class="co-scroll"><table><thead><tr><th></th>${webinars.map(w=>`<th>${esc(w.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><td>${l}</td>${webinars.map(w=>`<td>${f(w)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="co-meta">Webinar 2: filas del doc de agendas (corte ${esc(bookingTime(webinars.find(w=>w.docTotals)?.docTotals.cutoff))}), una por persona; las ventas incluyen Club (sin monto). Webinar 1: agendas y ventas del CRM de lanzamientos, con las mismas cuentas. «Ya resueltas» = llamadas hechas + canceladas + no show. La facturación es el monto de la venta, no lo cobrado a la fecha.</p>`;
+  box.innerHTML=`<h2>Webinar 1 vs Webinar 2</h2><div class="co-scroll"><table><thead><tr><th></th>${webinars.map(w=>`<th>${esc(w.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,f])=>`<tr><td>${l}</td>${webinars.map(w=>`<td>${f(w)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="co-meta">${webinars.map(comparisonSource).join(' ')} «Ya resueltas» = llamadas hechas + canceladas + no show. La facturación es el monto de la venta, no lo cobrado a la fecha.</p>`;
  }catch(e){const box=$('co-compare');if(box&&id===state.loadId)box.innerHTML='<h2>Webinar 1 vs Webinar 2</h2><p class="co-error">'+esc(e.message||'No se pudo consultar la comparación.')+'</p>';}
 }
-async function load() {
+async function load(options = {}) {
   const month = selectedPeriod();
   const url = '/api/metricas/commercial-objectives?month=' + encodeURIComponent(month) +
-    '&channel=' + state.channel + scopeQuery();
+    '&channel=' + state.channel + scopeQuery() + (options.refresh===true&&state.channel==='lanzamiento'?'&refresh=1':'');
   if (activeSummary?.url === url) return;
   activeSummary?.controller.abort();
   const controller = new AbortController();
@@ -141,7 +164,7 @@ async function load() {
     render(data);
     $('co-edit').hidden = !data.canEdit;
     $('co-lead-panel').hidden = data.canViewLeads !== true;
-    $('co-status').textContent = 'Datos consultados: ' + new Date(data.consultedAt).toLocaleString('es-AR');
+    $('co-status').textContent = freshnessStatus(data);
   } catch (e) {
     if (id !== state.loadId) return;
     $('co-status').className = 'co-error';
@@ -151,9 +174,9 @@ async function load() {
   }
 }
 $('co-webinar').addEventListener('change',()=>{state.webinar=$('co-webinar').value;load();});
-monthSelect.addEventListener('change', load);
-yearSelect.addEventListener('change', load);
-$('co-refresh').addEventListener('click',load);
+monthSelect.addEventListener('change', ()=>load());
+yearSelect.addEventListener('change', ()=>load());
+$('co-refresh').addEventListener('click',()=>load({refresh:true}));
 $('co-edit').onclick=()=>{if(!state.data?.canEdit)return;for(const [key] of fields)$('co-form').elements[key].value=state.data.target?.[key]??'';$('co-example').hidden=state.data.month!=='2026-11'||state.channel!=='evergreen';$('co-editor-title').textContent=state.data.event?'Objetivos · '+state.data.event.label:state.channel==='total'?'Objetivos · Total mensual':'Objetivos del mes';$('co-editor-description').textContent=state.data.event?'Se guardan para este lanzamiento completo, independientemente del mes.':state.channel==='total'?'Se guardan sólo para el total de este mes. Las metas de Evergreen y Lanzamiento se conservan.':'Se guardan para este mes. Los objetivos de otros meses se conservan.';$('co-save-status').textContent='';$('co-editor').hidden=false;$('co-editor').scrollIntoView({behavior:'smooth'});};
 $('co-example').onclick=()=>{const reference={agendas:170,calls:77,sales:19,billing:67000,attendance:45,closing:25};for(const [k,v]of Object.entries(reference))$('co-form').elements[k].value=v;};
 $('co-cancel').onclick=()=>{$('co-editor').hidden=true;};
@@ -174,7 +197,7 @@ $('co-history-button').onclick=async()=>{
 };
 for(const button of document.querySelectorAll('[data-channel]'))button.onclick=()=>{if(state.saving||button.dataset.channel===state.channel)return;state.channel=button.dataset.channel;load();};
 const date=value=>value?new Date(String(value).length===10?value+'T12:00:00':value).toLocaleDateString('es-AR',{timeZone:'UTC'}):'—';
-function renderLeads(){const closer=$('co-lead-closer').value,status=$('co-lead-status').value,search=$('co-lead-search').value.toLocaleLowerCase('es');const rows=state.leads.filter(r=>(!closer||r.closer===closer)&&(!status||r.status===status)&&r.name.toLocaleLowerCase('es').includes(search));const summary=['Asistió','Ausente','Cancelada','Pendiente','Sin clasificar'].map(s=>s+': '+rows.filter(r=>r.status===s).length).join(' · ');$('co-lead-content').innerHTML=`<p class="co-meta">${rows.length} agendas · ${summary}</p><p class="co-meta">Incluye agendas que no aplican, por eso puede diferir de «Agendas aplicables» del embudo. ${state.data?.bookingTotals?'Una fila por persona. El detalle incluye contactos que solo tuvieron reservas canceladas.':'Incluye canceladas. Son registros de agenda del CRM, no un conteo de reservas confirmadas del vivo.'} ${state.data?.event?'Se muestran todas las fechas del lanzamiento seleccionado.':''}</p><div class="co-scroll"><table><thead><tr><th>Prospecto</th><th>Closer</th><th>Agenda</th><th>Llamada</th><th>Estado</th><th>Calificación</th><th>Contacto</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.closer)}</td><td>${date(r.agenda)}</td><td>${date(r.callDate)}</td><td>${esc(r.status)}</td><td>${esc(r.applies)}</td><td>${r.ghlid?personLinks(r):'—'}</td></tr>`).join('')||'<tr><td colspan="7">Sin leads para estos filtros.</td></tr>'}</tbody></table></div>`;}
+function renderLeads(){const closer=$('co-lead-closer').value,status=$('co-lead-status').value,search=$('co-lead-search').value.toLocaleLowerCase('es');const rows=state.leads.filter(r=>(!closer||r.closer===closer)&&(!status||r.status===status)&&r.name.toLocaleLowerCase('es').includes(search));const summary=['Asistió','Ausente','Cancelada','Pendiente','Sin resultado','Sin clasificar'].map(s=>s+': '+rows.filter(r=>r.status===s).length).join(' · ');const note=state.data?.liveTotals?'Una fila por persona, con el resultado actual de su cita en GoHighLevel. Se conservan las personas del corte original y se agregan las nuevas atribuidas al Webinar 2.':`Incluye agendas que no aplican, por eso puede diferir de «Agendas aplicables» del embudo. ${state.data?.bookingTotals?'Una fila por persona. El detalle incluye contactos que solo tuvieron reservas canceladas.':'Incluye canceladas. Son registros de agenda del CRM, no un conteo de reservas confirmadas del vivo.'}`;$('co-lead-content').innerHTML=`<p class="co-meta">${rows.length} ${state.data?.liveTotals?'personas':'agendas'} · ${summary}</p><p class="co-meta">${note} ${state.data?.event?'Se muestran todas las fechas del lanzamiento seleccionado.':''}</p><div class="co-scroll"><table><thead><tr><th>Prospecto</th><th>Closer</th><th>Agenda</th><th>Llamada</th><th>Estado</th><th>Calificación</th><th>Contacto</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.closer)}</td><td>${date(r.agenda)}</td><td>${date(r.callDate)}</td><td>${esc(r.status)}</td><td>${esc(r.applies)}</td><td>${r.ghlid?personLinks(r):'—'}</td></tr>`).join('')||'<tr><td colspan="7">Sin leads para estos filtros.</td></tr>'}</tbody></table></div>`;}
 const detailDialog=$('co-detail-dialog');
 $('co-detail-close').onclick=()=>detailDialog.close();
 function personLinks(r){return r.ghlid?`<a href="/contacto-estado/?ghlId=${encodeURIComponent(r.ghlid)}" target="_blank" rel="noopener noreferrer">Ver ficha ↗</a> · <a href="https://app.gohighlevel.com/v2/location/WU2z8kl23Dr3IyBW1hv5/contacts/detail/${encodeURIComponent(r.ghlid)}" target="_blank" rel="noopener noreferrer">GHL ↗</a>`:'Sin contacto vinculado';}
@@ -207,7 +230,7 @@ $('co-results').addEventListener('click',async event=>{
   if(id!==state.detailId)return;
   state.detailRows=data.details;
   $('co-detail-closer').innerHTML='<option value="">Todos los closers</option>'+[...new Set(data.details.map(r=>r.closer))].sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
-  $('co-detail-note').textContent=Math.abs(data.total-expected)>.01?'Los datos cambiaron desde la consulta del resumen. Actualizá los resultados para comparar.':stage==='agendas'&&state.data?.docTotals?'Una fila por persona, igual que el doc de agendas. Si tiene varias citas se cuenta la primera; las demás figuran en Otras reservas.':stage==='agendas'&&state.data?.bookingTotals?'Una fila por persona. Se cuenta la primera cita confirmada por fecha. Las demás figuran en Otras reservas.':stage==='agendas'?'Incluye todas las agendas aplicables del CRM, también las canceladas. No equivale al conteo de reservas confirmadas del vivo.':stage==='calls'?'Personas con agenda aplicable y llamada marcada como efectuada.':'Cada fila corresponde a una venta; una persona puede tener más de una. La suma corresponde a Facturación USD.';
+  $('co-detail-note').textContent=Math.abs(data.total-expected)>.01?'Los datos cambiaron desde la consulta del resumen. Actualizá los resultados para comparar.':state.data?.liveTotals?(stage==='agendas'?'Una fila por persona, con datos actuales de GoHighLevel. Las otras citas figuran en Otras reservas.':stage==='calls'?'Personas con llamada marcada como efectuada en los datos actuales de GoHighLevel.':`Una fila por persona que figura con compra en «Producto Adquirido» de GoHighLevel. Club cuenta sin monto y puede ser una compra anterior al webinar. La facturación suma sólo los montos cargados. ${missingAmountNote(state.data.liveTotals)}`):stage==='agendas'&&state.data?.docTotals?'Una fila por persona, igual que el doc de agendas. Si tiene varias citas se cuenta la primera; las demás figuran en Otras reservas.':stage==='agendas'&&state.data?.bookingTotals?'Una fila por persona. Se cuenta la primera cita confirmada por fecha. Las demás figuran en Otras reservas.':stage==='agendas'?'Incluye todas las agendas aplicables del CRM, también las canceladas. No equivale al conteo de reservas confirmadas del vivo.':stage==='calls'?'Personas con agenda aplicable y llamada marcada como efectuada.':'Cada fila corresponde a una venta; una persona puede tener más de una. La suma corresponde a Facturación USD.';
   renderDetails();
  }catch(e){if(id===state.detailId)$('co-detail-content').textContent=e.message||'No se pudo consultar el detalle.';}
 });

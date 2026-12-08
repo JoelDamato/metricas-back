@@ -8,7 +8,7 @@ function aggregate(rows){const groups=new Map();for(const row of rows){const clo
 module.exports={TEAM,fields,monthKey,validate,aggregate};
 function channelKey(value='evergreen'){if(!['evergreen','lanzamiento','total'].includes(value))throw Object.assign(new Error('Canal inválido.'),{statusCode:400});return value;}
 function channelRows(rows,channel){channelKey(channel);return rows.filter(r=>{if(r.origen===undefined)throw new Error('Falta el origen para clasificar el resultado.');if(channel==='total')return true;const launch=/webinar|lanzamiento/.test(normalize(r.origen));return channel==='lanzamiento'?launch:!launch;});}
-function leadDetails(rows,channel){return channelRows(rows,channel).filter(r=>name(r.closer)&&r.fecha_agenda).map(r=>{const call=normalize(r.llamada_meg);const status=call==='efectuada'?'Asistió':call==='no show'?'Ausente':call==='cancelado'?'Cancelada':normalize(r.agendo)==='agendo'&&normalize(r.aplica)==='aplica'&&['','pendiente'].includes(call)?'Pendiente':'Sin clasificar';return {name:r.nombre||'Sin nombre',closer:name(r.closer),agenda:r.fecha_agenda,callDate:r.fecha_llamada,status,applies:r.aplica||'Sin calificación',ghlid:r.ghlid||null};});}
+function leadDetails(rows,channel){return channelRows(rows,channel).filter(r=>name(r.closer)&&r.fecha_agenda).map(r=>{const call=normalize(r.llamada_meg);const status=r.call_result==='Sin resultado'?'Sin resultado':call==='efectuada'?'Asistió':call==='no show'?'Ausente':call==='cancelado'?'Cancelada':normalize(r.agendo)==='agendo'&&normalize(r.aplica)==='aplica'&&['','pendiente'].includes(call)?'Pendiente':'Sin clasificar';return {name:r.nombre||'Sin nombre',closer:name(r.closer),agenda:r.fecha_agenda,callDate:r.fecha_llamada,status,applies:r.aplica||'Sin calificación',ghlid:r.ghlid||null};});}
 Object.assign(module.exports,{channelKey,channelRows,leadDetails});
 
 const WEBINARS = [
@@ -53,7 +53,7 @@ function funnelDetails(records, channel, stage) {
       id:r.id, name:sale?(r.cliente_format || 'Sin nombre'):(r.nombre || 'Sin nombre'),
       closer:sale?name(String(r.responsable_venta || '').trim() || r.creado_por):name(r.closer),
       ghlid:r.ghlid || null, agenda:sale?r.fecha_de_agendamiento:r.fecha_agenda,
-      date:sale?r.f_venta:r.fecha_llamada, status:sale?'Venta':(r.llamada_meg || 'Pendiente'),
+      date:sale?r.f_venta:r.fecha_llamada, status:sale?'Venta':(r.call_result || r.llamada_meg || 'Pendiente'),
       product:sale?(r.producto_format || '—'):null,
       amount:sale?Number(r.facturacion || 0):null,
       attribution:r.attribution_note || null,

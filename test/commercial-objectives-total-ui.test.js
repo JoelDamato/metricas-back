@@ -32,6 +32,7 @@ function page(search = '?channel=total&month=2026-11') {
   const elements = Object.fromEntries([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, element()]));
   const tabs = [...html.matchAll(/<button\b[^>]*data-channel="([^"]+)"[^>]*>([^<]+)<\/button>/g)].map(([, channel, label]) => Object.assign(element(), { dataset: { channel }, textContent: label }));
   elements['co-webinar'].options = ['webinar-1', 'webinar-2', 'unassigned'].map(value => ({ value }));
+  elements['co-compare'] = element();
   elements['co-form'].elements = Object.fromEntries(['agendas', 'calls', 'sales', 'billing', 'attendance', 'closing'].map(key => [key, element()]));
   const calls = [];
   let current = new URL('https://example.test/views/objetivos-comerciales.html' + search);
@@ -207,4 +208,132 @@ test('acepta años válidos de enlaces y reemplaza un mes inválido por el perí
   const invalid = page('?channel=total&month=2026-13');
   assert.match(query(invalid.calls[0]).get('month'), /^20\d{2}-(0[1-9]|1[0-2])$/);
   assert.notEqual(new URL(invalid.window.location.href).searchParams.get('month'), '2026-13');
+});
+
+const liveTotals = {
+  source: 'GoHighLevel', verifiedAt: '2026-12-08T15:20:00Z', baselineCutoff: '2026-11-30T21:30:00-03:00',
+  baselinePeople: 72, newPeople: 2, people: 74, sold: 14, club: 6, missingAmounts: 1,
+  criteria: 'Personas del corte y nuevas con atribución explícita al Webinar 2.'
+};
+function launch(overrides = {}) {
+  return summary({ channel: 'lanzamiento', webinar: 'webinar-2', month: '2026-11',
+    event: { id: 'webinar-2', label: 'Webinar 2 · 26/11/2026' }, docTotals: null, liveTotals,
+    actual: { agendas: 74, calls: 40, sales: 14, billing: 18500, attendance: 54.05, closing: 35, ticket: 1321.43, fortnightAverage: 37 },
+    consultedAt: '2026-12-08T18:45:00Z', canViewLeads: false, ...overrides });
+}
+function comparison() {
+  return { consultedAt: '2026-12-08T18:45:00Z', webinars: [
+    { id: 'webinar-1', label: 'Webinar 1', agendas: 20, calls: 15, cancelled: 2, noShow: 1, pending: 0, withoutResult: 2, sales: 4, products: { MEG: 4 }, salesOverCalls: 26.7, lostOverResolved: 16.7, billing: 9500 },
+    { id: 'webinar-2', label: 'Webinar 2', agendas: 74, calls: 40, cancelled: 2, noShow: 3, pending: 5, withoutResult: 24, sales: 14, products: { MEG: 8, Club: 6 }, salesOverCalls: 35, lostOverResolved: 11.1, billing: 18500, liveTotals }
+  ] };
+}
+
+test('Webinar 2 muestra fuente viva, fecha real, nuevas personas y facturación parcial sin mezclar el corte histórico', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2&month=2026-12');
+  await resolveSummary(app, launch());
+  assert.match(app.elements['co-status'].textContent, /Datos actualizados desde GoHighLevel: 08\/12\/2026, 12:20/);
+  assert.doesNotMatch(app.elements['co-status'].textContent, /15:45|Datos consultados/);
+  const results = app.elements['co-results'].innerHTML;
+  assert.match(results, /Personas con cita/); assert.match(results, /74 personas con cita · 14 compras \(8 MEG\/Costos Rentables \+ 6 Club\)/);
+  assert.match(results, /72 personas del corte original/); assert.match(results, /2 personas nuevas con atribución al Webinar 2/);
+  assert.match(results, /30\/11, 21:30/); assert.match(results, /Hay 1 venta sin monto cargado en GHL; facturación parcial/);
+  assert.match(results, /puede corresponder a una compra anterior al webinar/);
+  assert.doesNotMatch(results, /se cuenta desde el doc|desde el 1\/12 se cuenta igual/);
+  assert.equal(app.elements['co-period'].hidden, true); assert.equal(app.elements['co-history-button'].hidden, true);
+  assert.equal(new URL(app.window.location.href).searchParams.get('month'), '2026-12', 'el mes conservado no cambia el alcance del evento');
+});
+
+test('sólo Actualizar manual fuerza el resumen de lanzamiento y deduplica clics simultáneos', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2&month=2026-11');
+  const initial = app.calls[0]; assert.equal(query(initial).has('refresh'), false);
+  const refreshing = app.elements['co-refresh'].dispatch('click');
+  const forced = app.calls.at(-1); assert.equal(query(forced).get('refresh'), '1');
+  assert.equal(initial.options.signal.aborted, true);
+  app.elements['co-refresh'].dispatch('click'); assert.equal(app.calls.length, 2);
+  forced.resolve(launch()); await refreshing;
+  initial.resolve(launch({ actual: { ...launch().actual, agendas: 999 } })); await flush();
+  assert.doesNotMatch(app.elements['co-results'].innerHTML, /999/);
+  assert.equal(new URL(app.window.location.href).searchParams.has('refresh'), false);
+  app.elements['co-month'].value = '10';
+  const changedMonth = app.elements['co-month'].dispatch('change', { refresh: true });
+  assert.equal(query(app.calls.at(-1)).has('refresh'), false);
+  await resolveSummary(app, launch()); await changedMonth;
+  app.elements['co-webinar'].value = 'webinar-1'; app.elements['co-webinar'].dispatch('change', { refresh: true });
+  assert.equal(query(app.calls.at(-1)).get('webinar'), 'webinar-1'); assert.equal(query(app.calls.at(-1)).has('refresh'), false);
+  await resolveSummary(app, launch({ webinar: 'webinar-1', event: { id: 'webinar-1', label: 'Webinar 1' }, liveTotals: null }));
+  app.tab('total').onclick(); await resolveSummary(app);
+  const totalRefresh = app.elements['co-refresh'].dispatch('click');
+  assert.equal(query(app.calls.at(-1)).has('refresh'), false); await resolveSummary(app); await totalRefresh;
+});
+
+test('comparación usa actualización GHL y advierte faltantes sin repetir el refresh forzado', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2&month=2026-11');
+  await resolveSummary(app, launch({ canViewLeads: true }));
+  const call = app.calls.at(-1); assert.match(call.url, /\/comparison$/); assert.equal(query(call).has('refresh'), false);
+  call.resolve(comparison()); await flush();
+  const content = app.elements['co-compare'].innerHTML;
+  assert.match(content, /Webinar 2: GoHighLevel actualizado al 08\/12\/2026, 12:20/);
+  assert.match(content, /72 del corte original y 2 nuevas/); assert.match(content, /6 Club/);
+  assert.match(content, /Hay 1 venta sin monto cargado en GHL; facturación parcial/);
+  assert.doesNotMatch(content, /Webinar 2: filas del doc|15:45/);
+});
+
+test('detalles y leads vivos explican personas y fuente actual sin afirmar reservas o documento congelado', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2&month=2026-11');
+  await resolveSummary(app, launch({ canViewLeads: true })); app.calls.at(-1).resolve(comparison()); await flush();
+  for (const stage of ['agendas', 'calls', 'sales', 'billing']) {
+    const loading = app.elements['co-results'].dispatch('click', { target: { closest: () => ({ dataset: { stage } }) } });
+    const call = app.calls.at(-1); assert.equal(query(call).get('stage'), stage); assert.equal(query(call).has('refresh'), false);
+    call.resolve({ details: [], total: launch().actual[stage] }); await loading;
+    const note = app.elements['co-detail-note'].textContent;
+    assert.match(note, /GoHighLevel/); assert.doesNotMatch(note, /igual que el doc|reservas confirmadas del vivo/);
+    if (['sales', 'billing'].includes(stage)) assert.match(note, /Hay 1 venta sin monto cargado en GHL; facturación parcial/);
+  }
+  const leads = app.elements['co-leads-button'].onclick();
+  assert.equal(query(app.calls.at(-1)).has('refresh'), false);
+  app.calls.at(-1).resolve({ leads: [{ name: 'Persona', closer: 'Carlos Tu', agenda: '2026-12-05', callDate: '2026-12-05', status: 'Asistió', applies: 'Aplica' }] }); await leads;
+  assert.match(app.elements['co-lead-content'].innerHTML, /Una fila por persona, con el resultado actual de su cita en GoHighLevel/);
+  assert.doesNotMatch(app.elements['co-lead-content'].innerHTML, /Incluye agendas que no aplican|registros de agenda del CRM|reservas confirmadas del vivo/);
+});
+
+test('respuesta tardía de comparación o detalle no revive la selección anterior después de refrescar o cambiar canal', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2&month=2026-11');
+  await resolveSummary(app, launch({ canViewLeads: true })); const oldComparison = app.calls.at(-1);
+  const detail = app.elements['co-results'].dispatch('click', { target: { closest: () => ({ dataset: { stage: 'agendas' } }) } }); const oldDetail = app.calls.at(-1);
+  app.elements['co-refresh'].dispatch('click'); const refresh = app.calls.at(-1);
+  app.tab('total').onclick(); assert.equal(refresh.options.signal.aborted, true);
+  await resolveSummary(app);
+  const old = comparison(); old.webinars[1].label = 'Respuesta atrasada'; oldComparison.resolve(old);
+  oldDetail.resolve({ details: [{ name: 'Persona atrasada' }], total: 999 }); await detail;
+  refresh.resolve(launch()); await flush();
+  assert.match(app.elements['co-results'].innerHTML, /Total mensual/);
+  assert.doesNotMatch(app.elements['co-compare'].innerHTML, /Respuesta atrasada/);
+  assert.doesNotMatch(app.elements['co-detail-content'].innerHTML, /Persona atrasada/);
+});
+
+test('un respaldo del documento informa su corte verdadero y no la hora actual de consulta', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2');
+  await resolveSummary(app, launch({ liveTotals: null, docTotals: { cutoff: '2026-11-30T21:30:00-03:00', people: 72, sold: 10, club: 5, inProgress: 38, notSold: 24, criteria: 'Criterio del documento.' } }));
+  assert.match(app.elements['co-status'].textContent, /Datos del documento al corte: 30\/11\/2026, 21:30/);
+  assert.doesNotMatch(app.elements['co-status'].textContent, /Datos actualizados|08\/12/);
+  assert.match(app.elements['co-results'].innerHTML, /se cuenta desde el doc de agendas/);
+});
+
+test('los leads distinguen citas pendientes de las quince pasadas sin resultado y permiten filtrarlas', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2&month=2026-11');
+  await resolveSummary(app, launch({ canViewLeads: true })); app.calls.at(-1).resolve(comparison()); await flush();
+  const loading = app.elements['co-leads-button'].onclick();
+  const lead = (name, status) => ({ name, status, closer: 'Carlos Tu', agenda: '2026-12-02', callDate: '2026-12-02', applies: 'Aplica' });
+  app.calls.at(-1).resolve({ leads: [
+    ...Array.from({ length: 15 }, (_, i) => lead(`Pasada ${i + 1}`, 'Sin resultado')),
+    ...Array.from({ length: 3 }, (_, i) => lead(`Futura ${i + 1}`, 'Pendiente'))
+  ] }); await loading;
+  assert.match(app.elements['co-lead-content'].innerHTML, /Pendiente: 3 · Sin resultado: 15/);
+  app.elements['co-lead-status'].value = 'Sin resultado'; app.elements['co-lead-status'].dispatch('input');
+  assert.match(app.elements['co-lead-content'].innerHTML, /15 personas/);
+  assert.match(app.elements['co-lead-content'].innerHTML, /Pendiente: 0 · Sin resultado: 15/);
+  assert.match(app.elements['co-lead-content'].innerHTML, /Pasada 15/); assert.doesNotMatch(app.elements['co-lead-content'].innerHTML, /Futura/);
+  assert.match(html, /<option>Sin resultado<\/option>/);
+  assert.match(html, /sus citas y compras se actualizan desde GoHighLevel/);
+  assert.match(html, /commercial-objectives\.page\.js\?v=20261208-live-launch-1/);
 });
