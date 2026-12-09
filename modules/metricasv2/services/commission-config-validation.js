@@ -28,7 +28,7 @@ function validateConfig(config) {
       if (key !== 'closerRules' && (!name || used.has(name))) fail('Completá los nombres y evitá repetir una persona en la misma lista.');
       used.add(name);
       if ('pct' in row) number(row.pct, 'Porcentaje individual', 1);
-      if (key === 'personRoles' && !['Closer', 'Setter', 'Ambos'].includes(row.role)) fail('Rol inválido.');
+      if (key === 'personRoles' && !['Closer', 'Setter', 'Ambos', 'CCM'].includes(row.role)) fail('Rol inválido.');
       if (key === 'personAreas' && !['Comercial', 'CSM', 'Marketing', 'Administración'].includes(row.area)) fail('Área inválida.');
     }
   }

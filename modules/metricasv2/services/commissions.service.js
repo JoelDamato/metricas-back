@@ -26,7 +26,13 @@ const DEFAULT_CONFIG = {
     includeOnlyVerified: true,
     defaultCloserPct: 0.08,
     personalizedCloserPct: 0.1,
-    vslFirstOriginSetterPct: 0.045
+    vslFirstOriginSetterPct: 0.045,
+    // Renovaciones que vende CCM (Nadia, 09-12-2026, SOL-261118-38): CCM 5% de la venta;
+    // sobre esa venta el área CSM (Belén) cobra 1,6%, Comercial (Ventas) 4% y Marketing nada.
+    ccmPct: 0.05,
+    ccmCsmAreaPct: 0.016,
+    ccmComercialAreaPct: 0.04,
+    ccmMarketingAreaPct: 0
   },
   agendaScale: [
     { min: 0, pct: 0.045 },
@@ -95,7 +101,8 @@ const DEFAULT_CONFIG = {
     { person: 'Patricia Conti', role: 'Closer' },
     { person: 'Pablo Butera', role: 'Closer' },
     { person: 'Claudio Nicolini', role: 'Closer' },
-    { person: 'Nahuel Iasci', role: 'Setter' }
+    { person: 'Nahuel Iasci', role: 'Setter' },
+    { person: 'Vale Calmet', role: 'CCM' }
   ],
   personAreas: [],
   notes: [
@@ -246,8 +253,16 @@ function normalizePersonAreas(items = []) {
     .filter((row) => row.person);
 }
 
+const PERSON_ROLES = ['Closer', 'Setter', 'Ambos', 'CCM'];
+// Mismo nombre escrito de otra forma en comprobantes (Notion trae «Valeria», la carga propia «Vale»).
+const PERSON_ALIASES = { 'valeria calmet': 'vale calmet' };
+function personKey(value) {
+  const key = normalizeText(value);
+  return PERSON_ALIASES[key] || key;
+}
+
 function normalizePersonRoles(items = []) {
-  const allowed = new Set(['Closer', 'Setter', 'Ambos']);
+  const allowed = new Set(PERSON_ROLES);
   return (Array.isArray(items) ? items : [])
     .map((row) => ({
       person: titleCaseName(row?.person),
@@ -273,7 +288,11 @@ function normalizeConfig(rawConfig = {}) {
         config.global?.vslFirstOriginSetterPct
         ?? config.global?.vslCalendarSetterPct
         ?? DEFAULT_CONFIG.global.vslFirstOriginSetterPct
-      )
+      ),
+      ccmPct: Number(config.global?.ccmPct ?? DEFAULT_CONFIG.global.ccmPct),
+      ccmCsmAreaPct: Number(config.global?.ccmCsmAreaPct ?? DEFAULT_CONFIG.global.ccmCsmAreaPct),
+      ccmComercialAreaPct: Number(config.global?.ccmComercialAreaPct ?? DEFAULT_CONFIG.global.ccmComercialAreaPct),
+      ccmMarketingAreaPct: Number(config.global?.ccmMarketingAreaPct ?? DEFAULT_CONFIG.global.ccmMarketingAreaPct)
     },
     agendaScale: normalizeScale(config.agendaScale, DEFAULT_CONFIG.agendaScale, { inferAgendaBonus: true }),
     setterSalesScale: normalizeScale(config.setterSalesScale, config.agendaScale || DEFAULT_CONFIG.setterSalesScale),
@@ -509,14 +528,18 @@ function buildAreaMap(config) {
 function buildRoleMap(config) {
   const map = new Map();
   (config.personRoles || []).forEach((row) => {
-    map.set(normalizeText(row.person), row.role);
+    map.set(personKey(row.person), row.role);
   });
   return map;
 }
 
+function isCcmPerson(roleMap, person) {
+  return Boolean(person) && roleMap?.get(personKey(person)) === 'CCM';
+}
+
 function isRoleAllowed(roleMap, person, expectedRole) {
   if (!roleMap || roleMap.size === 0) return true;
-  const assigned = roleMap.get(normalizeText(person));
+  const assigned = roleMap.get(personKey(person));
   if (!assigned) return false;
   if (assigned === 'Ambos') return true;
   return normalizeText(assigned) === normalizeText(expectedRole);
@@ -1294,7 +1317,55 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
     const setterName = row.setter || '';
     const closerName = row.responsable_venta || row.creado_por || '';
 
-    if (!(isNahuelSetter(closerName) && belongsToOtherWebinarSetter(row) && !isNahuelClubSale(row)) && closerName && (isRoleAllowed(roleMap, closerName, 'Closer') || (isClub && type === 'venta'))) {
+    const ccmSale = !isClub && isCcmPerson(roleMap, closerName);
+    if (ccmSale) {
+      const baseAmount = row.commission_base_ars;
+      const pct = Number(config.global.ccmPct || 0);
+      if (baseAmount > 0 && pct > 0) {
+        details.push({
+          id: `${row.id}:ccm`,
+          transactionId: row.id,
+          date: row.f_venta_only || row.f_acreditacion_only || '',
+          dateTime: row.f_venta_raw || row.f_venta_only || row.f_acreditacion_raw || row.f_acreditacion_only || '',
+          acreditacionDate: row.f_acreditacion_only || '',
+          acreditacionDateTime: row.f_acreditacion_raw || row.f_acreditacion_only || '',
+          ventaDateTime: row.f_venta_raw || row.f_venta_only || '',
+          area: getAreaForPerson(areaMap, closerName, 'CSM'),
+          person: closerName,
+          role: 'CCM',
+          category: 'MEG',
+          tipo: row.tipo || '',
+          product: row.producto_format || (type === 'cobranza' ? 'Cobranza' : 'Venta'),
+          clientName: row.cliente_format || '',
+          ghlid: row.ghlid || '',
+          setter: setterName,
+          closer: closerName,
+          origin: row.origen_actual || '',
+          firstOrigin: row.primer_origen || '',
+          paymentMethod: row.medios_de_pago || '',
+          tc: row.tc,
+          cheque: row.cheque,
+          conciliado: row.conciliado || '',
+          status: row.estado || '',
+          facturacionUsd: row.facturacion,
+          facturacionArs: row.facturacion_display_ars,
+          cashUsd: row.cash_usd,
+          cashArs: row.cash_collected_ars,
+          ...buildDetailFinancials(row),
+          baseAmount,
+          commissionPct: pct,
+          commissionAmount: baseAmount * pct,
+          bonusUsd: 0,
+          bonusArs: 0,
+          isBonus: false,
+          sourceRule: 'Renovación vendida por CCM',
+          sourceRuleNote: `${closerName} tiene rol CCM: cobra ${(pct * 100).toLocaleString('es-AR')}% fijo de lo cobrado de la venta, sin escala de closers.`,
+          counters: { agendas: 0, clubSalesSequential: 0 }
+        });
+      }
+    }
+
+    if (!ccmSale && !(isNahuelSetter(closerName) && belongsToOtherWebinarSetter(row) && !isNahuelClubSale(row)) && closerName && (isRoleAllowed(roleMap, closerName, 'Closer') || (isClub && type === 'venta'))) {
       const closerArea = getAreaForPerson(areaMap, closerName, 'Comercial');
       if (isClub && type === 'venta') {
         const sequenceKey = `${normalizeText(closerName)}:${row.id}`;
@@ -1743,11 +1814,14 @@ function buildMarketingAreaSummary({ monthKey, config, comprobantesRows = [] }) 
 
   const rows = [...uniqueRows.values()];
   const percentage = 0.05;
+  const roleMap = buildRoleMap(config);
+  const rowPct = (row) => (isCcmPerson(roleMap, row.responsable_venta || row.creado_por)
+    ? Number(config.global?.ccmMarketingAreaPct ?? 0) : percentage);
   const facturacion = rows
     .filter((row) => normalizeText(row.tipo) === 'venta')
     .reduce((sum, row) => sum + safeNumber(row.facturacion_display_ars), 0);
   const cc = rows.reduce((sum, row) => sum + safeNumber(row.commission_base_ars), 0);
-  const gain = cc * percentage;
+  const gain = rows.reduce((sum, row) => sum + safeNumber(row.commission_base_ars) * rowPct(row), 0);
 
   return {
     label: 'Marketing',
@@ -1783,17 +1857,22 @@ function buildAreaCommissionData(details, marketingArea, sourceRows = [], monthK
   const all = uniqueTransactions(eligible.map(toDetail));
   const csm = uniqueTransactions(eligible.filter(row => !hasProductInReceiptChain(row, sourceById, product => normalizeText(product).includes('consultor'))).map(toDetail));
   const groups = {Comercial:all, CSM:csm, Marketing:all};
+  const roleMap = buildRoleMap(config);
+  const ccmPctByArea = {Comercial:config.global?.ccmComercialAreaPct, CSM:config.global?.ccmCsmAreaPct, Marketing:config.global?.ccmMarketingAreaPct};
   return Object.entries(groups).map(([label,rows]) => {
     const percentage=label==='Marketing'?0.05:0.04;
+    // Renovaciones de CCM: % propio por área (SOL-261118-38).
+    const pctFor=row=>isCcmPerson(roleMap,row.closer)?Number(ccmPctByArea[label] ?? percentage):percentage;
     const netRows=rows.map(row=>personalNetFinancials(row));
     const cc=netRows.reduce((sum,row)=>sum+safeNumber(row.cashArs),0);
+    const gain=netRows.reduce((sum,row)=>sum+safeNumber(row.cashArs)*pctFor(row),0);
     const sales=netRows.filter(row=>normalizeText(row.tipo)==='venta');
-    return {label,percentage,cc,gain:cc*percentage,gainFinal:cc*percentage,total:cc*percentage,
+    return {label,percentage,cc,gain,gainFinal:gain,total:gain,
       ventasMeg:sales.filter(row=>row.category!=='Club').length,ventasClub:sales.filter(row=>row.category==='Club').length,
       facturacion:sales.reduce((sum,row)=>sum+safeNumber(row.facturacionArs),0),transactionCount:rows.length,
       details:netRows.map(row=>({...row,id:`${row.transactionId}:area:${label}`,area:label,role:'Área',person:label,
-        baseAmount:row.cashArs,commissionPct:percentage,commissionAmount:row.cashArs*percentage,
-        sourceRule:`Comisión del área ${label}`,isBonus:false,counters:{}}))};
+        baseAmount:row.cashArs,commissionPct:pctFor(row),commissionAmount:row.cashArs*pctFor(row),
+        sourceRule:isCcmPerson(roleMap,row.closer)?`Comisión del área ${label} (renovación CCM)`:`Comisión del área ${label}`,isBonus:false,counters:{}}))};
   });
 }
 

@@ -1164,7 +1164,8 @@
         total: 0
       };
 
-      if (detail.role === 'Closer') current.hasCloserRole = true;
+      if (detail.role === 'Closer' || detail.role === 'CCM') current.hasCloserRole = true;
+      if (detail.role === 'CCM') current.hasCcmRole = true;
       if (detail.role === 'Setter') current.hasSetterRole = true;
 
       const type = String(detail.tipo || '').trim().toLowerCase();
@@ -1180,7 +1181,7 @@
         return;
       }
 
-      if (detail.role === 'Closer' && detail.category === 'MEG' && isSale) current.ventasMeg += 1;
+      if ((detail.role === 'Closer' || detail.role === 'CCM') && detail.category === 'MEG' && isSale) current.ventasMeg += 1;
       if (detail.role === 'Closer' && detail.category === 'Club' && isSale) current.ventasClub += 1;
       if (
         detail.role === 'Setter'
@@ -1192,7 +1193,7 @@
         current.ventasSetting += 1;
       }
 
-      if (detail.role === 'Closer' && detail.category === 'MEG') {
+      if ((detail.role === 'Closer' || detail.role === 'CCM') && detail.category === 'MEG') {
         if (isSale) current.facturacion += Number(detail.facturacionArs || 0);
         current.cc += Number(detail.cashArs || 0);
         current.comisionMegArs += Number(detail.commissionAmount || 0);
@@ -1231,7 +1232,7 @@
       if (row.hasSetterRole) row.settingPct = getSetterSummaryPct(row.person, row.agendas, row.settingPct);
       if (row.hasCloserRole) {
         row.type = 'closers';
-        row.role = 'Closers';
+        row.role = row.hasCcmRole ? 'CCM' : 'Closers';
       } else {
         row.type = 'setters';
         row.role = 'Setters';
@@ -1905,6 +1906,7 @@
             <option value="Closer" ${row.role === 'Closer' ? 'selected' : ''}>Closer</option>
             <option value="Setter" ${row.role === 'Setter' ? 'selected' : ''}>Setter</option>
             <option value="Ambos" ${row.role === 'Ambos' ? 'selected' : ''}>Ambos</option>
+            <option value="CCM" ${row.role === 'CCM' ? 'selected' : ''}>CCM (renovaciones)</option>
           </select>
         </label>
       </div>

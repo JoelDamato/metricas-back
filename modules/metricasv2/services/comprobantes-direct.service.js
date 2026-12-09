@@ -721,7 +721,7 @@ function validateConfig(config) {
       throw error;
     }
     const role = String(item.role || 'Closer').trim();
-    if (!['Closer', 'Setter', 'Ambos'].includes(role)) {
+    if (!['Closer', 'Setter', 'Ambos', 'CCM'].includes(role)) {
       const error = new Error(`El rol de ${name} no es válido`);
       error.statusCode = 400;
       throw error;
@@ -873,7 +873,7 @@ async function getBootstrap(user, options = {}) {
   const selectable = canSelectResponsible(user);
   const responsibleDefault = selectable ? '' : resolvePersonName(user);
   const responsibleOptions = config.responsiblePeople
-    .filter((person) => person.active !== false && ['Closer', 'Ambos'].includes(person.role))
+    .filter((person) => person.active !== false && ['Closer', 'Ambos', 'CCM'].includes(person.role))
     .map((person) => person.name)
     .sort((left, right) => left.localeCompare(right, 'es'));
   const products = config.products.filter((item) => item.active !== false);

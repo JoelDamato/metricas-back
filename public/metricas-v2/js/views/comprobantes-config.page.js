@@ -164,7 +164,7 @@
         <td><input data-field="name" value="${escapeHtml(item.name)}" /></td>
         <td><input data-field="email" type="email" value="${escapeHtml(item.email)}" /></td>
         <td><select data-field="role">
-          ${['Closer', 'Setter', 'Ambos'].map((role) => `<option ${item.role === role ? 'selected' : ''}>${role}</option>`).join('')}
+          ${['Closer', 'Setter', 'Ambos', 'CCM'].map((role) => `<option ${item.role === role ? 'selected' : ''}>${role}</option>`).join('')}
         </select></td>
         <td><code>${escapeHtml(item.code)}</code></td>
         <td>${actionButton(item, 'responsible', index)}</td>
