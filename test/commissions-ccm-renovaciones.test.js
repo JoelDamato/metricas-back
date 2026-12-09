@@ -41,3 +41,7 @@ test('el rol CCM es válido en la configuración de comisiones',()=>{
  assert.throws(()=>validateConfig({personRoles:[{person:'X',role:'Otro'}]}));
  assert.ok(config.personRoles.some(r=>r.person==='Vale Calmet'&&r.role==='CCM'));
 });
+test('Valeria y Vale son la misma persona en el detalle',()=>{
+ const details=run([{...base,id:'a1',producto_format:'Renovacion Meg 2.1',responsable_venta:'Vale Calmet'},{...base,id:'a2',tipo:'Cobranza',producto_format:'Renovacion personalizado',responsable_venta:'Valeria Calmet'}]);
+ assert.deepEqual([...new Set(details.map(d=>d.person))],['Vale Calmet']);
+});

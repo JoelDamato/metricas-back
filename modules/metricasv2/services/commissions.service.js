@@ -533,6 +533,8 @@ function buildRoleMap(config) {
   return map;
 }
 
+// Un alias del comprobante («Valeria») se muestra con el nombre de la regla («Vale») para no partir a la persona.
+const ccmDisplayName = (person) => titleCaseName(personKey(person)) || person;
 function isCcmPerson(roleMap, person) {
   return Boolean(person) && roleMap?.get(personKey(person)) === 'CCM';
 }
@@ -1331,7 +1333,7 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
           acreditacionDateTime: row.f_acreditacion_raw || row.f_acreditacion_only || '',
           ventaDateTime: row.f_venta_raw || row.f_venta_only || '',
           area: getAreaForPerson(areaMap, closerName, 'CSM'),
-          person: closerName,
+          person: ccmDisplayName(closerName),
           role: 'CCM',
           category: 'MEG',
           tipo: row.tipo || '',
