@@ -583,6 +583,17 @@ function getResponsibleCloser(row) {
     attachPopupTriggers(sectionsNode, alertMap);
   }
 
+  function currentLeadMonthRange() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+    return {
+      from: `${prefix}-01`,
+      to: `${prefix}-${new Date(year, month + 1, 0).getDate()}`
+    };
+  }
+
   async function loadAlertas() {
     setLoading(true);
     statusNode.textContent = 'Cargando alertas operativas...';
@@ -591,7 +602,16 @@ function getResponsibleCloser(row) {
     sectionsNode.innerHTML = '';
 
     try {
-      const response = await window.metricasApi.fetchOperationalAlerts();
+      let range = currentLeadMonthRange();
+      let response;
+      // A request can cross midnight on the last day. Fetch the new month before
+      // applying the existing local "current month through today" alert rules.
+      while (true) {
+        response = await window.metricasApi.fetchOperationalAlerts(range);
+        const currentRange = currentLeadMonthRange();
+        if (currentRange.from === range.from) break;
+        range = currentRange;
+      }
 
       const alerts = buildAlerts({
         csmRows: response.rows?.csm || [],

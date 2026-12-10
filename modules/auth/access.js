@@ -3,6 +3,8 @@ const PAGE_ROLE_ACCESS = {
   'objetivos-comerciales.html': ['total', 'comercial'],
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
+  'scalito.html': ['total', 'comercial', 'csm'],
+  'retargeting.html': ['total', 'comercial'],
   'dashboard.html': ['total', 'comercial', 'csm'],
   'metricas.html': ['total', 'comercial', 'csm'],
   'index.html': ['total', 'comercial', 'csm'],
@@ -51,6 +53,8 @@ const PAGE_ROLE_ACCESS = {
   'generador-params.html': ['total', 'comercial', 'csm'],
   'area-comercial.html': ['total', 'comercial'],
   'entrenamiento.html': ['total', 'comercial', 'csm'],
+  'evaluacion-meg.html': ['total', 'comercial', 'csm'],
+  'evaluacion-meg-respuestas.html': ['total', 'comercial', 'csm'],
   'guion-meg.html': ['total', 'comercial', 'csm'],
   'entrenamiento-disc.html': ['total', 'comercial'],
   'grabaciones.html': ['total', 'comercial', 'csm'],
@@ -487,7 +491,7 @@ function canAccessFeature(role, featureName) {
   return hasRoleAccess(FEATURE_ROLE_ACCESS[featureName], role);
 }
 
-const TRAINING_PAGES = new Set(['entrenamiento.html', 'guion-meg.html', 'grabaciones.html']);
+const TRAINING_PAGES = new Set(['entrenamiento.html', 'guion-meg.html', 'grabaciones.html', 'evaluacion-meg.html']);
 
 function isTrainingOnlyUser(user) {
   const config = getAccessConfig(user);
@@ -501,12 +505,20 @@ function canAccessPageForUser(user, pageName) {
   if (pageName === 'objetivos-comerciales.html') return canAccessPageForUser(user, 'mag-sistema-agendas.html');
   if (['presentacion.html', 'propuesta-meg.html'].includes(pageName)) return canAccessPageForUser(user, 'herramientas.html');
   pageName = canonicalPageName(pageName);
+  if (pageName === 'evaluacion-meg.html') return canAccessPageForUser(user, 'entrenamiento.html');
+  if (pageName === 'evaluacion-meg-respuestas.html') return require('../training/router').canRead(user);
   if (pageName === 'mati-world.html') return user?.role === 'total' && ['agendas-totales.html','comprobantes.html','csm-cuadro.html'].every(page => canAccessPageForUser(user,page));
+  // Scalito (SOL-261204-24, Jota 07-12-2026): sólo la lista de personas del router, sin importar el rol.
+  if (pageName === 'scalito.html') return require('../scalito-chat/router').puedeUsar(user);
+  // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
+  if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
   if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
+  // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
+  if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
   if (pageName === 'grabaciones.html') return Boolean(user) && canAccessPage(user?.role, pageName);
   if (pageName === 'comprobantes-config.html') return canAccessComprobantesLabForUser(user);
@@ -644,7 +656,7 @@ function getUserPermissions(user) {
     allowedPages.add('tickets.html');
     allowedPages.add('estado-contacto-comisiones.html');
   }
-  for (const page of ['entrenamiento.html', 'guion-meg.html', 'entrenamiento-disc.html']) {
+  for (const page of ['entrenamiento.html', 'guion-meg.html', 'entrenamiento-disc.html', 'evaluacion-meg.html', 'evaluacion-meg-respuestas.html']) {
     if (allowedPages && canAccessPageForUser(user, page)) allowedPages.add(page);
   }
   if (allowedPages && canAccessPageForUser(user, 'dashboard.html')) {
@@ -656,6 +668,8 @@ function getUserPermissions(user) {
   if (allowedPages && canAccessPageForUser(user, 'pdi.html')) {
     allowedPages.add('pdi.html');
   }
+  if (allowedPages && canAccessPageForUser(user, 'scalito.html')) allowedPages.add('scalito.html');
+  if (allowedPages && canAccessPageForUser(user, 'retargeting.html')) allowedPages.add('retargeting.html');
   if (allowedPages) {
     for (const page of ['equipo-mr.html','tutoriales-admin.html']) {
       if (canAccessPageForUser(user, page)) allowedPages.add(page);
@@ -667,12 +681,15 @@ function getUserPermissions(user) {
   return {
     trainingOnly: isTrainingOnlyUser(user),
     canReviewDisc: require('../training/router').canRead(user),
+    canReviewMeg: require('../training/router').canRead(user),
     onlyMarketingAccess: isMarketingOnlyUser(user),
     homePath: canonicalHomePath(override?.homePath || null),
     allowedPages: allowedPages ? Array.from(allowedPages) : null,
     allowedResources: override ? Array.from(override.allowedResources) : null,
     allowedFeatures: override ? override.allowedFeatures : null,
     canAccessComisiones: canAccessPageForUser(user, 'comisiones.html'),
+    canAccessRetargeting: canAccessPageForUser(user, 'retargeting.html'),
+    canAccessScalito: canAccessPageForUser(user, 'scalito.html'),
     canAccessAdministration: canAccessAdministrationForUser(user),
     canAccessComprobantesLab: canAccessComprobantesLabForUser(user),
     canAccessLeadsBdd: canAccessPageForUser(user, 'leads-bdd.html'),

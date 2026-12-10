@@ -31,30 +31,30 @@
   if (refs.welcomeLoader) refs.welcomeLoader.hidden = false;
 
   const QUICK_LINKS = [
-    {page:'entrenamiento.html',href:'/views/entrenamiento.html',label:'Centro de entrenamiento',description:'Capacitaciones, clases y materiales del equipo.',icon:'◇',roles:['total','comercial','csm']},
-    { page: 'metricas.html', href: '/metricas.html', label: 'Central de Métricas', description: 'Todos los tableros y reportes.', icon: '▦', roles: ['total', 'comercial', 'csm'] },
-    { page: 'carga-comprobantes.html', href: '/views/carga-comprobantes.html', label: 'Cargar Comprobante', description: 'Registrar una venta o cobranza.', icon: '+', roles: ['total', 'comercial', 'csm'] },
-    { page: 'instructivos-externos', href: 'https://central.scalo.tech/clientes/matias-randazzo/instructivos', label: 'Instructivos', description: 'Guías, procesos y recursos para usar la Central Matías Randazzo.', icon: '▶', roles: ['total', 'comercial', 'csm'], external: true },
-    { page: 'tickets.html', href: '/views/tickets.html', label: 'Central de tickets', description: 'Creá una solicitud y seguí los tickets de todo el equipo.', icon: '✉', roles: ['total', 'comercial', 'csm'] },
-    { page: 'estado-contacto-comisiones.html', href: '/contacto-estado/', label: 'Estado de Contacto', description: 'Datos del cliente, comprobantes y seguimiento.', icon: '◉', roles: ['total', 'comercial', 'csm'] },
-    { page: 'mis-comprobantes.html', href: '/views/mis-comprobantes.html', label: 'Mis Comprobantes', description: 'Tus cargas y conciliaciones.', icon: '▤', roles: ['total', 'comercial', 'csm'] },
-    { page: 'grabaciones.html', href: '/views/grabaciones.html', label: 'Grabaciones', description: 'Biblioteca de grabaciones del equipo.', icon: '▶', roles: ['total', 'comercial', 'csm'] },
-    { page: 'pdi.html', href: '/views/pdi.html', label: 'PDI', description: 'Desarrollo y seguimiento de closers.', icon: '◇', roles: ['total', 'comercial'], permission: 'canAccessPdi' },
-    { page: 'area-comercial.html', href: '/views/area-comercial.html', label: 'Mi Área Comercial', description: 'Tus comisiones y resultados.', icon: '$', roles: ['total', 'comercial'] },
-    { page: 'ranking.html', href: '/views/ranking.html', label: 'Ranking de Ventas', description: 'Ventas, cash y facturación.', icon: '↗', roles: ['total', 'comercial'] },
-    { page: 'alertas-operativas.html', href: '/views/alertas-operativas.html', label: 'Alertas Operativas', description: 'Casos que requieren atención.', icon: '!', roles: ['total', 'comercial', 'csm'] },
-    { page: 'reportes.html', href: '/views/reportes.html', label: 'Reportes Comerciales', description: 'Ventas y cash por período.', icon: '▥', roles: ['total', 'comercial'] },
-    { page: 'objetivos-comerciales.html', href: '/views/objetivos-comerciales.html', label: 'Objetivos comerciales', description: 'Metas y resultados reales mes a mes.', icon: '◎', roles: ['total', 'comercial'] },
-    { page: 'mag-sistema-agendas.html', href: '/views/mag-sistema-agendas.html', label: 'Sistema de Agendas', description: 'Objetivos y desempeño quincenal.', icon: '◫', roles: ['total', 'comercial'] },
-    { page: 'setting.html', href: '/views/setting.html', label: 'Setting', description: 'Embudo detallado por setter.', icon: '◎', roles: ['total', 'comercial'] },
-    { page: 'marketing.html', href: '/views/marketing.html', label: 'Marketing', description: 'Inversión, agendas y rentabilidad.', icon: '◔', roles: ['total', 'comercial', 'csm'] },
-    { page: 'csm-tiempo.html', href: '/views/csm-tiempo.html', label: 'CSM por Tiempo', description: 'Sesiones y tiempos reales.', icon: '◷', roles: ['total', 'csm'] },
-    { page: 'csm-situacion.html', href: '/views/csm-situacion.html', label: 'CSM por Estado', description: 'Estado y desglose por persona.', icon: '◇', roles: ['total', 'csm'] },
-    { page: 'csm-rendimiento.html', href: '/views/csm-rendimiento.html', label: 'Rendimiento CSM', description: 'Checks, strikes y bono mensual.', icon: '✓', roles: ['total', 'csm'] },
-    { page: 'diagnostico.html', href: '/views/diagnostico.html', label: 'Diagnóstico', description: 'Carta de rumbo del cliente.', icon: '✦', roles: ['total', 'csm'] },
-    { page: 'herramientas.html', href: '/views/herramientas.html', label: 'Herramientas', description: 'Utilidades y generador UTM.', icon: '⚙', roles: ['total', 'comercial', 'csm'] },
-    { page: 'administracion.html', href: '/views/administracion.html', label: 'Administración', description: 'Conciliación y facturación.', icon: '⌁', roles: ['total'], permission: 'canAccessAdministration' },
-    { page: 'admin-usuarios.html', href: '/views/admin-usuarios.html', label: 'Usuarios y Permisos', description: 'Roles y accesos del sistema.', icon: '♙', roles: ['total'], permission: 'canManageUsers' }
+    {page:'entrenamiento.html',href:'/views/entrenamiento.html',label:'Centro de entrenamiento',description:'Capacitaciones, clases y materiales del equipo.',icon:'book',roles:['total','comercial','csm']},
+    { page: 'metricas.html', href: '/metricas.html', label: 'Central de Métricas', description: 'Todos los tableros y reportes.', icon: 'grid', roles: ['total', 'comercial', 'csm'] },
+    { page: 'carga-comprobantes.html', href: '/views/carga-comprobantes.html', label: 'Cargar Comprobante', description: 'Registrar una venta o cobranza.', icon: 'file-plus', roles: ['total', 'comercial', 'csm'] },
+    { page: 'instructivos-externos', href: 'https://central.scalo.tech/clientes/matias-randazzo/instructivos', label: 'Instructivos', description: 'Guías, procesos y recursos para usar la Central Matías Randazzo.', icon: 'book', roles: ['total', 'comercial', 'csm'], external: true },
+    { page: 'tickets.html', href: '/views/tickets.html', label: 'Central de tickets', description: 'Creá una solicitud y seguí los tickets de todo el equipo.', icon: 'ticket', roles: ['total', 'comercial', 'csm'] },
+    { page: 'estado-contacto-comisiones.html', href: '/contacto-estado/', label: 'Estado de Contacto', description: 'Datos del cliente, comprobantes y seguimiento.', icon: 'contact', roles: ['total', 'comercial', 'csm'] },
+    { page: 'mis-comprobantes.html', href: '/views/mis-comprobantes.html', label: 'Mis Comprobantes', description: 'Tus cargas y conciliaciones.', icon: 'receipt', roles: ['total', 'comercial', 'csm'] },
+    { page: 'grabaciones.html', href: '/views/grabaciones.html', label: 'Grabaciones', description: 'Biblioteca de grabaciones del equipo.', icon: 'video', roles: ['total', 'comercial', 'csm'] },
+    { page: 'pdi.html', href: '/views/pdi.html', label: 'PDI', description: 'Desarrollo y seguimiento de closers.', icon: 'route', roles: ['total', 'comercial'], permission: 'canAccessPdi' },
+    { page: 'area-comercial.html', href: '/views/area-comercial.html', label: 'Mi Área Comercial', description: 'Tus comisiones y resultados.', icon: 'wallet', roles: ['total', 'comercial'] },
+    { page: 'ranking.html', href: '/views/ranking.html', label: 'Ranking de Ventas', description: 'Ventas, cash y facturación.', icon: 'trend', roles: ['total', 'comercial'] },
+    { page: 'alertas-operativas.html', href: '/views/alertas-operativas.html', label: 'Alertas Operativas', description: 'Casos que requieren atención.', icon: 'alert', roles: ['total', 'comercial', 'csm'] },
+    { page: 'reportes.html', href: '/views/reportes.html', label: 'Reportes Comerciales', description: 'Ventas y cash por período.', icon: 'chart', roles: ['total', 'comercial'] },
+    { page: 'objetivos-comerciales.html', href: '/views/objetivos-comerciales.html', label: 'Objetivos comerciales', description: 'Metas y resultados reales mes a mes.', icon: 'target', roles: ['total', 'comercial'] },
+    { page: 'mag-sistema-agendas.html', href: '/views/mag-sistema-agendas.html', label: 'Sistema de Agendas', description: 'Objetivos y desempeño quincenal.', icon: 'calendar', roles: ['total', 'comercial'] },
+    { page: 'setting.html', href: '/views/setting.html', label: 'Setting', description: 'Embudo detallado por setter.', icon: 'message', roles: ['total', 'comercial'] },
+    { page: 'marketing.html', href: '/views/marketing.html', label: 'Marketing', description: 'Inversión, agendas y rentabilidad.', icon: 'megaphone', roles: ['total', 'comercial', 'csm'] },
+    { page: 'csm-tiempo.html', href: '/views/csm-tiempo.html', label: 'CSM por Tiempo', description: 'Sesiones y tiempos reales.', icon: 'clock', roles: ['total', 'csm'] },
+    { page: 'csm-situacion.html', href: '/views/csm-situacion.html', label: 'CSM por Estado', description: 'Estado y desglose por persona.', icon: 'users', roles: ['total', 'csm'] },
+    { page: 'csm-rendimiento.html', href: '/views/csm-rendimiento.html', label: 'Rendimiento CSM', description: 'Checks, strikes y bono mensual.', icon: 'check', roles: ['total', 'csm'] },
+    { page: 'diagnostico.html', href: '/views/diagnostico.html', label: 'Diagnóstico', description: 'Carta de rumbo del cliente.', icon: 'compass', roles: ['total', 'csm'] },
+    { page: 'herramientas.html', href: '/views/herramientas.html', label: 'Herramientas', description: 'Utilidades y generador UTM.', icon: 'sliders', roles: ['total', 'comercial', 'csm'] },
+    { page: 'administracion.html', href: '/views/administracion.html', label: 'Administración', description: 'Conciliación y facturación.', icon: 'building', roles: ['total'], permission: 'canAccessAdministration' },
+    { page: 'admin-usuarios.html', href: '/views/admin-usuarios.html', label: 'Usuarios y Permisos', description: 'Roles y accesos del sistema.', icon: 'users', roles: ['total'], permission: 'canManageUsers' }
   ];
 
   const CENTRAL_LINKED_PAGES = new Set([
@@ -322,6 +322,37 @@
     return (roleAccess[resource] || []).includes(user.role);
   }
 
+  function dashboardIcon(name) {
+    const icons = {
+      grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      'file-plus': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6m-3-3h6"/>',
+      book: '<path d="M12 5v15M3 4h5a4 4 0 0 1 4 2 4 4 0 0 1 4-2h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"/>',
+      ticket: '<path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6zM15 5v2m0 4v2m0 4v2"/>',
+      contact: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M5.5 17v-1a3.5 3.5 0 0 1 7 0v1M15 8h3m-3 4h3m-3 4h3"/>',
+      receipt: '<path d="m5 3 2 1 2-1 3 1 3-1 2 1 2-1v18l-2-1-2 1-3-1-3 1-2-1-2 1zM9 8h6m-6 4h6m-6 4h3"/>',
+      video: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/>',
+      route: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v7a5 5 0 0 0 5 5h5M18 3v8m-3-3 3 3 3-3"/>',
+      wallet: '<path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14v10H6a3 3 0 0 1-3-3V7"/><path d="M20 13h-5v4h5"/>',
+      trend: '<path d="m3 17 6-6 4 4 8-10M15 5h6v6"/>',
+      alert: '<path d="m10.3 4-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0zM12 9v4m0 4h.01"/>',
+      chart: '<path d="M4 3v17h17M8 16v-5m5 5V7m5 9V4"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+      calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-14 4h2m4 0h2m-8 3h2"/>',
+      message: '<path d="M21 11a8 8 0 0 1-8 8H7l-4 3V5a2 2 0 0 1 2-2h8a8 8 0 0 1 8 8zM7 8h9m-9 5h6"/>',
+      megaphone: '<path d="m3 10 18-7v18L3 14v-4zm5 6 2 5h4l-2-4M17 5v14"/>',
+      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>',
+      check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+      compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6z"/>',
+      sliders: '<path d="M4 4v8m0 4v4m8-16v2m0 4v10m8-16v8m0 4v4M1 12h6m2-6h6m2 10h6"/>',
+      building: '<path d="m3 9 9-6 9 6H3zm2 3v6m7-6v6m7-6v6M3 21h18"/>',
+      award: '<circle cx="12" cy="8" r="5"/><path d="m8 12-2 9 6-3 6 3-2-9"/>',
+      'arrow-right': '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+      'arrow-up-right': '<path d="m6 18 12-12H7m11 0v11"/>'
+    };
+    return `<svg class="dashboard-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name] || icons.grid}</svg>`;
+  }
+
   function renderQuickLinks(user) {
     const owner = String(user.email||'').toLowerCase()==='matirandazzo@gmail.com';
     const visible = QUICK_LINKS.map(item=>owner&&item.page==='area-comercial.html'?{...item,label:'Visión del negocio',description:'Todas las ventas y radar de ingresos.'}:item).filter((item) => (
@@ -342,19 +373,19 @@
           const cardVariant = isCentral ? 'primary' : (isInstructions ? 'resource' : 'action');
           const externalAttributes = item.external ? ' target="_blank" rel="noopener noreferrer"' : '';
           return `<a class="dashboard-quick-card dashboard-quick-featured-card dashboard-quick-featured-card-${cardVariant}" href="${escapeHtml(item.href)}"${externalAttributes}>
-            <span class="dashboard-quick-featured-badge">${isCentral ? '☆ Principal' : (isInstructions ? '↗ Recurso externo' : 'ϟ Acción rápida')}</span>
-            <span class="dashboard-quick-icon" aria-hidden="true">${escapeHtml(item.icon)}</span>
-            <span><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.description)}</small></span>
-            <span class="dashboard-quick-featured-cta"><b>${isTickets ? 'Abrir central' : isCentral ? 'Ir al módulo' : (isInstructions ? 'Abrir instructivos' : 'Cargar ahora')}</b><i aria-hidden="true">${isInstructions ? '↗' : '→'}</i></span>
+            <span class="dashboard-quick-featured-badge">${isCentral ? 'Principal' : (isInstructions ? 'Recurso externo' : 'Acción rápida')}</span>
+            <span class="dashboard-quick-icon" aria-hidden="true">${dashboardIcon(item.icon)}</span>
+            <span class="dashboard-quick-copy"><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.description)}</small></span>
+            <span class="dashboard-quick-featured-cta"><b>${isTickets ? 'Abrir central' : isCentral ? 'Ir al módulo' : (isInstructions ? 'Abrir instructivos' : 'Cargar ahora')}</b><i aria-hidden="true">${dashboardIcon(isInstructions ? 'arrow-up-right' : 'arrow-right')}</i></span>
           </a>`;
         }).join('')}
       </div>
       <div class="dashboard-quick-compact-grid">
         ${compact.map((item, index) => `
       <a class="dashboard-quick-card dashboard-quick-card-${(index % 4) + 1}${item.page === 'mis-comprobantes.html' ? ' dashboard-quick-card-emphasis' : ''}" href="${escapeHtml(item.href)}">
-        <span class="dashboard-quick-icon" aria-hidden="true">${escapeHtml(item.icon)}</span>
-        <span><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.description)}</small></span>
-        <b aria-hidden="true">→</b>
+        <span class="dashboard-quick-icon" aria-hidden="true">${dashboardIcon(item.icon)}</span>
+        <span class="dashboard-quick-copy"><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.description)}</small></span>
+        <b aria-hidden="true">${dashboardIcon('arrow-right')}</b>
       </a>
         `).join('')}
       </div>`;
@@ -458,6 +489,10 @@
       refs.insightText.textContent = `La actividad del período suma ${items[0]?.value || '0'} sesiones. ${items[1]?.comparison?.text || ''} y cashflow mantiene ${items[2]?.value || '0'} registros con fecha real de sesión.`;
       return;
     }
+    if (items.some(item => item.comparison?.pending)) {
+      refs.insightText.textContent = `Registraste ${items[2]?.value || '0'} ventas y ${items[1]?.value || formatUsd(0)} de cash collected. Se está actualizando la comparación con ${previousMonthName}.`;
+      return;
+    }
     const facturacion = safeNumber(items[0]?.numericValue);
     const cash = safeNumber(items[1]?.numericValue);
     const cashShare = facturacion > 0 ? Math.round((cash / facturacion) * 100) : 0;
@@ -485,7 +520,7 @@
       const comparison = item.comparison || { text: item.note || '', tone: 'neutral' };
       return `
       <${tag} class="dashboard-kpi dashboard-kpi-${(index % 4) + 1}${item.href ? ' dashboard-kpi-link' : ''}"${linkAttributes} style="--dashboard-card-order:${index}">
-        <span class="dashboard-kpi-icon" aria-hidden="true">${escapeHtml(item.icon)}</span>
+        <span class="dashboard-kpi-icon" aria-hidden="true">${dashboardIcon(item.icon)}</span>
         <div><small>${escapeHtml(item.label)}</small><strong${counterAttributes}>${escapeHtml(item.value)}</strong><p class="dashboard-kpi-comparison dashboard-kpi-comparison-${escapeHtml(comparison.tone || 'neutral')}">${escapeHtml(comparison.text || '')}</p></div>
         ${item.href ? '<span class="dashboard-kpi-action">Ver desglose <b aria-hidden="true">→</b></span>' : ''}
         <i aria-hidden="true"><b></b><b></b><b></b><b></b></i>
@@ -569,22 +604,22 @@
     const sessionsThisMonth = ['f_diagnostico', 'f_costos_1', 'f_eerr_economico', 'f_eerr_financiero', 'f_cashflow']
       .reduce((sum, field) => sum + csmRows.filter((row) => String(row[field] || '').slice(0, 7) === period.key).length, 0);
     const alerts = personal?.isOwner ? [
-      {tone:'warning',icon:'◷',title:'Por conciliar',detail:'Comprobantes que todavía no cuentan como cobro',value:personal.summary.pendingCount},
-      {tone:'danger',icon:'!',title:'Comprobantes rebotados',detail:'Revisar y corregir con el equipo',value:personal.summary.bouncedCount},
-      {tone:'info',icon:'↗',title:'Todas las ventas',detail:'Visión completa de la empresa en el mes',value:personal.summary.salesCount}
+      {tone:'warning',icon:'clock',title:'Por conciliar',detail:'Comprobantes que todavía no cuentan como cobro',value:personal.summary.pendingCount},
+      {tone:'danger',icon:'alert',title:'Comprobantes rebotados',detail:'Revisar y corregir con el equipo',value:personal.summary.bouncedCount},
+      {tone:'info',icon:'trend',title:'Todas las ventas',detail:'Visión completa de la empresa en el mes',value:personal.summary.salesCount}
     ] : user.role === 'csm' ? [
-      { tone: 'danger', icon: '!', title: 'Onboarding del mes sin diagnóstico', detail: 'Vieron el video este mes y aún no tienen sesión', value: missingDiagnosis.length },
-      { tone: 'warning', icon: '◷', title: 'Sesiones del mes', detail: 'Según la fecha real de cada hito', value: sessionsThisMonth }
+      { tone: 'danger', icon: 'alert', title: 'Onboarding del mes sin diagnóstico', detail: 'Vieron el video este mes y aún no tienen sesión', value: missingDiagnosis.length },
+      { tone: 'warning', icon: 'clock', title: 'Sesiones del mes', detail: 'Según la fecha real de cada hito', value: sessionsThisMonth }
     ] : [
-      { tone: 'danger', icon: '$', title: 'Tu comisión del mes', detail: 'Cálculo privado de tu usuario', value: personal?.summary?.totalCommission ? 'OK' : '—' },
-      { tone: 'warning', icon: '▤', title: 'Tus operaciones', detail: 'Operaciones comisionables del mes', value: personal?.summary?.transactionCount || 0 },
+      { tone: 'danger', icon: 'wallet', title: 'Tu comisión del mes', detail: 'Cálculo privado de tu usuario', value: personal?.summary?.totalCommission ? 'OK' : '—' },
+      { tone: 'warning', icon: 'receipt', title: 'Tus operaciones', detail: 'Operaciones comisionables del mes', value: personal?.summary?.transactionCount || 0 },
       nahuelDashboard
-        ? { tone: 'info', icon: '↗', title: 'Tus ventas Club', detail: 'Ventas Club del mes en curso', value: personal?.summary?.clubSales || 0 }
-        : { tone: 'info', icon: '↗', title: 'Closers en ranking', detail: 'Con actividad este mes', value: rankingRows.length }
+        ? { tone: 'info', icon: 'trend', title: 'Tus ventas Club', detail: 'Ventas Club del mes en curso', value: personal?.summary?.clubSales || 0 }
+        : { tone: 'info', icon: 'trend', title: 'Closers en ranking', detail: 'Con actividad este mes', value: rankingRows.length }
     ];
     refs.alerts.innerHTML = alerts.map((alert) => `
       <div class="dashboard-alert dashboard-alert-${alert.tone}">
-        <span>${escapeHtml(alert.icon)}</span>
+        <span aria-hidden="true">${dashboardIcon(alert.icon)}</span>
         <div><strong>${escapeHtml(alert.title)}</strong><small>${escapeHtml(alert.detail)}</small></div>
         <b>${escapeHtml(alert.value)}</b>
       </div>
@@ -596,7 +631,7 @@
       const s=personal.summary,previous=previousPersonal?.summary || {};
       return [
         ['Facturación registrada','facturacionUsd','usd'],['Cash neto conciliado','cashUsd','usd'],['Ventas registradas','salesCount','integer'],['Disponible antes de otros gastos','availableArs','ars']
-      ].map(([label,key,format])=>({icon:'↗',label,value:format==='usd'?formatUsd(s[key]):format==='ars'?formatArs(s[key]):formatInteger(s[key]),numericValue:s[key],format,comparison:buildComparison(s[key],previous[key],{available:comparisonAvailable}),actionLabel:'Ver todas las ventas y el radar de ingresos',href:`/views/area-comercial.html?mes=${encodeURIComponent(period.key)}`}));
+      ].map(([label,key,format])=>({icon:'trend',label,value:format==='usd'?formatUsd(s[key]):format==='ars'?formatArs(s[key]):formatInteger(s[key]),numericValue:s[key],format,comparison:buildComparison(s[key],previous[key],{available:comparisonAvailable}),actionLabel:'Ver todas las ventas y el radar de ingresos',href:`/views/area-comercial.html?mes=${encodeURIComponent(period.key)}`}));
     }
 
     const personalRow = rows.find((row) => normalize(row.closer) === normalize(personal?.person));
@@ -627,11 +662,11 @@
     const commission = safeNumber(personal?.summary?.totalCommission);
     const previousCommission = safeNumber(previousPersonal?.summary?.totalCommission);
     return [
-      { icon: '$', label: personal?.commissionArea ? `Facturación neta · ${personal.commissionArea}` : isPersonal ? 'Tu facturación neta del mes' : 'Facturación del mes', value: formatUsd(facturacion), numericValue: facturacion, format: 'usd', comparison: buildComparison(facturacion, previousFacturacion, { available: comparisonAvailable }) },
-      { icon: '↗', label: personal?.commissionArea ? `CC neto · ${personal.commissionArea}` : isPersonal ? 'Tu cash neto' : 'Cash collected', value: formatUsd(cash), numericValue: cash, format: 'usd', comparison: buildComparison(cash, previousCash, { available: comparisonAvailable }) },
-      { icon: '▥', label: personal?.commissionArea ? `Ventas · ${personal.commissionArea}` : isPersonal ? 'Tus ventas' : 'Ventas del mes', value: formatInteger(sales), numericValue: sales, format: 'integer', comparison: buildComparison(sales, previousSales, { kind: 'count', available: comparisonAvailable }) },
+      { icon: 'wallet', label: personal?.commissionArea ? `Facturación neta · ${personal.commissionArea}` : isPersonal ? 'Tu facturación neta del mes' : 'Facturación del mes', value: formatUsd(facturacion), numericValue: facturacion, format: 'usd', comparison: buildComparison(facturacion, previousFacturacion, { available: comparisonAvailable }) },
+      { icon: 'trend', label: personal?.commissionArea ? `CC neto · ${personal.commissionArea}` : isPersonal ? 'Tu cash neto' : 'Cash collected', value: formatUsd(cash), numericValue: cash, format: 'usd', comparison: buildComparison(cash, previousCash, { available: comparisonAvailable }) },
+      { icon: 'chart', label: personal?.commissionArea ? `Ventas · ${personal.commissionArea}` : isPersonal ? 'Tus ventas' : 'Ventas del mes', value: formatInteger(sales), numericValue: sales, format: 'integer', comparison: buildComparison(sales, previousSales, { kind: 'count', available: comparisonAvailable }) },
       {
-        icon: '★',
+        icon: 'award',
         label: personal?.commissionBreakdown ? 'Comisión total · Marketing + Closer' : personal?.commissionArea ? `Comisión ${personal.commissionArea}` : personal?.summary ? 'Tu comisión calculada' : 'Posición destacada',
         value: personal?.summary
           ? formatArs(commission)
@@ -645,8 +680,8 @@
         href: personal?.summary ? `/views/area-comercial.html?mes=${encodeURIComponent(period.key)}` : ''
       }
       ,...(personal?.commissionBreakdown ? [
-        {icon:'$',label:'Comisión como closer',value:formatArs(personal.commissionBreakdown.closer),numericValue:personal.commissionBreakdown.closer,format:'ars'},
-        {icon:'$',label:'Comisión de Marketing',value:formatArs(personal.commissionBreakdown.marketing),numericValue:personal.commissionBreakdown.marketing,format:'ars'}
+        {icon:'wallet',label:'Comisión como closer',value:formatArs(personal.commissionBreakdown.closer),numericValue:personal.commissionBreakdown.closer,format:'ars'},
+        {icon:'wallet',label:'Comisión de Marketing',value:formatArs(personal.commissionBreakdown.marketing),numericValue:personal.commissionBreakdown.marketing,format:'ars'}
       ] : [])
     ];
   }
@@ -663,10 +698,10 @@
     const previousCashflow = rows.filter((row) => isPreviousMonth(row.f_cashflow)).length;
     const pendingDiagnosis = rows.filter(row => isCurrentMonth(row.f_onboarding) && !row.f_diagnostico).length;
     return [
-      { icon: '✓', label: 'Sesiones del mes', value: formatInteger(sessions), numericValue: sessions, comparison: buildComparison(sessions, previousSessions, { kind: 'count', noun: 'sesión', nounPlural: 'sesiones' }) },
-      { icon: '◇', label: 'Diagnósticos realizados', value: formatInteger(diagnoses), numericValue: diagnoses, comparison: buildComparison(diagnoses, previousDiagnoses, { kind: 'count', noun: 'diagnóstico', nounPlural: 'diagnósticos' }) },
-      { icon: '$', label: 'Sesiones de cashflow', value: formatInteger(cashflow), numericValue: cashflow, comparison: buildComparison(cashflow, previousCashflow, { kind: 'count', noun: 'sesión', nounPlural: 'sesiones' }) },
-      { icon: '!', label: 'Onboarding del mes sin diagnóstico', value: formatInteger(pendingDiagnosis), numericValue: pendingDiagnosis, comparison: { text: 'Según la fecha en que vieron el video', tone: pendingDiagnosis ? 'negative' : 'positive' } }
+      { icon: 'check', label: 'Sesiones del mes', value: formatInteger(sessions), numericValue: sessions, comparison: buildComparison(sessions, previousSessions, { kind: 'count', noun: 'sesión', nounPlural: 'sesiones' }) },
+      { icon: 'compass', label: 'Diagnósticos realizados', value: formatInteger(diagnoses), numericValue: diagnoses, comparison: buildComparison(diagnoses, previousDiagnoses, { kind: 'count', noun: 'diagnóstico', nounPlural: 'diagnósticos' }) },
+      { icon: 'wallet', label: 'Sesiones de cashflow', value: formatInteger(cashflow), numericValue: cashflow, comparison: buildComparison(cashflow, previousCashflow, { kind: 'count', noun: 'sesión', nounPlural: 'sesiones' }) },
+      { icon: 'alert', label: 'Onboarding del mes sin diagnóstico', value: formatInteger(pendingDiagnosis), numericValue: pendingDiagnosis, comparison: { text: 'Según la fecha en que vieron el video', tone: pendingDiagnosis ? 'negative' : 'positive' } }
     ];
   }
 
@@ -692,12 +727,14 @@
       const nahuelDashboard = isNahuelUser(user);
       const areaAccount = ['belenherrera.gestion@gmail.com','walteralegre56@gmail.com','leonardoalaniz19@gmail.com'].includes(String(user.email||'').toLowerCase());
       const commercialAccess = areaAccount || ['total', 'comercial'].includes(user.role);
+      const previousRequests = Promise.allSettled([
+        rankingAccess && !nahuelDashboard ? window.metricasApi.fetchRows('ranking_closers_mensual', { limit: 50, orderBy: 'ranking_posicion', orderDir: 'asc', eq_anio: previousPeriod.year, eq_mes: previousPeriod.month }) : Promise.resolve({ rows: [] }),
+        commercialAccess ? window.metricasApi.fetchMyCommercialArea(previousPeriod.key) : Promise.resolve(null)
+      ]);
       const requests = await Promise.allSettled([
         rankingAccess && !nahuelDashboard ? window.metricasApi.fetchRows('ranking_closers_mensual', { limit: 50, orderBy: 'ranking_posicion', orderDir: 'asc', eq_anio: period.year, eq_mes: period.month }) : Promise.resolve({ rows: [] }),
         commercialAccess ? window.metricasApi.fetchMyCommercialArea(period.key) : Promise.resolve(null),
-        csmAccess ? window.metricasApi.fetchAllRows('csm', { limit: 1000 }) : Promise.resolve({ rows: [] }),
-        rankingAccess && !nahuelDashboard ? window.metricasApi.fetchRows('ranking_closers_mensual', { limit: 50, orderBy: 'ranking_posicion', orderDir: 'asc', eq_anio: previousPeriod.year, eq_mes: previousPeriod.month }) : Promise.resolve({ rows: [] }),
-        commercialAccess ? window.metricasApi.fetchMyCommercialArea(previousPeriod.key) : Promise.resolve(null)
+        csmAccess ? window.metricasApi.fetchAllRows('csm', { limit: 1000 }) : Promise.resolve({ rows: [] })
       ]);
       const value = (index, fallback) => requests[index].status === 'fulfilled' ? requests[index].value : fallback;
       const rankingRows = getRealRankingRows(value(0, { rows: [] }).rows || []);
@@ -707,16 +744,19 @@
       const csmByClient = new Map();
       for (const row of value(2, { rows: [] }).rows || []) { const key=row.ghlid||row.id,old=csmByClient.get(key);if(!old||String(row.updated_at||'')>String(old.updated_at||'')) csmByClient.set(key,row); }
       const csmRows = [...csmByClient.values()];
-      const previousRankingRows = getRealRankingRows(value(3, { rows: [] }).rows || []);
-      const previousPersonal = value(4, null);
-      const comparisonAvailable = personal?.summary
-        ? requests[4].status === 'fulfilled'
-        : requests[3].status === 'fulfilled';
-      const kpis = user.role === 'csm'
-        ? csmKpis(csmRows)
-        : commercialKpis(rankingRows, personal, previousRankingRows, previousPersonal, comparisonAvailable);
-
-      if (user.role === 'csm' && personal?.commissionArea) kpis.push(...commercialKpis([], personal, [], previousPersonal, comparisonAvailable));
+      const makeKpis = (previousRankingRows = [], previousPersonal = null, comparisonAvailable = false) => {
+        const items = user.role === 'csm'
+          ? csmKpis(csmRows)
+          : commercialKpis(rankingRows, personal, previousRankingRows, previousPersonal, comparisonAvailable);
+        if (user.role === 'csm' && personal?.commissionArea) items.push(...commercialKpis([], personal, [], previousPersonal, comparisonAvailable));
+        return items;
+      };
+      const kpis = makeKpis();
+      kpis.forEach((item, index) => {
+        if (item.comparison && item.numericValue != null && (user.role !== 'csm' || index >= 4)) {
+          item.comparison = { text: `Comparando con ${previousMonthName}…`, tone: 'neutral', pending: true };
+        }
+      });
       renderDynamicHeader(user, kpis);
       renderKpis(kpis);
       if (user.role === 'csm') { refs.ranking.innerHTML = ''; }
@@ -726,6 +766,18 @@
       renderMonthlyInsight(kpis, user);
       window.requestAnimationFrame(() => document.body.classList.add('dashboard-content-ready'));
       closeWelcomeLoader();
+      // Update only comparison text; keep the current values and navigation usable.
+      const previous = await previousRequests;
+      const previousRankingRows = getRealRankingRows(previous[0].status === 'fulfilled' ? previous[0].value.rows || [] : []);
+      const previousPersonal = previous[1].status === 'fulfilled' ? previous[1].value : null;
+      const comparisonAvailable = personal?.summary ? Boolean(previousPersonal?.summary) : previous[0].status === 'fulfilled';
+      const comparedKpis = makeKpis(previousRankingRows, previousPersonal, comparisonAvailable);
+      refs.kpis.querySelectorAll('.dashboard-kpi-comparison').forEach((node, index) => {
+        const comparison = comparedKpis[index]?.comparison || { text: '', tone: 'neutral' };
+        node.textContent = comparison.text;
+        node.className = `dashboard-kpi-comparison dashboard-kpi-comparison-${comparison.tone}`;
+      });
+      renderMonthlyInsight(comparedKpis, user);
     } catch (error) {
       refs.kpis.innerHTML = '<div class="dashboard-panel-empty">No se pudieron cargar los indicadores.</div>';
       refs.ranking.innerHTML = '<div class="dashboard-panel-empty">No se pudo cargar el ranking.</div>';

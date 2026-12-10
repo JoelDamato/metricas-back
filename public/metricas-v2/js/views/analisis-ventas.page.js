@@ -34,6 +34,14 @@ const ANALYSIS_SECTIONS = [
   }
 ];
 
+// Fetch only what the summaries and client detail use. The year selector needs
+// just the date, sale type and product to preserve the same historical options.
+const SALES_ANALYSIS_DETAIL_COLUMNS = [
+  'tipo', 'producto_format', 'responsable_venta', 'creado_por', 'facturacion',
+  'cash_collected_neto_total', 'cash_collected_total', 'cash_collected_neto', 'cash_collected',
+  'cliente', 'cliente_format', 'mail', 'comprobante', 'ghlid'
+];
+
 function formatCurrency(value) {
   return new Intl.NumberFormat('es-AR', {
     style: 'currency',
@@ -79,9 +87,7 @@ function getSessionResponsibleName() {
 async function ensureSessionUser() {
   if (window.metricasAuthUser) return window.metricasAuthUser;
   try {
-    const response = await fetch('/api/metricas/auth/session', { credentials: 'same-origin' });
-    if (!response.ok) return null;
-    const data = await response.json();
+    const data = await window.http.getJson('/api/metricas/auth/session');
     if (data?.user) {
       window.metricasAuthUser = data.user;
       return data.user;
@@ -417,9 +423,10 @@ function getYearOptions(baseYear, availableYears = []) {
   return [...years].sort((a, b) => b - a);
 }
 
-async function fetchRowsForDateField({ from, to, dateField, orderDir = 'asc' }) {
+async function fetchRowsForDateField({ from, to, dateField, orderDir = 'asc', includeDetails = true }) {
   const response = await window.metricasApi.fetchAllRows('comprobantes', {
     limit: 1000,
+    select: [dateField, ...(includeDetails ? SALES_ANALYSIS_DETAIL_COLUMNS : ['tipo', 'producto_format'])].join(','),
     from,
     to,
     dateField,
@@ -439,7 +446,8 @@ async function initYearFilter() {
       from: discoveryFrom,
       to: discoveryTo,
       dateField: section.dateField,
-      orderDir: 'desc'
+      orderDir: 'desc',
+      includeDetails: false
     })
   )));
 

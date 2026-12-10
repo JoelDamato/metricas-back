@@ -60,6 +60,23 @@ async function metricasPageGuard(req, res, next) {
   }
 }
 
+// Buscar por nombre, mail o teléfono expone datos personales: sólo con sesión y con
+// acceso a la página «Estado del contacto».
+async function contactSearchGuard(req, res, next) {
+  try {
+    if (!req.authUser) req.authUser = authService.getSessionUserFromRequest(req);
+    if (!req.authUser) return res.status(401).json({ ok: false, message: 'Sesión requerida' });
+    const freshUser = await hydrateAuthUser(req);
+    if (!freshUser) return res.status(401).json({ ok: false, message: 'Sesión requerida' });
+    if (!access.canAccessPageForUser(freshUser, 'estado-contacto-comisiones.html')) {
+      return res.status(403).json({ ok: false, message: 'Sin permiso para buscar contactos' });
+    }
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
 async function metricasApiGuard(req, res, next) {
   try {
     const reqPath = String(req.path || '');
@@ -86,8 +103,17 @@ async function metricasApiGuard(req, res, next) {
       return res.status(401).json({ ok: false, message: 'Sesión requerida' });
     }
 
-    if (access.isTrainingOnlyUser(req.authUser) && !/^\/recordings(?:\/|$)/.test(reqPath) && !(reqPath === '/launch-gifts' && req.method === 'GET')) {
+    const isOwnMegAttempt = (req.method === 'GET' && reqPath === '/training/meg/status')
+      || (req.method === 'POST' && ['/training/meg/start', '/training/meg/save', '/training/meg/submit'].includes(reqPath));
+    if (access.isTrainingOnlyUser(req.authUser) && !/^\/recordings(?:\/|$)/.test(reqPath) && !/^\/retargeting(?:\/|$)/.test(reqPath) && !(reqPath === '/launch-gifts' && req.method === 'GET') && !isOwnMegAttempt) {
       return res.status(403).json({ ok: false, message: 'Tu cuenta tiene acceso a capacitaciones y grabaciones.' });
+    }
+
+    if (reqPath === '/training/meg' || reqPath.startsWith('/training/meg/')) {
+      if (!access.canAccessPageForUser(req.authUser, 'evaluacion-meg.html')) {
+        return res.status(403).json({ ok: false, message: 'Sin acceso a la evaluación MEG.' });
+      }
+      return next();
     }
 
     if (reqPath === '/views') {
@@ -274,5 +300,6 @@ async function metricasApiGuard(req, res, next) {
 module.exports = {
   attachAuthUser,
   metricasPageGuard,
-  metricasApiGuard
+  metricasApiGuard,
+  contactSearchGuard
 };

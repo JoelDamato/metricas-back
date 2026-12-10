@@ -5,52 +5,79 @@ const service=require('../metricasv2/services/supabase.service');
 const access=require('../auth/access');
 const model=require('./model');
 const bookings=require('./webinar-bookings');
+const webinarDoc=require('./webinar-doc');
+const webinarLive=require('./webinar-live');
 const cash=require('./cash-collected');
+const CRM_CACHE_MS = 30_000;
+const CRM_RETRY_COOLDOWN_MS = 60_000;
+
+function crmUnavailable() {
+  return Object.assign(new Error('El CRM de lanzamientos no está disponible. Volvé a intentarlo en un minuto.'), {
+    statusCode: 503
+  });
+}
+
 function createEventFunnelReader() {
   let crmCache;
   let crmRequest;
-  const readReceipts=cash.createReceiptReader();
+  let crmRetryAt = 0;
+  const readReceipts = cash.createReceiptReader();
+  const readCohortSales = cash.createCohortSalesReader();
 
-  function readEventCrm() {
-    if (crmCache && Date.now() - crmCache.fetchedAt < 30_000) return crmCache.records;
-    if (!crmRequest) {
-      crmRequest = axios.get(env.supabaseUrl + '/rest/v1/rpc/commercial_webinar_crm_read', {
-        headers:headers(), timeout:33000
-      }).then(({data})=>{
-        if (!Array.isArray(data?.agendas) || !Array.isArray(data?.sales)) {
-          throw new Error('La consulta del CRM devolvió datos incompletos.');
-        }
-        crmCache={records:data,fetchedAt:Date.now()};
-        return data;
-      }).catch(()=>{
-        throw Object.assign(new Error('No se pudieron consultar los registros de lanzamiento en el CRM.'),{statusCode:502});
-      }).finally(()=>{crmRequest=null;});
-    }
+  async function cashDetails(sales, agendas, bookingRows, webinar, cohortRows, refresh) {
+    const receipts = await readReceipts(sales, {refresh});
+    return cash.details(receipts, sales, agendas, bookingRows, webinar, new Date(), cohortRows);
+  }
+
+  async function readEventCrm() {
+    const now = Date.now();
+    if (crmCache && now - crmCache.fetchedAt < CRM_CACHE_MS) return crmCache.records;
+    if (now < crmRetryAt) throw crmUnavailable();
+    if (crmRequest) return crmRequest;
+
+    crmRequest = axios.get(env.supabaseUrl + '/rest/v1/rpc/commercial_webinar_crm_read', {
+      headers: headers(), timeout: 33000
+    }).then(({ data }) => {
+      if (!Array.isArray(data?.agendas) || !Array.isArray(data?.sales)) {
+        throw new Error('La consulta del CRM devolvió datos incompletos.');
+      }
+      crmCache = { records: data, fetchedAt: Date.now() };
+      return data;
+    }).catch(() => {
+      crmRetryAt = Date.now() + CRM_RETRY_COOLDOWN_MS;
+      throw crmUnavailable();
+    }).finally(() => {
+      crmRequest = null;
+    });
     return crmRequest;
   }
 
-  return async function readEventFunnel(webinar, requireCrm=false, includeCash=false) {
-    const crmPromise=Promise.resolve(readEventCrm());
-    const crmRead=webinar===bookings.WEBINAR&&!requireCrm
-      ? optionalRead(crmPromise,4000) : crmPromise;
-    const cashPromise=includeCash?crmPromise.then(crm=>readReceipts(crm.sales)):null;
-    const [crm,snapshot,receipts]=await Promise.all([
-      crmRead,bookings.getSnapshot(),
-      includeCash&&!requireCrm?optionalRead(cashPromise,4000):cashPromise
-    ]);
-    let cashDetails=null;
-    if(includeCash&&crm&&receipts!==null) {
-      try { cashDetails=cash.details(receipts,crm.sales,crm.agendas,snapshot.rows,webinar); }
-      catch(error) { if(requireCrm)throw error; }
+  return async function readEventFunnel(webinar, requireCrm=false, {refresh=false,includeCash=false}={}) {
+    if (webinar===webinarDoc.WEBINAR) {
+      const current = await webinarLive.getSnapshot({refresh});
+      if (!includeCash) return current;
+      // Live GHL sales are person summaries, so cash independently reads the
+      // real sale IDs. A cash outage must not erase the current live funnel.
+      const pendingCash = readCohortSales(current.agendas, {refresh}).then(sales =>
+        cashDetails(sales, current.agendas, current.agendas, webinar, current.agendas, refresh));
+      return {...current, cashDetails: requireCrm ? await pendingCash : await optionalRead(pendingCash, 4000)};
     }
+    const [crm,snapshot,currentWebinar2]=await Promise.all([
+      readEventCrm(),bookings.getSnapshot(),webinarLive.getSnapshot({refresh})
+    ]);
+    // The verified cohort belongs to Webinar 2 once, including new explicitly
+    // attributed people. Earlier appointments of the same person remain intact.
+    const cohort=new Set(currentWebinar2.agendas.map(row=>row.ghlid));
+    const inCurrentCohort=(ghlid,date)=>cohort.has(ghlid)&&String(date||'').slice(0,10)>='2026-11-25';
+    const pendingCash = includeCash
+      ? cashDetails(crm.sales, crm.agendas, snapshot.rows, webinar, currentWebinar2.agendas, refresh) : null;
     return {
-      agendas:bookings.scopedRows(crm?.agendas || [],snapshot.rows,webinar),
-      sales:bookings.scopedSales(crm?.sales || [],crm?.agendas || [],snapshot.rows,webinar),
-      crmAvailable:Boolean(crm),
-      cashDetails,
-      bookingTotals:webinar===bookings.WEBINAR
-        ? {confirmed_at_cutoff:bookings.LIVE_CUTOFF.confirmed,
-          reservation_count:snapshot.rows.filter(row=>row.aplica==='Aplica').length,verified_at:snapshot.verifiedAt} : null
+      agendas:bookings.scopedRows(crm.agendas,snapshot.rows,webinar)
+        .filter(row=>!inCurrentCohort(row.ghlid,row.fecha_llamada || row.fecha_agenda)),
+      sales:bookings.scopedSales(crm.sales,crm.agendas,snapshot.rows,webinar)
+        .filter(row=>!inCurrentCohort(row.ghlid,row.fecha_de_agendamiento)),
+      crmAvailable:true,bookingTotals:null,docTotals:null,liveTotals:null,
+      ...(includeCash ? {cashDetails: requireCrm ? await pendingCash : await optionalRead(pendingCash, 4000)} : {})
     };
   };
 
@@ -95,7 +122,7 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
     const {month,channel,webinar,event}=model.scope(req.query);
     if(isCash) {
       if(!event)throw Object.assign(new Error('Elegí un lanzamiento para consultar sus cobros.'),{statusCode:400});
-      const details=(await readEventFunnel(webinar,true,true)).cashDetails;
+      const details=(await readEventFunnel(webinar,true,{includeCash:true,refresh:req.query.refresh==='1'})).cashDetails;
       return res.json({ok:true,stage,details,count:details.length,
         total:cash.roundTotal(details.reduce((sum,row)=>sum+row.amount,0))});
     }
@@ -132,14 +159,24 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
   } catch (error) {
     next(error);
   }
-});router.get('/history',async(req,res,next)=>{try{const channel=model.channelKey(req.query.channel);if(model.webinarKey(req.query.webinar)!=='all')throw Object.assign(new Error('La comparación mensual corresponde al acumulado, no a un lanzamiento.'),{statusCode:400});const year=Number(req.query.year);model.monthKey(`${year}-01`);const records=await rows(year);const months=await Promise.all(Array.from({length:12},async(_,i)=>{const month=`${year}-${String(i+1).padStart(2,'0')}`;return {month,target:await read(month,channel),...model.aggregate(model.channelRows(records.filter(r=>Number(r.mes)===i+1),channel))};}));res.json({ok:true,months});}catch(e){next(e);}});router.get('/',async(req,res,next)=>{try{
+});router.get('/comparison',async(req,res,next)=>{try{
+  if(!canViewLeads(req.authUser))return res.status(403).json({ok:false,message:'Sin permiso para ver el detalle de agendas.'});
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date());
+  const ids=['webinar-1',webinarDoc.WEBINAR];
+  const funnels=await Promise.all(ids.map(id=>readEventFunnel(id,true,{refresh:req.query.refresh==='1'})));
+  res.json({ok:true,webinars:ids.map((id,i)=>({id,label:model.WEBINARS.find(w=>w.id===id).label,
+    source:id===webinarDoc.WEBINAR?'ghl':'crm',docTotals:funnels[i].docTotals||null,liveTotals:funnels[i].liveTotals||null,
+    ...model.launchComparison(model.channelRows(funnels[i].agendas,'lanzamiento'),model.channelRows(funnels[i].sales,'lanzamiento'),today)})),
+    consultedAt:new Date().toISOString()});
+}catch(e){next(e);}});router.get('/history',async(req,res,next)=>{try{const channel=model.channelKey(req.query.channel);if(model.webinarKey(req.query.webinar)!=='all')throw Object.assign(new Error('La comparación mensual corresponde al acumulado, no a un lanzamiento.'),{statusCode:400});const year=Number(req.query.year);model.monthKey(`${year}-01`);const records=await rows(year);const months=await Promise.all(Array.from({length:12},async(_,i)=>{const month=`${year}-${String(i+1).padStart(2,'0')}`;return {month,target:await read(month,channel),...model.aggregate(model.channelRows(records.filter(r=>Number(r.mes)===i+1),channel))};}));res.json({ok:true,months});}catch(e){next(e);}});router.get('/',async(req,res,next)=>{try{
   const {channel,month,webinar,event}=model.scope(req.query);
   const [year,m]=month.split('-').map(Number);
+  // Total tiene metas mensuales propias; nunca hereda metas de otro canal o evento.
   const targetRead=webinar==='unassigned'?null:read(month,channel,webinar);
   const [target,records,eventFunnel]=await Promise.all([
     webinar===bookings.WEBINAR?optionalRead(targetRead,4000):targetRead,
     event?null:rows(year,m),
-    event?readEventFunnel(webinar,false,true):null
+    event?readEventFunnel(webinar,false,{refresh:req.query.refresh==='1',includeCash:true}):null
   ]);
   const result=model.aggregate(model.channelRows(eventFunnel?eventSummary(eventFunnel):records,channel));
   if(event)cash.addSummary(result,eventFunnel.cashDetails);
@@ -149,12 +186,13 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
       Object.assign(item,{sales:null,billing:null,closing:null,ticket:null});
     }
   }
-  res.json({ok:true,month,channel,webinar,event,webinars:model.WEBINARS,target,bookingTotals:eventFunnel?.bookingTotals || null,crmAvailable,
-    cashAvailable:event?eventFunnel.cashDetails!==null:false,
-    legacyTarget:event?null:target||await read(month,channel==='evergreen'?'lanzamiento':'evergreen')?null:await read(month),
+  res.json({ok:true,month,channel,webinar,event,webinars:model.WEBINARS,target,bookingTotals:eventFunnel?.bookingTotals || null,docTotals:eventFunnel?.docTotals || null,liveTotals:eventFunnel?.liveTotals || null,crmAvailable,
+    ...(event ? {cashAvailable:Array.isArray(eventFunnel.cashDetails)} : {}),
+    legacyTarget:event||channel==='total'?null:target||await read(month,channel==='evergreen'?'lanzamiento':'evergreen')?null:await read(month),
     ...result,
     canEdit:crmAvailable&&canEdit(req.authUser)&&webinar!=='unassigned',canViewLeads:canViewLeads(req.authUser),
-    canViewStages:{agendas:canViewLeads(req.authUser),calls:canViewLeads(req.authUser),sales:crmAvailable&&canViewSales(req.authUser),billing:crmAvailable&&canViewSales(req.authUser),cashCollected:Boolean(event)&&eventFunnel.cashDetails!==null&&canViewSales(req.authUser)},
+    canViewStages:{agendas:canViewLeads(req.authUser),calls:canViewLeads(req.authUser),sales:crmAvailable&&canViewSales(req.authUser),billing:crmAvailable&&canViewSales(req.authUser),
+      ...(event ? {cashCollected:Array.isArray(eventFunnel.cashDetails)&&canViewSales(req.authUser)} : {})},
     team:model.TEAM,consultedAt:new Date().toISOString()});
 }catch(e){next(e);}});
 router.post('/',async(req,res,next)=>{try{

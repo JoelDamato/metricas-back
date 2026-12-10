@@ -121,3 +121,7 @@ const leadAgingTimer = setInterval(async () => {
   finally { leadAgingRunning = false; }
 }, 3600000);
 leadAgingTimer.unref();
+
+// Close completed agenda months at the first minute of day 1 in Argentina.
+// Startup recovery and the database's insert-once RPC make retries safe.
+require('./modules/settlements/monthly-close').start();

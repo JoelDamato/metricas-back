@@ -562,6 +562,7 @@ async function loadAgendaData(range) {
     }),
     window.metricasApi.fetchAllRows('leads_raw', {
       limit: 1000,
+      select: 'closer,agendo,aplica,llamada_meg',
       from: range.from,
       to: range.to,
       dateField: 'fecha_llamada'
@@ -626,14 +627,18 @@ async function loadVentasData(range) {
   }));
 }
 
-async function fetchCashRows(range) {
-  const response = await window.metricasApi.fetchAllRows('comprobantes', {
+function fetchAccreditationComprobantes(range) {
+  return window.metricasApi.fetchAllRows('comprobantes', {
     limit: 1000,
     from: range.from,
     to: range.to,
     dateField: 'f_acreditacion',
     select: 'responsable_venta,creado_por,producto_format,f_acreditacion,cash_collected_neto,cash_collected_neto_ars,cash_collected,cash_collected_ars,estado,rebotar_pago'
   });
+}
+
+async function fetchCashRows(range, responsePromise = fetchAccreditationComprobantes(range)) {
+  const response = await responsePromise;
 
   return (response.rows || [])
     .filter((row) => !normalizeText(row.producto_format).includes('club') && normalizeText(row.estado) === 'conciliado' && !['true','1'].includes(String(row.rebotar_pago).toLowerCase()))
@@ -691,13 +696,8 @@ function orderComprobanteStates(states) {
   });
 }
 
-async function loadComprobantesData(range) {
-  const response = await window.metricasApi.fetchAllRows('comprobantes', {
-    limit: 1000,
-    from: range.from,
-    to: range.to,
-    dateField: 'f_acreditacion'
-  });
+async function loadComprobantesData(range, responsePromise = fetchAccreditationComprobantes(range)) {
+  const response = await responsePromise;
 
   const map = new Map();
   const states = new Set();
@@ -882,13 +882,16 @@ async function loadReportes() {
   status.textContent = 'Cargando reportes...';
 
   try {
+    // Compartir sólo esta lectura: el conteo conserva todos los estados y el cash
+    // aplica por separado sus reglas de conciliación y rebotes.
+    const accreditationRequest = fetchAccreditationComprobantes(range);
     const [permissions, cashPremioResponse, agendaResumen, ventasResumen, cashRows, comprobantesData] = await Promise.all([
       loadAuthPermissions(),
       window.metricasApi.fetchReportesPremioConfig(),
       loadAgendaData(range),
       loadVentasData(range),
-      fetchCashRows(range),
-      loadComprobantesData(range)
+      fetchCashRows(range, accreditationRequest),
+      loadComprobantesData(range, accreditationRequest)
     ]);
 
     const cashPremioConfig = cashPremioResponse?.config || { cash_collected_premio_pct: DEFAULT_CASH_PREMIO_PCT };

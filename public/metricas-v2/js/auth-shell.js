@@ -43,6 +43,9 @@
       settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6 1.7 1.7 0 0 0 10 3v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>',
       moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.2A8 8 0 0 1 8.8 4 8 8 0 1 0 20 15.2Z"/></svg>',
       sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+      menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+      close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+      chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8m-8 3h5"/></svg>',
       logout: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m4-4 4-4-4-4m4 4H8"/></svg>'
     };
     return icons[name] || icons.dashboard;
@@ -68,7 +71,8 @@
     const width = shell && !isMobile ? Math.ceil(shell.getBoundingClientRect().width) : 0;
     document.documentElement.style.setProperty('--metricas-shell-offset', '0px');
     document.documentElement.style.setProperty('--metricas-sidebar-width', `${width}px`);
-    if (shell) document.body.style.paddingTop = isMobile ? `${Math.ceil(shell.getBoundingClientRect().bottom) + 16}px` : '';
+    const mobileBar = shell?.querySelector('.auth-mobile-bar');
+    if (shell) document.body.style.paddingTop = isMobile ? `${Math.ceil((mobileBar || shell).getBoundingClientRect().bottom) + 12}px` : '';
   }
 
   function renderGhlContactCell(label, ghlId) {
@@ -266,10 +270,11 @@
   }
 
   try {
-    const response = await fetch('/api/metricas/auth/session', { credentials: 'same-origin' });
-    if (!response.ok) return;
-    const data = await response.json();
-    const user = data.user;
+    const data = typeof window.http?.getJson === 'function'
+      ? await window.http.getJson('/api/metricas/auth/session')
+      : await fetch('/api/metricas/auth/session', { credentials: 'same-origin', cache: 'no-store' })
+        .then(response => response.ok ? response.json() : null);
+    const user = data?.user;
     if (!user) return;
     const permissions = user.permissions || {};
     const onlyMarketingAccess = permissions.onlyMarketingAccess === true;
@@ -336,6 +341,14 @@
     shell.innerHTML = `
       <button id="metricasSidebarBackdrop" class="auth-shell-backdrop" type="button" aria-label="Cerrar menú" hidden></button>
       <div class="auth-shell-inner">
+        <div class="auth-mobile-bar">
+          <button id="metricasMobileMenu" class="auth-mobile-menu" type="button" aria-expanded="false" aria-controls="metricasSidebarNav" aria-label="Abrir menú">
+            <span class="auth-mobile-menu-icon" aria-hidden="true">${shellIcon('menu')}</span>
+            <span class="auth-mobile-menu-text">Menú</span>
+          </button>
+          <span class="auth-mobile-title" id="metricasMobileTitle"></span>
+          <span class="auth-mobile-avatar" aria-hidden="true">${initials}</span>
+        </div>
         <nav id="metricasSidebarNav" class="auth-shell-group auth-shell-group--primary auth-sidebar-nav" aria-label="Navegación principal">
           <span class="auth-sidebar-section-label">Navegación</span>
           ${canGoBack ? `<button id="metricasGoBack" class="auth-shell-back-icon auth-sidebar-item" type="button"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('back')}</span><span class="auth-sidebar-label">Volver</span></button>` : ''}
@@ -348,6 +361,8 @@
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/contacto-estado/')}" href="/contacto-estado/"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Estado de contacto</span></a>
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/entrenamiento.html')}" href="/views/entrenamiento.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('training')}</span><span class="auth-sidebar-label">Centro de entrenamiento</span></a>
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/tickets.html')}" href="/views/tickets.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('ticket')}</span><span class="auth-sidebar-label">Central de tickets</span></a>
+          ${permissions.canAccessScalito === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/scalito.html')}" href="/views/scalito.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('chat')}</span><span class="auth-sidebar-label">Scalito</span></a>` : ''}
+          ${permissions.canAccessRetargeting === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/retargeting.html')}" href="/views/retargeting.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Retargeting webinar</span></a>` : ''}
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass(splitToggleHref)}" href="${splitToggleHref}">
             <span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('split')}</span>
             <span class="auth-sidebar-label">${splitToggleLabel}</span>
@@ -384,7 +399,8 @@
       shell.querySelector('#metricasSidebarNav').innerHTML = `
         <span class="auth-sidebar-section-label">Tu formación</span>
         <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/entrenamiento.html')}" href="/views/entrenamiento.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('training')}</span><span class="auth-sidebar-label">Capacitaciones</span></a>
-        <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/grabaciones.html')}" href="/views/grabaciones.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('recordings')}</span><span class="auth-sidebar-label">Grabaciones</span></a>`;
+        <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/grabaciones.html')}" href="/views/grabaciones.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('recordings')}</span><span class="auth-sidebar-label">Grabaciones</span></a>
+        ${permissions.canAccessRetargeting === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/retargeting.html')}" href="/views/retargeting.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Retargeting webinar</span></a>` : ''}`;
     }
     document.body.prepend(shell);
     document.body.classList.add('auth-sidebar-layout');
@@ -504,6 +520,29 @@
         if (window.matchMedia('(max-width: 760px)').matches) setSidebarExpanded(false);
       });
     });
+    const mobileMenuBtn = shell.querySelector('#metricasMobileMenu');
+    const mobileTitle = shell.querySelector('#metricasMobileTitle');
+    if (mobileTitle) {
+      const currentLabel = shell.querySelector('.auth-sidebar-nav .is-current .auth-sidebar-label')?.textContent?.trim();
+      const pageTitle = String(document.title || '').split(/[|·–—]/)[0].trim();
+      mobileTitle.textContent = pageTitle || currentLabel || 'Central';
+    }
+    const setMobileMenu = (open) => {
+      shell.classList.toggle('is-mobile-open', open);
+      document.body.classList.toggle('auth-mobile-menu-open', open);
+      mobileMenuBtn?.setAttribute('aria-expanded', String(open));
+      mobileMenuBtn?.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+      const icon = mobileMenuBtn?.querySelector('.auth-mobile-menu-icon');
+      const text = mobileMenuBtn?.querySelector('.auth-mobile-menu-text');
+      if (icon) icon.innerHTML = shellIcon(open ? 'close' : 'menu');
+      if (text) text.textContent = open ? 'Cerrar' : 'Menú';
+      if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
+    };
+    mobileMenuBtn?.addEventListener('click', () => setMobileMenu(!shell.classList.contains('is-mobile-open')));
+    sidebarBackdrop?.addEventListener('click', () => setMobileMenu(false));
+    shell.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMobileMenu(false)));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMobileMenu(false); });
+    sidebarViewport.addEventListener?.('change', () => { if (!sidebarViewport.matches) setMobileMenu(false); });
     syncShellOffset();
     window.addEventListener('resize', syncSidebarViewport);
     window.addEventListener('scroll', hideSidebarTooltip, true);

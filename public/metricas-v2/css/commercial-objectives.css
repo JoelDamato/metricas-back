@@ -35,4 +35,34 @@ body.commercial-objectives{margin:0;background:#f6f8fc;color:#071730;font-family
 #co-detail-dialog a{color:#0759f7}#co-detail-dialog .co-toolbar label,#co-webinar-control{display:grid;gap:7px}
 @media(max-width:600px){#co-detail-dialog{padding:16px}.co-dialog-header h2{font-size:20px}#co-detail-dialog .co-toolbar{display:grid}}
 
+/* UX 28-11: avisos, plegables, tarjetas por closer y compactación en celular */
+.co-note,.co-empty{background:#eef4ff;border:1px solid #c9dcff;border-radius:12px;padding:12px 16px;margin:14px 0;font-size:14px;line-height:1.55;color:#10243e}
+.co-empty{background:#fff8e6;border-color:#f1d896}
+.co-note details{margin-top:8px;font-size:13px;color:#385b7e}.co-note summary,.co-method summary{cursor:pointer;font-weight:700}
+.co-note details p{margin:8px 0 0}
+.co-method details{border-top:1px solid #e3eaf0;padding:12px 0}.co-method details:first-of-type{margin-top:12px}.co-method summary{color:#10243e;font-size:14px}.co-method details p{margin:10px 0 0}
+.co-closer-cards{display:none}
+.co-channels button{min-height:44px;line-height:1.4;min-width:0;white-space:normal}
+@media(max-width:600px){
+ .co-container{padding:14px 12px 40px}.co-eyebrow{margin-top:14px;font-size:11px}.commercial-objectives h1{font-size:28px;margin:6px 0 8px}.co-intro{font-size:14px;margin:0}
+ .co-channels{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.co-channels button{padding:10px 8px;font-size:13px}
+ .co-channels [data-channel="total"]{grid-column:1/-1}
+ #co-channel-description{font-size:12px;margin:8px 0}
+ .co-toolbar{margin:12px 0;gap:8px}
+ .co-period{display:grid;grid-template-columns:1fr 1fr;width:100%}.co-period select{width:100%;min-height:42px}
+ #co-webinar-control,#co-webinar{width:100%}
+ .co-toolbar>button{flex:1 1 calc(50% - 8px);padding:10px 8px;font-size:13px}
+ #co-status{font-size:12px;min-height:0}
+ .co-month-heading{margin-top:14px;font-size:20px}
+ .co-funnel,.co-rates{grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+ .co-funnel .co-card,.co-rates .co-card{padding:12px}.co-label{font-size:12px}.co-number{font-size:22px!important;margin:8px 0 4px}
+ .co-card .co-meta{font-size:11px;line-height:1.4}.co-progress{margin:8px 0 6px}.co-detail-button{margin-top:10px;padding:8px!important;font-size:12px!important}
+ .co-closer-table{display:none}.co-closer-cards{display:grid;gap:10px}
+ .co-closer-card{border:1px solid #d9e3e9;border-radius:12px;padding:12px}.co-closer-card h3{margin:0 0 8px;font-size:16px}
+ .co-closer-card dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:0}.co-closer-card dt{font-size:11px;color:#617586}.co-closer-card dd{margin:0;font-weight:700;font-size:15px}
+ .co-closer-total{background:#eef4ff;border-color:#c9dcff}
+ #co-detail-dialog .co-scroll{overflow-x:auto}
+}
+
 .co-rates .co-cash-card{border-top-color:#0b8564;background:#f3fbf8}.co-cash-card .co-label,.co-cash-card .co-number{color:#09644d}.co-cash-card .co-meta{color:#466b60}
+@media(max-width:600px){.co-rates .co-cash-card{grid-column:1/-1}}

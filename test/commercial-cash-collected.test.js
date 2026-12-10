@@ -5,6 +5,7 @@ const cash = require('../modules/commercial-objectives/cash-collected');
 const model = require('../modules/commercial-objectives/model');
 const api = require('../modules/commercial-objectives/router');
 const bookings = require('../modules/commercial-objectives/webinar-bookings');
+const webinarLive = require('../modules/commercial-objectives/webinar-live');
 const service = require('../modules/metricasv2/services/supabase.service');
 
 const NOW = new Date('2026-12-09T18:00:00-03:00');
@@ -36,10 +37,18 @@ function request(router, path, authUser = fullUser) {
   });
 }
 
-function sources(t, { sales = [], agendas = [], receipts = [], linked = [], cashError, crmError } = {}) {
+function sources(t, { sales = [], agendas = [], receipts = [], linked = [], cashError, crmError, live } = {}) {
   const calls = [];
   t.mock.timers.enable({ apis: ['Date'], now: NOW.getTime() });
   t.mock.method(bookings, 'getSnapshot', async () => ({ rows: [], verifiedAt: NOW.toISOString() }));
+  const liveSales = sales.filter(row => row.origen === 'Webinar 26/11');
+  t.mock.method(webinarLive, 'getSnapshot', async () => structuredClone(live || {
+    agendas: liveSales.map(row => ({ id:row.ghlid, ghlid:row.ghlid, origen:'Webinar', closer:row.responsable_venta,
+      fecha_agenda:String(row.fecha_de_agendamiento).slice(0,10), fecha_llamada:String(row.fecha_de_agendamiento).slice(0,10),
+      aplica:'Aplica', agendo:'Agendo', llamada_meg:'Efectuada', webinar_id:'webinar-2' })),
+    sales: liveSales.map(row => ({ ...row, id:row.ghlid })),
+    crmAvailable:true, liveTotals:{source:'GoHighLevel',people:liveSales.length}
+  }));
   t.mock.method(axios, 'get', async (url, options) => {
     calls.push({ url, params: options?.params });
     if (url.includes('/storage/')) throw { response: { status: 404 } };
@@ -47,12 +56,21 @@ function sources(t, { sales = [], agendas = [], receipts = [], linked = [], cash
       if (crmError) throw crmError;
       return { data: { agendas, sales } };
     }
+    if (url.endsWith('/commercial_objectives_sales')) {
+      if (crmError) throw crmError;
+      const ids = JSON.parse('[' + options.params.ghlid.slice(4, -1) + ']');
+      return {data:sales.filter(row => ids.includes(row.ghlid))};
+    }
     if (url.endsWith('/closer_webinar_receipts')) {
       if (cashError) throw cashError;
-      return { data: receipts };
+      return { data: receipts.filter(row => /webinar|lanzamiento/i.test(row.origen || '')) };
     }
     if (url.endsWith('/comprobantes_cash_metricas')) {
       if (cashError) throw cashError;
+      if (options.params.id) {
+        const ids = JSON.parse('[' + options.params.id.slice(4, -1) + ']');
+        return {data:[...receipts,...linked].filter(row => ids.includes(row.id))};
+      }
       const ids = JSON.parse('[' + options.params.venta_relacionada.slice(4, -1) + ']');
       return { data: linked.filter(row => ids.includes(row.venta_relacionada)) };
     }
@@ -157,6 +175,7 @@ test('lector pagina todos los recibos, deduplica fuentes y consulta cuotas por I
     calls.push({ url, params });
     if (url.endsWith('/closer_webinar_receipts')) return { data: params.offset === 0 ? page : [{ id: 'receipt-1000' }] };
     assert(url.endsWith('/comprobantes_cash_metricas'));
+    if (params.id) return {data:[]};
     const ids = JSON.parse('[' + params.venta_relacionada.slice(4, -1) + ']');
     return { data: linked.filter(row => ids.includes(row.venta_relacionada)) };
   });
@@ -165,13 +184,14 @@ test('lector pagina todos los recibos, deduplica fuentes y consulta cuotas por I
   assert.equal(one.length, 1003);
   assert.deepEqual(one, two);
   assert.deepEqual(calls.filter(call => call.url.endsWith('/closer_webinar_receipts')).map(call => call.params.offset), [0, 1000]);
-  assert.equal(calls.find(call => call.url.endsWith('/comprobantes_cash_metricas')).params.venta_relacionada, 'in.("sale-1")');
+  assert.equal(calls.find(call => call.params.venta_relacionada).params.venta_relacionada, 'in.("sale-1")');
+  assert.equal(calls.find(call => call.params.id).params.id, 'in.("sale-1")');
   assert(calls.filter(call => call.url.endsWith('/closer_webinar_receipts'))
     .every(call => call.params.f_acreditacion === 'lt.2026-12-10T00:00:00-03:00'));
   assert(one.some(row => row.id === 'grandchild'));
   assert(calls.every(call => !Object.hasOwn(call.params, 'fecha_de_agendamiento')));
   await read([{ id: 'sale-1' }]);
-  assert.equal(calls.length, 5);
+  assert.equal(calls.length, 6);
 });
 
 test('API de lanzamiento reconcilia resumen, detalle y closers aunque el pago sea de otro mes', async t => {
@@ -223,8 +243,8 @@ test('detalle de cash exige permiso antes de consultar datos y Evergreen conserv
   assert.equal(bookings.getSnapshot.mock.callCount(), 0);
   const evergreen = (await request(router, '/?channel=evergreen&month=2026-11')).body;
   assert.equal(Object.hasOwn(evergreen.actual, 'cashCollected'), false);
-  assert.equal(evergreen.cashAvailable, false);
-  assert.equal(evergreen.canViewStages.cashCollected, false);
+  assert.equal(Object.hasOwn(evergreen, 'cashAvailable'), false);
+  assert.equal(Object.hasOwn(evergreen.canViewStages, 'cashCollected'), false);
   assert.equal(monthly.mock.callCount(), 1);
   assert(calls.every(call => call.url.includes('/storage/')));
   await assert.rejects(request(router, '/details?channel=evergreen&month=2026-11&stage=cashCollected'), error => error.statusCode === 400);
@@ -244,11 +264,12 @@ test('una falla en cobros muestra pendiente sin borrar ventas ni fabricar cash c
   await assert.rejects(request(router, '/details?channel=lanzamiento&webinar=webinar-1&stage=cashCollected'), /cash source offline/);
 });
 
-test('sin CRM en webinar 2 se conserva cash desconocido aunque se puedan consultar reservas', async t => {
-  sources(t, { crmError: new Error('CRM offline') });
+test('sin ventas CRM para cash Webinar 2 conserva el embudo live y muestra cash desconocido', async t => {
+  sources(t, { sales:[sale('real-sale',2)], crmError: new Error('CRM offline') });
   const summary = (await request(api.createRouter(), '/?channel=lanzamiento&webinar=webinar-2')).body;
-  assert.equal(summary.crmAvailable, false);
-  assert.equal(summary.actual.sales, null);
+  assert.equal(summary.crmAvailable, true);
+  assert.equal(summary.actual.sales, 1);
+  assert.equal(summary.actual.billing, 3500);
   assert.equal(summary.actual.cashCollected, null);
   assert.equal(summary.cashAvailable, false);
 });
@@ -266,4 +287,50 @@ test('cash con importe inválido queda pendiente en resumen sin ocultar ventas y
   assert.equal(summary.cashAvailable, false);
   assert.equal(summary.canViewStages.cashCollected, false);
   await assert.rejects(request(router, '/details?channel=lanzamiento&webinar=webinar-1&stage=cashCollected'), /importe válido/);
+});
+
+test('Webinar 2 usa IDs reales, cobra iniciales de otro origen y conserva ventas previas del mismo contacto', async t => {
+  const first = sale('old-real-sale', 1);
+  const current = sale('current-real-sale', 2, {origen:'VSL'});
+  const unrelated = sale('other-real-sale', 2, {origen:'VSL',fecha_de_agendamiento:'2026-12-08T12:00:00-03:00'});
+  const agenda = {id:current.ghlid,ghlid:current.ghlid,origen:'Webinar',closer:'Mauro Gaitan',
+    fecha_agenda:'2026-11-27',fecha_llamada:'2026-11-27',aplica:'Aplica',agendo:'Agendo',llamada_meg:'Efectuada',webinar_id:'webinar-2'};
+  const live = {agendas:[agenda],sales:[{...current,id:current.ghlid,origen:'Webinar'}],
+    crmAvailable:true,liveTotals:{source:'GoHighLevel',people:1,sold:1}};
+  const receipts = [receipt(first.id,{...first,tipo:'Venta',cash_collected_neto:50}),
+    receipt(current.id,{...current,tipo:'Venta',cash_collected_neto:100}),
+    receipt(unrelated.id,{...unrelated,tipo:'Venta',cash_collected_neto:600})];
+  const linked = [receipt('current-installment',{venta_relacionada:current.id,cash_collected_neto:25}),
+    receipt('old-installment',{venta_relacionada:first.id,cash_collected_neto:40})];
+  const calls = sources(t,{sales:[first,current,unrelated],receipts,linked,live});
+  const router = api.createRouter(), path='/?channel=lanzamiento&webinar=webinar-2';
+  const summary = (await request(router,path)).body;
+  const detail = (await request(router,'/details?channel=lanzamiento&webinar=webinar-2&stage=cashCollected')).body;
+  assert.equal(summary.actual.cashCollected,125);
+  assert.equal(summary.actual.sales,1);
+  assert.equal(summary.actual.billing,3500);
+  assert.deepEqual(summary.liveTotals,live.liveTotals);
+  assert.deepEqual(detail.details.map(row=>row.id).sort(),['current-installment','current-real-sale']);
+  assert.equal(calls.some(call=>call.url.includes('/rpc/')),false,'W2 cash no depende del RPC del embudo');
+  assert(calls.some(call=>call.params?.id?.includes('current-real-sale')));
+  assert(calls.filter(call=>call.params?.venta_relacionada).every(call=>!call.params.venta_relacionada.includes('same-contact')));
+  const old = (await request(router,'/details?channel=lanzamiento&webinar=webinar-1&stage=cashCollected')).body;
+  assert.equal(old.total,90);
+  assert.equal(old.details.some(row=>detail.details.some(other=>other.id===row.id)),false);
+  receipts[1]={...receipts[1],cash_collected_neto:200};
+  assert.equal((await request(router,path)).body.actual.cashCollected,125,'consulta automática conserva caché vigente');
+  assert.equal((await request(router,path+'&refresh=1')).body.actual.cashCollected,225,'Actualizar relee cobros aunque las ventas no cambien');
+});
+
+test('venta con fecha de agenda anterior corregida al Webinar 2 no duplica cash en Webinar 1 ni Sin identificar', () => {
+  const current=sale('corrected-sale',1,{f_venta:'2026-12-01T12:00:00-03:00'});
+  const prior=sale('prior-sale',1);
+  const legacy=[{ghlid:current.ghlid,origen:'Webinar 28/10',webinar_id:'webinar-1',
+    fecha_agenda:'2026-10-29',fecha_llamada:'2026-10-29',llamada_meg:'Efectuada',aplica:'Aplica'}];
+  const cohort=[{...legacy[0],origen:'Webinar',webinar_id:'webinar-2',fecha_agenda:'2026-11-27',fecha_llamada:'2026-11-27'}];
+  const receipts=[receipt('corrected-payment',{venta_relacionada:current.id}),receipt('prior-payment',{venta_relacionada:prior.id})];
+  const read=event=>cash.details(receipts,[current,prior],legacy,[],event,NOW,cohort).map(row=>row.id);
+  assert.deepEqual(read('webinar-1'),['prior-payment']);
+  assert.deepEqual(read('webinar-2'),['corrected-payment']);
+  assert.deepEqual(read('unassigned'),[]);
 });

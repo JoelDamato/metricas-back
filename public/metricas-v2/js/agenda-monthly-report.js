@@ -41,10 +41,10 @@
     { score: 9, text: '1% más comisión en todas las ventas', tone: 'reward' },
     { score: 8, text: '7 + 1% más comisión de ventas de escala 5 a 9 ventas. Pasa a 10%', tone: 'reward' },
     { score: 7, text: '1% más comisión de ventas de escala 1 a 4 ventas. Pasa a 9%', tone: 'reward' },
-    { score: 6, text: '80 USD', tone: 'reward' },
-    { score: 5, text: '$80.000', tone: 'reward' },
-    { score: 4, text: '$45.000', tone: 'reward' },
-    { score: 3, text: '$30.000', tone: 'reward' },
+    { score: 6, text: '80 USD', tone: 'reward', amount: 80, currency: 'USD' },
+    { score: 5, text: '$80.000', tone: 'reward', amount: 80000, currency: 'ARS' },
+    { score: 4, text: '$45.000', tone: 'reward', amount: 45000, currency: 'ARS' },
+    { score: 3, text: '$30.000', tone: 'reward', amount: 30000, currency: 'ARS' },
     { score: 2, text: '-', tone: 'neutral' },
     { score: 1, text: '-', tone: 'neutral' },
     { score: 0, text: '-', tone: 'neutral' },
@@ -351,6 +351,7 @@
     return rows.filter((row) => {
       if (!toDateKey(row.f_acreditacion).startsWith(prefix)) return false;
       if (normalizeText(row.estado) !== 'conciliado') return false;
+      if (['true', '1'].includes(String(row.rebotar_pago).toLowerCase())) return false;
       if (normalizeText(row.producto_format).includes('club')) return false;
       if (!TEAM.some((name) => normalizeText(name) === normalizeText(canonicalCloserName(row.responsable_venta || row.creado_por)))) return false;
       return cashAmount(row) > 0;
