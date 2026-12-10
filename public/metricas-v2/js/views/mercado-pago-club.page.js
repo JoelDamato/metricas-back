@@ -389,18 +389,22 @@ function renderRecords() {
       <td><code>${escapeHtml(row.id)}</code></td>
       <td class="row-actions">${renderRowActions(row)}</td>
     </tr>`).join('');
+  renderFilteredTotals(matchingRecords);
   renderPagination(matchingRecords);
   updateSelectionUi();
 }
 
-function render(data) {
-  const totals = data.totals || {};
-  summaryNode.innerHTML = `
-    <article><span>Registros</span><strong>${totals.records || 0}</strong></article>
-    <article><span>Pagos aprobados</span><strong>${totals.payments || 0}</strong></article>
-    <article><span>Sin DNI/CUIT</span><strong>${totals.missingIdentification || 0}</strong></article>
-    <article><span>Total aprobado</span><strong>${formatMoney(totals.approvedAmount || 0)}</strong></article>`;
+function renderFilteredTotals(records) {
+  const totals = new Map();
+  for (const row of records) {
+    const currency = row.currency || 'ARS';
+    totals.set(currency, (totals.get(currency) || 0) + Number(row.amount || 0));
+  }
+  const amount = [...totals].map(([currency, value]) => escapeHtml(formatMoney(value, currency))).join(' + ') || formatMoney(0);
+  summaryNode.innerHTML = `<article><span>Registros filtrados</span><strong>${records.length}</strong></article><article><span>Sin DNI/CUIT</span><strong>${records.filter(row => !hasValidFiscalIdentification(row)).length}</strong></article><article><span>Importe total filtrado</span><strong>${amount}</strong></article>`;
+}
 
+function render(data) {
   allRecords = data.records || [];
   ['pending', 'reconciled', 'invoiced', 'credit_notes', 'excluded'].forEach((status) => {
     const node = document.querySelector(`[data-count="${status}"]`);

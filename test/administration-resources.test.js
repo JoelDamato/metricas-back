@@ -14,6 +14,9 @@ test('facturas emitidas conservan la condición autorizada y desconocidas no se 
 });
 test('valida fechas reales, períodos sin superposición y enlaces web seguros',()=>{
  assert.equal(validate('team',team).name,team.name);
+ assert.equal(validate('team',team).engagement,'team');
+ assert.equal(validate('team',{...team,engagement:'contractor'}).engagement,'contractor');
+ assert.throws(()=>validate('team',{...team,engagement:'invalid'}),/vínculo/);
  assert.throws(()=>validate('team',{...team,birthday:'2026-02-30'}),/fecha inválida/);
  assert.throws(()=>validate('team',{...team,vacations:[{from:'2026-12-01',to:'2026-12-07'},{from:'2026-12-07',to:'2026-12-09'}]}),/superponerse/);
  assert.throws(()=>validate('tutorials',{title:'T',area:'Admin',url:'javascript:alert(1)'}),/enlace/i);

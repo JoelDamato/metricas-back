@@ -27,7 +27,7 @@ test('el dashboard usa el mismo universo que el ranking real y excluye a Nahuel'
 });
 
 test('el dashboard personaliza saludo, métricas y fila del usuario', () => {
-  assert.match(script, /Bienvenido, \$\{firstName\}/);
+  assert.match(script, /Te damos la bienvenida, \$\{firstName\}/);
   assert.match(script, /is-current-user/);
   assert.match(script, /fetchMyCommercialArea/);
   assert.match(script, /Tu comisión calculada/);
@@ -90,7 +90,7 @@ test('muestra una bienvenida personalizada mientras termina de cargar el panel',
   assert.match(html, /id="dashboardWelcomeLoader"/);
   assert.doesNotMatch(html, /id="dashboardWelcomeLoader"[^>]*hidden/);
   assert.match(html, /Bienvenido a tu panel\./);
-  assert.match(script, /`Bienvenido, \$\{firstName\}, a tu panel\.`/);
+  assert.match(script, /`Te damos la bienvenida, \$\{firstName\}, a tu panel\.`/);
   assert.match(script, /const requests = await Promise\.allSettled/);
   assert.match(script, /closeWelcomeLoader\(\);/);
   assert.match(script, /closeWelcomeLoader\(\{ hasError: true \}\);/);
@@ -105,7 +105,7 @@ test('muestra una bienvenida personalizada mientras termina de cargar el panel',
 test('reproduce una bienvenida personalizada con voz masculina seria mientras el popup está visible', () => {
   assert.match(html, /id="dashboardWelcomeSound"/);
   assert.match(html, /Escuchar bienvenida/);
-  assert.match(script, /`Bienvenido, \$\{personalizedName\}, a la Central Matías Randazzo\.`/);
+  assert.match(script, /`Te damos la bienvenida, \$\{personalizedName\}, a la Central Matías Randazzo\.`/);
   assert.match(script, /utterance\.lang = 'es-AR'/);
   assert.match(script, /utterance\.rate = 0\.87/);
   assert.match(script, /utterance\.pitch = 0\.72/);

@@ -1,0 +1,92 @@
+[
+  {
+    "mes": 10,
+    "closer": "Carlos Tu",
+    "agendas": 11,
+    "asistieron": 5,
+    "ausentes": 4,
+    "canceladas": 1,
+    "pendientes": 1,
+    "sinClasificar": 0
+  },
+  {
+    "mes": 10,
+    "closer": "Claudio Nicolini",
+    "agendas": 9,
+    "asistieron": 5,
+    "ausentes": 2,
+    "canceladas": 0,
+    "pendientes": 1,
+    "sinClasificar": 1
+  },
+  {
+    "mes": 10,
+    "closer": "Mauro Gaitan",
+    "agendas": 7,
+    "asistieron": 3,
+    "ausentes": 3,
+    "canceladas": 0,
+    "pendientes": 1,
+    "sinClasificar": 0
+  },
+  {
+    "mes": 10,
+    "closer": "Patricia Conti",
+    "agendas": 10,
+    "asistieron": 10,
+    "ausentes": 0,
+    "canceladas": 0,
+    "pendientes": 0,
+    "sinClasificar": 0
+  },
+  {
+    "mes": 11,
+    "closer": "Carlos Tu",
+    "agendas": 8,
+    "asistieron": 6,
+    "ausentes": 1,
+    "canceladas": 1,
+    "pendientes": 0,
+    "sinClasificar": 0
+  },
+  {
+    "mes": 11,
+    "closer": "Claudio Nicolini",
+    "agendas": 8,
+    "asistieron": 5,
+    "ausentes": 1,
+    "canceladas": 1,
+    "pendientes": 1,
+    "sinClasificar": 0
+  },
+  {
+    "mes": 11,
+    "closer": "Mauro Gaitan",
+    "agendas": 3,
+    "asistieron": 1,
+    "ausentes": 0,
+    "canceladas": 0,
+    "pendientes": 2,
+    "sinClasificar": 0
+  },
+  {
+    "mes": 11,
+    "closer": "Patricia Conti",
+    "agendas": 7,
+    "asistieron": 3,
+    "ausentes": 1,
+    "canceladas": 1,
+    "pendientes": 2,
+    "sinClasificar": 0
+  },
+  {
+    "mes": 11,
+    "closer": "Walter Alegre",
+    "agendas": 5,
+    "asistieron": 1,
+    "ausentes": 0,
+    "canceladas": 2,
+    "pendientes": 2,
+    "sinClasificar": 0
+  }
+]

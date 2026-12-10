@@ -16,6 +16,8 @@ Contexto del sistema:
 
 1. Agendas Totales
 - Base principal: leads_raw agregada en agenda_totales_base y luego agenda_totales.
+- Corte fijo por período: hasta septiembre de 2026 inclusive usa Origen; desde octubre de 2026 usa Origen actual (origen_actual). El filtro mantiene el nombre técnico origen.
+- Desde octubre, Origen actual vacío se muestra como Sin origen, sin recurrir a Origen. Los resultados mensuales anteriores conservan la lógica anterior, incluidas ventas y cobranzas.
 - total_agendados: agendo = 'Agendo'
 - total_aplica: aplica = 'Aplica'
 - total_respondio: agendo='Agendo' AND aplica='Aplica' AND respondio_apertura='Respondio'

@@ -109,7 +109,13 @@ test('muestra el mes actual al entrar y permite elegir otro mes', async () => {
   assert.equal(elements.conciliacionMonth.disabled,true);
   assert.match(elements.conciliacionTable.innerHTML,/Cheque futuro/);
   assert.match(elements.conciliacionTable.innerHTML,/Acreditado \/ conciliado/);
-  assert.doesNotMatch(elements.conciliacionTable.innerHTML,/Cheque anterior|Cheque acreditado|Mes anterior/);
+  assert.equal(elements.chequeScope.value, 'all');
+  assert.match(elements.conciliacionTable.innerHTML, /Cheque anterior/);
+  assert.match(elements.conciliacionTable.innerHTML, /Cheque acreditado/);
+  assert.doesNotMatch(elements.conciliacionTable.innerHTML, /Mes anterior/);
+  elements.chequeScope.value='upcoming';elements.chequeScope.change();
+  assert.match(elements.conciliacionTable.innerHTML, /Cheque futuro|Cheque acreditado/);
+  assert.doesNotMatch(elements.conciliacionTable.innerHTML, /Cheque anterior/);
   elements.chequeScope.value='overdue';elements.chequeScope.change();
   assert.match(elements.conciliacionTable.innerHTML,/Cheque anterior/);
   assert.doesNotMatch(elements.conciliacionTable.innerHTML,/Cheque futuro/);

@@ -101,10 +101,7 @@ test('el área personal desglosa cada comprobante y reconcilia su comisión', ()
   assert.match(script, /commissionPct/);
   assert.match(script, /commissionAmount/);
   assert.match(script, /Medio de pago/);
-  assert.match(script, /Descuentos aplicados/);
-  assert.match(script, /IVA:/);
-  assert.match(script, /IIBB:/);
-  assert.match(script, /Comisión \$\{row\.paymentMethod\}/);
+  assert.doesNotMatch(script, /Descuentos aplicados|Cash neto ARS|\['Agendas'/);
   assert.doesNotMatch(script, /<th>Rol<\/th>/);
   assert.match(script, /Total de \$\{escapeHtml\(String\(summaryData\.transactionCount/);
   assert.doesNotMatch(script, /person=/);

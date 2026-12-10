@@ -418,7 +418,8 @@
     refs.month.disabled = cheques;
     refs.month.hidden = cheques;
     refs.chequeScopeLabel.hidden = !cheques;
-    state.statusFilter = 'not_conciliated';
+    if (cheques) refs.chequeScope.value = 'all';
+    state.statusFilter = cheques ? 'all' : 'not_conciliated';
     renderAll();
   });
   refs.chequeScope?.addEventListener('change', renderAll);

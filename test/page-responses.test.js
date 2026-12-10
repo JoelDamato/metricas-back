@@ -20,6 +20,10 @@ test('branded missing pages and training aliases preserve authorization and API 
   assert.equal((await get('/views/entrenamiento-disc.html','walteralegre56@gmail.com')).headers.get('location'),'/unauthorized.html');
   assert.equal((await get('/views/guion-meg.html','walteralegre56@gmail.com')).status,200);
   assert.equal((await get('/views/guion-meg.html')).headers.get('location'),'/login.html');
+  const presentation=await get('/views/presentacion.html','matirandazzo@gmail.com');
+  assert.equal(presentation.status,200);
+  assert.match(await presentation.text(),/id="slides"/);
+  assert.equal((await get('/views/presentacion.html')).headers.get('location'),'/login.html');
   assert.equal((await get('/views/entrenamiento-disc.html','matirandazzo@gmail.com')).status,200);
   assert.equal((await get('/api/metricas/training','walteralegre56@gmail.com')).status,403);
   assert.equal((await get('/api/metricas/training')).status,401);
@@ -28,4 +32,14 @@ test('branded missing pages and training aliases preserve authorization and API 
   const api=await get('/api/no-existe');assert.equal(api.status,404);assert.match(api.headers.get('content-type'),/json/);
   const asset=await get('/js/no-existe.js');assert.equal(asset.status,404);assert.match(asset.headers.get('content-type'),/text\/plain/);
  }finally{auth.getActiveUserByEmail=original;await new Promise(r=>server.close(r));}
+});
+
+test('Presentación hereda acceso de Herramientas y aparece en la sesión autorizada',()=>{
+ const access=require('../modules/auth/access');
+ const user={role:'comercial',email:'tools-test@example.com',access_config:{useCustomAccess:true,allowedPages:['herramientas.html']}};
+ assert.equal(access.canAccessPageForUser(user,'presentacion.html'),true);
+ assert(access.getUserPermissions(user).allowedPages.includes('presentacion.html'));
+ const restricted={...user,access_config:{useCustomAccess:true,allowedPages:['dashboard.html']}};
+ assert.equal(access.canAccessPageForUser(restricted,'presentacion.html'),false);
+ assert.equal(access.getUserPermissions(restricted).allowedPages.includes('presentacion.html'),false);
 });

@@ -48,4 +48,14 @@ function openingBalance(extra) {
  return {facturacion,cash_collected};
 }
 function totals(rows,opening=null){const result={facturacion:opening?.facturacion||0,cobrado:opening?.cash_collected||0,pendiente:0,rebotado:0,cobradoBruto:opening?.cash_collected||0,cobradoAplicado:opening?.cash_collected||0};for(const r of rows){const refunded=/^Devoluci[oó]n$/i.test(r.tipo),sign=refunded?-1:1;const bounced=String(r.estado).toLowerCase()==='rebotado'||String(r.rebotar_pago)==='true';const effective=!bounced&&String(r.estado).toLowerCase()==='conciliado';if(r.tipo==='Venta')result.facturacion+=Number(r.facturacion||0);else if(refunded&&effective)result.facturacion-=Number(r.facturacion||0);if(effective){result.cobradoAplicado+=sign*Number(r.cash_collected||0);const gross=receivedCashUsd(r);result.cobradoBruto=gross==null||result.cobradoBruto==null?null:result.cobradoBruto+sign*gross;}result[bounced?'rebotado':effective?'cobrado':'pendiente']+=sign*cashWithoutIva(r);}for(const key of Object.keys(result))if(result[key]!=null)result[key]=Math.round((result[key]+Number.EPSILON)*100)/100;result.saldo=Math.round((result.facturacion-result.cobradoAplicado)*100)/100;return result;}
-module.exports={listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance};
+function collectionAlert(rows, balance, now=new Date()) {
+ if (!(Number(balance)>0)) return null;
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires'}).format(now);
+ const valid=value=>{const day=String(value||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(day)&&!Number.isNaN(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day?day:null;};
+ const dates=rows.map(row=>valid(row.f_acreditacion)||valid(row.fecha_creado)||valid(row.f_venta)).filter(Boolean).sort();
+ const lastDate=dates.at(-1);
+ if(!lastDate)return null;
+ const days=Math.floor((Date.parse(today)-Date.parse(lastDate))/86400000);
+ return days>45?{days,lastDate,balance:Number(balance)}:null;
+}
+module.exports={listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance,collectionAlert};

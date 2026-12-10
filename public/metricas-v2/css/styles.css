@@ -6745,19 +6745,6 @@ body.dashboard-personal-page.dashboard-effects-ready .dashboard-personal-hero {
   min-width: 0;
 }
 
-#commissionPersonDetails.comisiones-table-wrap {
-  max-height: none;
-  overflow-x: auto;
-  overflow-y: visible;
-}
-
-#commissionPersonDetails .comisiones-table thead th {
-  position: static;
-  top: auto;
-  z-index: auto;
-  box-shadow: none;
-}
-
 .comisiones-table {
   border-collapse: separate;
   border-spacing: 0;
@@ -11574,3 +11561,22 @@ body .auth-sidebar .auth-sidebar-toggle-arrow{display:none}
  body .auth-sidebar:not(.is-expanded) .auth-shell-link-icon svg{width:20px;height:20px}
 }
 @media(max-width:760px){body .auth-sidebar:not(.is-expanded) .auth-sidebar-item.auth-shell-icon-only-top{display:flex}body .auth-sidebar:not(.is-expanded) .auth-sidebar-nav{column-gap:4px;justify-content:center}}
+
+.dashboard-birthday-dialog {position:relative;overflow:hidden;max-width:510px;width:calc(100% - 36px);box-sizing:border-box;padding:32px 40px 36px;border:1px solid #5674a0;border-radius:28px;background:radial-gradient(ellipse at 50% 0%,#33467a 0%,#15253f 58%,#101e35 100%);color:#edf4ff;text-align:center;box-shadow:0 24px 90px #0008;font-family:'DM Sans',sans-serif;}
+.dashboard-birthday-dialog::backdrop {background:#030b1dcc;backdrop-filter:blur(5px);}
+.dashboard-birthday-dialog .birthday-eyebrow {color:#f6cf87;letter-spacing:.16em;font-size:11px;font-weight:700;margin:12px 0;}
+.dashboard-birthday-dialog h2 {color:#fff;font-family:'Space Grotesk',sans-serif;font-size:32px;line-height:1.1;margin:0 0 15px;letter-spacing:-.04em;}
+.dashboard-birthday-dialog .birthday-names {color:#fff0ce;font-size:22px;font-weight:700;line-height:1.35;margin:0 0 18px;overflow-wrap:anywhere;}
+.dashboard-birthday-dialog .birthday-message {color:#c6d6ed;font-size:15px;line-height:1.7;margin:0 auto 26px;max-width:350px;}
+.dashboard-birthday-dialog .birthday-others {color:#c6d6ed;font-size:13px;line-height:1.6;margin:0 0 22px;}
+.dashboard-birthday-dialog button {padding:14px 22px;width:100%;border:1px solid #a2bfff;border-radius:13px;background:linear-gradient(120deg,#427ad7,#526cc6);box-shadow:0 5px 20px #040d2344;color:white;font:700 14px 'DM Sans',sans-serif;cursor:pointer;}
+.dashboard-birthday-dialog button:focus-visible {outline:3px solid #f6cf87;outline-offset:4px;}
+.birthday-balloons {height:145px;position:relative;width:210px;margin:0 auto 8px;}
+.birthday-balloon {position:absolute;top:10px;left:73px;width:65px;height:80px;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 30% 25%,#ffedb1,#e5af58 60%,#bc8142);box-shadow:inset -5px -7px 12px #0002,0 10px 25px #0002;transform:rotate(7deg);animation:birthdayFloat 4s ease-in-out infinite;}
+.birthday-balloon::before {content:'';position:absolute;bottom:-7px;left:27px;width:10px;height:10px;background:inherit;clip-path:polygon(50% 0,100% 100%,0 100%);}
+.birthday-balloon::after {content:'';position:absolute;top:87px;left:31px;height:42px;width:14px;border-left:1px solid #e5eaff8c;border-radius:50%;}
+.birthday-balloon:first-child {left:22px;top:30px;width:59px;height:73px;background:radial-gradient(circle at 30% 25%,#c0dfff,#669ae5 60%,#4568b8);transform:rotate(-17deg);animation-delay:-1s;}
+.birthday-balloon:last-child {left:131px;top:28px;width:59px;height:73px;background:radial-gradient(circle at 30% 25%,#f7d4ff,#ba88d6 60%,#8559ae);transform:rotate(18deg);animation-delay:-2s;}
+@keyframes birthdayFloat {0%,100% {translate:0 0;}50% {translate:0 -7px;}}
+@media(prefers-reduced-motion:reduce){.birthday-balloon {animation:none;}}
+@media(max-width:520px){.dashboard-birthday-dialog{padding:24px 24px 28px;}.dashboard-birthday-dialog h2{font-size:28px;}.birthday-balloons{height:137px;}}

@@ -35,3 +35,12 @@ test('la ficha muestra Deudor en rojo y quita la marca al normalizar el estado',
   assert.doesNotMatch(container.innerHTML,/is-debtor|tone-debtor/);
   assert.match(container.innerHTML,/tone-meg">MEG</);
 });
+
+test('Apurar muestra amarillo sin marcar al contacto como deudor',()=>{
+ const container={innerHTML:''};
+ const source=fs.readFileSync('public/contacto-estado/app.js','utf8');
+ const context=vm.createContext({document:{getElementById:()=>container,addEventListener(){}},window:{addEventListener(){}},Intl,URLSearchParams,renderSessions:()=>''});
+ vm.runInContext(source.replace(/setupForm\(\);\s*loadContact\(\);\s*$/, ''),context);
+ context.renderContact({nombre:'Prueba',estado:'MEG',csmMaterials:{fields:{paymentStatus:'Apurar'}}});
+ assert.match(container.innerHTML,/tone-warning">Apurar</);assert.doesNotMatch(container.innerHTML,/is-debtor/);
+});

@@ -5,7 +5,7 @@ const env = require('../metricasv2/config/env');
 const access = require('../auth/access');
 const trainingCatalog = require('./training-recordings.json');
 const trainingRecordings = trainingCatalog.recordings.map(row => ({
-  ...row, id: createHash('sha256').update(`training-recording\n${row.url}`).digest('hex'), training: true
+  ...row, id: createHash('sha256').update(`training-recording\n${row.url}`).digest('hex'), training: true, areas: ['training'], sourceFields: ['Capacitación']
 }));
 const headers = () => ({apikey:env.supabaseKey, Authorization:`Bearer ${env.supabaseKey}`, Prefer:'return=representation'});
 async function db(table, params={}, method='get', data) {
@@ -25,7 +25,11 @@ function extractRecordings(rows) {
       const url = match[0].replace(/[.,;!?)\]}]+$/, '');
       try { const parsed=new URL(url); if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)continue; } catch { continue; }
       const id=createHash('sha256').update(`${row.ghlid}\n${url}`).digest('hex');
-      results.set(id,{id,ghlid:row.ghlid,name:row.name||'Cliente sin nombre',url,closer:String(row.closer||'').trim(),callDate:callDate(row.call_date)});
+      const previous=results.get(id);
+      const areas=[...new Set([...(previous?.areas||[]),row.area||'closers'])];
+      const sourceFields=[...new Set([...(previous?.sourceFields||[]),row.source_field||'Grabacion de llamadas'])];
+      // Leads are read first; fill missing metadata from the other upstream copy.
+      results.set(id,{id,areas,sourceFields,ghlid:row.ghlid,name:previous?.name||row.name||'Cliente sin nombre',url,closer:previous?.closer||String(row.closer||'').trim(),callDate:previous?.callDate||callDate(row.call_date)});
     }
   }
   return [...results.values()].sort((a,b)=>(b.callDate||'').localeCompare(a.callDate||'')||a.name.localeCompare(b.name,'es')||a.id.localeCompare(b.id));
@@ -36,7 +40,7 @@ function createRouter(request=db) {
   async function library() {
     if(cached&&Date.now()<expires)return cached;
     const rows=[];
-    for(let offset=0;;offset+=250){const batch=await request('recording_sources',{select:'ghlid,name,recordings,closer,call_date',recordings:'not.is.null',order:'ghlid',limit:250,offset});rows.push(...batch);if(batch.length<250)break;}
+    for(let offset=0;;offset+=250){const batch=await request('recording_area_sources',{select:'ghlid,name,recordings,closer,call_date,area,source_field',order:'origin.desc,ghlid,source_field',limit:250,offset});rows.push(...batch);if(batch.length<250)break;}
     cached=extractRecordings(rows);expires=Date.now()+60000;return cached;
   }
   async function visibleLibrary(user) {

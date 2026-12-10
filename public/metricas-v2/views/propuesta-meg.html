@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cotizador Ejecutivo MEG</title>
+<style>
+:root{--bg:#0B0F19;--card:#1E293B;--line:#334155;--tx:#E2E8F0;--mut:#94A3B8;--usd:#38BDF8;--ars:#FBBF24;--in:#0F172A}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:Inter,"Google Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:28px 16px 40px;line-height:1.45}
+.wrap{max-width:1040px;margin:0 auto}
+header{text-align:center;margin-bottom:28px}
+h1{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:.04em}
+.sub{color:var(--mut);margin-top:6px;font-size:16px}
+.meta{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+.pill.st{color:var(--usd);border-color:#38BDF855}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+h2{font-size:15px;font-weight:700;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+input,select{width:100%;background:var(--in);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--usd);box-shadow:0 0 0 3px #38BDF822}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.row span:first-child{color:var(--mut)}
+.u{color:var(--usd);font-weight:700;font-variant-numeric:tabular-nums}
+.a{color:#FFFFFF;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:6px;border-color:#38BDF844}
+.kpi .big{font-size:clamp(30px,5vw,46px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mut);font-size:13px}
+.opt{margin-bottom:18px}
+.opt-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.opt-h h2{margin:0;font-size:18px}
+.tag{font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.badge{margin-top:16px;text-align:center;padding:11px;border-radius:10px;font-weight:700;font-size:14px;background:#0F1B33;color:#9FB3CF;border:1px solid #2B3B57}
+.badge.g{background:#131C2E;color:#8A9BB4;border-color:#334155}
+.opt .row span:last-child{font-size:clamp(20px,2.8vw,28px)}
+.opt .row{align-items:center}
+.hide{display:none}
+footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:26px}
+@media(max-width:760px){.grid,.cols{grid-template-columns:1fr}}
+</style>
+<style>input,select{min-width:0}@media(max-width:760px){.cols,.two{grid-template-columns:minmax(0,1fr)}.two>[style]{grid-column:auto!important}.row{flex-wrap:wrap}.row>span{min-width:0;overflow-wrap:anywhere}.card{min-width:0;padding:16px}.opt-h{flex-wrap:wrap}.btn-export-html{max-width:100%}}</style></head>
+
+<!-- INICIO BLOQUE: CABECERA Y NAVEGACIÓN TIPO APP -->
+<body>
+<!-- INICIO SUB-BLOQUE 1: ESTILOS Y NAVEGACIÓN -->
+<style>
+  .nav-app{display:none;justify-content:center;gap:8px;margin:0 auto 24px;max-width:1040px;padding:0 4px;flex-wrap:wrap}
+  .nav-app.visible{display:flex}
+  .btn-nav{flex:1;min-width:130px;text-align:center;background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+  .btn-nav.active{background:#0f172a;color:#38bdf8;border-color:#38bdf855;box-shadow:0 0 0 2px #38bdf822}
+  .btn-export-html{margin-left:auto;background:#0F172A;color:#38BDF8;border:1px solid #38BDF866;border-radius:8px;padding:6px 12px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .2s}
+  .btn-export-html:hover{background:#38BDF8;color:#0B0F19}
+  #pill-cliente:empty,#pill-vence:empty{display:none}
+</style>
+<script>
+function irAPaso(paso){
+  document.querySelectorAll(".btn-nav").forEach((b,idx)=>b.classList.toggle("active",idx===paso-1));
+  const btnBase=document.getElementById("btn-export-base");
+  if(btnBase)btnBase.style.display=(paso===1)?"inline-block":"none";
+  document.querySelectorAll(".wrap > section.opt").forEach((sec,idx)=>{
+    sec.style.display=(paso>1&&idx===paso-2)?"block":"none";
+  });
+}
+</script>
+<!-- FIN SUB-BLOQUE 1: ESTILOS Y NAVEGACIÓN -->
+<!-- INICIO SUB-BLOQUE 2: CRONOGRAMA DE CUOTAS -->
+<script>
+function calcularFechaPaso(fechaBaseStr,pasosAdelante,frecuenciaDias){
+  const dParts=fechaBaseStr.split("-");
+  const anio=parseInt(dParts.at(0),10);
+  const mes=parseInt(dParts.at(1),10)-1;
+  const dia=parseInt(dParts.at(2),10);
+  let fecha;
+  if(pasosAdelante===0){
+    fecha=new Date(anio,mes,dia);
+  }else if(frecuenciaDias===30){
+    const targetMes=mes+pasosAdelante;
+    const ultimoDiaMes=new Date(anio,targetMes+1,0).getDate();
+    fecha=new Date(anio,targetMes,Math.min(dia,ultimoDiaMes));
+  }else{
+    fecha=new Date(anio,mes,dia+(frecuenciaDias*pasosAdelante));
+  }
+  let warn="";
+  if(fecha.getDay()===6){fecha.setDate(fecha.getDate()+2);warn="⚠️ Se corre del Sábado al Lunes hábil";}
+  else if(fecha.getDay()===0){fecha.setDate(fecha.getDate()+1);warn="⚠️ Se corre del Domingo al Lunes hábil";}
+  const p=num=>String(num).padStart(2,"0");
+  return{texto:`${p(fecha.getDate())}/${p(fecha.getMonth()+1)}/${fecha.getFullYear()}`,warn};
+}
+
+function actualizarCronogramas(){
+  const base=Math.max(0,parseFloat(document.getElementById("base")?.value)||0);
+  const tc=Math.max(0,parseFloat(document.getElementById("tc")?.value)||0);
+  const ivaP=parseFloat(document.getElementById("iva")?.value)||0;
+  const tot=base+(base*ivaP/100);
+  const fU=val=>"USD "+new Intl.NumberFormat("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(val);
+  const fA=val=>"ARS "+new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(Math.round(val));
+
+  // Opción 2: Cuotas Fijas
+  const fprim=document.getElementById("fprim"),cron2=document.getElementById("cronograma"),ncEl=document.getElementById("nc"),frecEl=document.getElementById("frec");
+  if(fprim&&cron2&&ncEl&&frecEl){
+    cron2.innerHTML="";
+    const n=Math.max(1,Math.floor(parseFloat(ncEl.value))||0);
+    const cu=n>0?tot/n:0;
+    if(n>0&&fprim.value&&cu>0){
+      const days=parseInt(frecEl.value,10)||30;
+      for(let i=0;i<n;i++){
+        const res=calcularFechaPaso(fprim.value,i,days);
+        const style=res.warn?"color:#f59f00;font-size:13px;font-weight:600;padding:6px 0;border-bottom:1px dashed var(--line);":"font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line);";
+        cron2.innerHTML+=`<div class="row" style="${style}"><span>Cuota ${i+1} (${res.texto}) ${res.warn?`<span style="display:block;color:#f59f00;font-size:11px;margin-top:2px;">${res.warn}</span>`:''}</span><span><span class="u" style="color:#38bdf8;">${fU(cu)}</span> / <span style="color:#ffffff;font-weight:700;">${fA(cu*tc)}</span></span></div>`;
+      }
+    }
+  }
+
+  // Opción 3: Solo pagos futuros pendientes
+  const cron3=document.getElementById("cronograma-sena"),ncEl3=document.getElementById("o3-nc"),frecEl3=document.getElementById("o3-frec");
+  if(cron3&&ncEl3&&frecEl3){
+    cron3.innerHTML="";
+    const m1=Math.max(0,parseFloat(document.getElementById("o3-monto1")?.value)||0);
+    const u1=document.getElementById("o3-moneda1")?.value==="usd";
+    const s1Usd=u1?m1:(tc>0?m1/tc:0);
+    const s1Ars=u1?(m1*tc):m1;
+
+    const m2=Math.max(0,parseFloat(document.getElementById("o3-monto2")?.value)||0);
+    const u2=document.getElementById("o3-moneda2")?.value==="usd";
+    const s2Usd=u2?m2:(tc>0?m2/tc:0);
+    const s2Ars=u2?(m2*tc):m2;
+
+    const saldoUsd=Math.max(0,tot-(s1Usd+s2Usd));
+    const saldoArs=Math.max(0,(tc>0?tot*tc:0)-(s1Ars+s2Ars));
+    const hayRefuerzo=m2>0;
+    const nTotal=Math.max(1,Math.floor(parseFloat(ncEl3.value))||0);
+    const nRestantes=hayRefuerzo?Math.max(0,nTotal-1):nTotal;
+    const cu3Usd=nRestantes>0?(saldoUsd/nRestantes):0;
+    const cu3Ars=nRestantes>0?(saldoArs/nRestantes):0;
+
+    const elCu=document.getElementById("o3cu"),elCa=document.getElementById("o3ca");
+    if(elCu)elCu.textContent=fU(cu3Usd);
+    if(elCa)elCa.textContent=fA(cu3Ars);
+
+    const fRef=document.getElementById("o3-fref")?.value;
+    const fS1=document.getElementById("o3-fseña1")?.value;
+    const fPrim3=document.getElementById("o3-fprim")?.value;
+    const days3=parseInt(frecEl3.value,10)||30;
+
+    if(hayRefuerzo){
+      const fechaRef=fRef||fPrim3||fS1;
+      if(fechaRef){
+        const res1=calcularFechaPaso(fechaRef,0,days3);
+        const st1=res1.warn?"color:#f59f00;font-size:13px;font-weight:600;padding:6px 0;border-bottom:1px dashed var(--line);":"font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line);";
+        cron3.innerHTML+=`<div class="row" style="${st1}"><span>Cuota 1 · Refuerzo (${res1.texto}) ${res1.warn?`<span style="display:block;color:#f59f00;font-size:11px;margin-top:2px;">${res1.warn}</span>`:''}</span><span><span class="u" style="color:#38bdf8;">${fU(s2Usd)}</span> / <span style="color:#ffffff;font-weight:700;">${fA(s2Ars)}</span></span></div>`;
+        for(let j=0;j<nRestantes;j++){
+          const res=calcularFechaPaso(fechaRef,j+1,days3);
+          const st=res.warn?"color:#f59f00;font-size:13px;font-weight:600;padding:6px 0;border-bottom:1px dashed var(--line);":"font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line);";
+          cron3.innerHTML+=`<div class="row" style="${st}"><span>Cuota ${j+2} (${res.texto}) ${res.warn?`<span style="display:block;color:#f59f00;font-size:11px;margin-top:2px;">${res.warn}</span>`:''}</span><span><span class="u" style="color:#38bdf8;">${fU(cu3Usd)}</span> / <span style="color:#ffffff;font-weight:700;">${fA(cu3Ars)}</span></span></div>`;
+        }
+      }
+    }else if(nRestantes>0&&cu3Usd>0){
+      const fechaBaseSaldo=fPrim3||fS1;
+      const offset=fPrim3?0:1;
+      if(fechaBaseSaldo){
+        for(let j=0;j<nRestantes;j++){
+          const res=calcularFechaPaso(fechaBaseSaldo,j+offset,days3);
+          const st=res.warn?"color:#f59f00;font-size:13px;font-weight:600;padding:6px 0;border-bottom:1px dashed var(--line);":"font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line);";
+          cron3.innerHTML+=`<div class="row" style="${st}"><span>Cuota ${j+1} (${res.texto}) ${res.warn?`<span style="display:block;color:#f59f00;font-size:11px;margin-top:2px;">${res.warn}</span>`:''}</span><span><span class="u" style="color:#38bdf8;">${fU(cu3Usd)}</span> / <span style="color:#ffffff;font-weight:700;">${fA(cu3Ars)}</span></span></div>`;
+        }
+      }
+    }
+  }
+}
+</script>
+<!-- FIN SUB-BLOQUE 2: CRONOGRAMA DE CUOTAS -->
+<!-- INICIO SUB-BLOQUE 3: EXPORTACIÓN HTML -->
+<script>
+function congelarValores(origen,clon){
+  const btnClon=clon.querySelector(".btn-export-html");
+  if(btnClon)btnClon.remove();
+  const origInputs=origen.querySelectorAll("input, select");
+  const clonInputs=clon.querySelectorAll("input, select");
+  origInputs.forEach((el,i)=>{
+    const target=clonInputs[i];
+    if(!target)return;
+    let valorTexto="";
+    if(el.tagName==="SELECT"){
+      valorTexto=el.options[el.selectedIndex]?el.options[el.selectedIndex].text:el.value;
+    }else if(el.type==="date"&&el.value){
+      const partes=el.value.split("-");
+      valorTexto=partes.length===3?`${partes.at(2)}/${partes.at(1)}/${partes.at(0)}`:el.value;
+    }else{
+      valorTexto=el.value?el.value:"—";
+    }
+    const cajaFija=document.createElement("div");
+    cajaFija.style.cssText="background:#0F172A;color:#E2E8F0;border:1px solid #334155;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:700;";
+    cajaFija.textContent=valorTexto;
+    target.parentNode.replaceChild(cajaFija,target);
+  });
+  return clon;
+}
+
+document.addEventListener("DOMContentLoaded",function(){
+  const wrap=document.querySelector(".wrap");
+  const navApp=document.querySelector(".nav-app");
+  const opciones=Array.from(document.querySelectorAll(".wrap > section.opt"));
+
+  const bloqueBase=document.createElement("div");
+  bloqueBase.id="bloque-inversion-base";
+  bloqueBase.className="grid";
+  bloqueBase.style.marginBottom="18px";
+
+  const barraBase=document.createElement("div");
+  barraBase.style.cssText="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;margin-bottom:-4px;";
+  barraBase.innerHTML=`<span style="font-size:13px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Resumen de Inversión Base</span>`;
+
+  const btnBase=document.createElement("button");
+  btnBase.id="btn-export-base";
+  btnBase.type="button";
+  btnBase.className="btn-export-html";
+  btnBase.textContent="📄 Guardar Propuesta HTML";
+  barraBase.appendChild(btnBase);
+  bloqueBase.appendChild(barraBase);
+
+  const primeraOpcion=opciones.length>0?opciones.at(0):null;
+  let nodo=navApp.nextSibling;
+  while(nodo&&nodo!==primeraOpcion){
+    const siguiente=nodo.nextSibling;
+    if(nodo.nodeType===1&&nodo.classList.contains("card"))bloqueBase.appendChild(nodo);
+    nodo=siguiente;
+  }
+  primeraOpcion?wrap.insertBefore(bloqueBase,primeraOpcion):wrap.appendChild(bloqueBase);
+
+  async function descargarHTML(opcionElemento,boton){
+    const txtOrig=boton.textContent;
+    const clonBase=congelarValores(bloqueBase,bloqueBase.cloneNode(true));
+    let contenidoExportado=clonBase.outerHTML;
+    if(opcionElemento){
+      const clonOpcion=congelarValores(opcionElemento,opcionElemento.cloneNode(true));
+      contenidoExportado+="\n"+clonOpcion.outerHTML;
+    }
+    let estilosCompletos="";
+    document.querySelectorAll("style").forEach(st=>{estilosCompletos+=st.outerHTML+"\n";});
+    const fechaActual=document.getElementById("fecha")?document.getElementById("fecha").textContent:"";
+    const nomCliente=document.getElementById("cliente-nombre")?.value.trim()||"";
+    const venceVal=document.getElementById("cliente-vence")?.value||"";
+    const safeClient=nomCliente.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const pillCliHTML=nomCliente?`<span class="pill" style="color:#FBBF24;border-color:#FBBF2466;">CLIENTE: ${safeClient.toUpperCase()}</span>`:"";
+    const pillVenceTxt=document.getElementById("pill-vence")?.textContent||"";
+    const pillVenceHTML=pillVenceTxt?`<span class="pill" style="color:#F59F00;border-color:#F59F0066;">${pillVenceTxt}</span>`:"";
+    const nombreArchivo=nomCliente?`Propuesta MEG - ${nomCliente}.html`:"Propuesta MEG.html";
+
+    const scriptReloj=venceVal?`<script>(function(){const v="${venceVal}";const d=new Date(v);if(isNaN(d))return;const box=document.getElementById("banner-vencimiento");const p=n=>String(n).padStart(2,"0");const fFecha=\`\${p(d.getDate())}/\${p(d.getMonth()+1)}/\${d.getFullYear()}\`;const fHora=\`\${p(d.getHours())}:\${p(d.getMinutes())}\`;function tick(){const ahora=new Date();const diff=d-ahora;const mismoDia=ahora.getFullYear()===d.getFullYear()&&ahora.getMonth()===d.getMonth()&&ahora.getDate()===d.getDate();if(diff<=0){box.style.display="block";box.style.background="#451a03";box.style.borderColor="#f59f00";box.style.color="#fef3c7";box.innerHTML=\`⚠️ EL PLAZO DE ESTA PROPUESTA VENCIÓ EL \${fFecha} A LAS \${fHora} HS — Consultar disponibilidad y cotización vigente\`;return;}if(mismoDia){const h=Math.floor(diff/3600000);const m=Math.floor((diff%3600000)/60000);const s=Math.floor((diff%60000)/1000);box.style.display="block";box.style.background="#f59f00";box.style.borderColor="#fbbf24";box.style.color="#0B0F19";box.innerHTML=\`⏳ EL PLAZO DE ESTA PROPUESTA VENCE HOY A LAS \${fHora} HS — TIEMPO RESTANTE: \${p(h)}h \${p(m)}m \${p(s)}s\`;}}tick();setInterval(tick,1000);})();<\/script>`:"";
+
+    const htmlFinal=`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${nomCliente?`Propuesta MEG - ${safeClient}`:"Propuesta Comercial MEG"}</title>${estilosCompletos}<style>body{padding:24px 14px 40px}.btn-export-html,.nav-app,#barra-datos-lead{display:none!important}.print-bar{text-align:center;margin-top:20px}.btn-pdf{background:#1E293B;color:#E2E8F0;border:1px solid #334155;border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700;cursor:pointer}.btn-pdf:hover{border-color:#38BDF8;color:#38BDF8}@media print{.print-bar{display:none!important}body{background:#0B0F19!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><div class="wrap"><header style="margin-bottom:20px;"><h1>QUIERO SER PARTE DEL MEG</h1><p class="sub">Propuesta comercial y alternativas de financiación a medida</p><div class="meta"><span class="pill st">CONDICIÓN: DISPONIBILIDAD INMEDIATA</span><span class="pill">${fechaActual}</span>${pillCliHTML}${pillVenceHTML}</div></header>${contenidoExportado}<div id="banner-vencimiento" style="display:none;margin-top:18px;padding:14px 16px;border-radius:12px;border:2px solid #f59f00;font-weight:800;font-size:14.5px;text-align:center;letter-spacing:.02em;"></div><footer>💡 Valores en ARS calculados al Tipo de Cambio pactado • Cotización ejecutiva personalizada MEG • Condiciones exclusivas para cierre directo</footer><div class="print-bar"><button type="button" class="btn-pdf" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button></div></div>${scriptReloj}</body></html>`;
+
+    const blob=new Blob([htmlFinal],{type:"text/html;charset=utf-8"});
+    if(window.showSaveFilePicker){
+      try{
+        const handle=await window.showSaveFilePicker({suggestedName:nombreArchivo,types:[{description:"Página Web HTML",accept:{"text/html":[".html"]}}]});
+        const writable=await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        boton.textContent="✅ Guardado";
+        setTimeout(()=>{boton.textContent=txtOrig;},2000);
+        return;
+      }catch(err){if(err.name==="AbortError")return;}
+    }
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download=nombreArchivo;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    boton.textContent="✅ Descargado";
+    setTimeout(()=>{boton.textContent=txtOrig;},2000);
+  }
+
+  btnBase.onclick=()=>descargarHTML(null,btnBase);
+  opciones.forEach(sec=>{
+    const btn=document.createElement("button");
+    btn.type="button";btn.className="btn-export-html";btn.textContent="📄 Guardar Propuesta HTML";
+    btn.onclick=()=>descargarHTML(sec,btn);
+    const headerOpt=sec.querySelector(".opt-h");
+    if(headerOpt){headerOpt.style.flexWrap="wrap";headerOpt.appendChild(btn);}
+  });
+
+  document.addEventListener("input",()=>setTimeout(actualizarCronogramas,0));
+  document.addEventListener("change",()=>setTimeout(actualizarCronogramas,0));
+  irAPaso(1);
+});
+</script>
+<!-- FIN SUB-BLOQUE 3: EXPORTACIÓN HTML -->
+<!-- INICIO SUB-BLOQUE 4: CABECERA, LEAD, RELOJ Y ATAJOS -->
+<script>
+function actualizarHeaderLead(){
+  const nom=document.getElementById("cliente-nombre")?.value.trim()||"";
+  const pillCli=document.getElementById("pill-cliente");
+  if(pillCli)pillCli.textContent=nom?`CLIENTE: ${nom.toUpperCase()}`:"";
+
+  const venceVal=document.getElementById("cliente-vence")?.value||"";
+  const pillVence=document.getElementById("pill-vence");
+  if(pillVence){
+    if(venceVal){
+      const d=new Date(venceVal);
+      if(!isNaN(d)){
+        const p=n=>String(n).padStart(2,"0");
+        pillVence.textContent=`⏳ VÁLIDO HASTA: ${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())} HS`;
+      }
+    }else{
+      pillVence.textContent="";
+    }
+  }
+}
+
+// Atajos silenciosos: Option (Mac) / Alt (Windows) + 0, 1, 2, 3
+ document.addEventListener("keydown",function(e){
+   if(!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.isComposing) return;
+   const match = /^(?:Digit|Numpad)([0-3])$/.exec(e.code || "");
+   const digit = match ? match[1] : (!e.code && /^[0-3]$/.test(e.key) ? e.key : null);
+   if(digit !== null){e.preventDefault();irAPaso(Number(digit)+1);}
+ });
+</script>
+
+<div class="wrap">
+<header>
+  <h1 ondblclick="document.querySelector('.nav-app')?.classList.toggle('visible')" title="Doble clic para mostrar/ocultar pestañas">QUIERO SER PARTE DEL MEG</h1>
+  <p class="sub">Propuesta comercial y alternativas de financiación a medida</p>
+  <div id="barra-datos-lead" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:560px;margin:12px auto 0;">
+    <input id="cliente-nombre" type="text" placeholder="👤 Nombre y apellido del cliente" oninput="actualizarHeaderLead()" style="flex:1;min-width:210px;text-align:center;font-size:13.5px;padding:8px 12px;border-radius:999px;">
+    <input id="cliente-vence" type="datetime-local" title="Válido hasta (fecha y hora)" onchange="actualizarHeaderLead()" oninput="actualizarHeaderLead()" style="flex:1;min-width:200px;text-align:center;font-size:13.5px;padding:8px 12px;border-radius:999px;">
+  </div>
+  <div class="meta">
+    <span class="pill st">CONDICIÓN: DISPONIBILIDAD INMEDIATA</span>
+    <span class="pill" id="fecha"></span>
+    <span class="pill" id="pill-cliente" style="color:#FBBF24;border-color:#FBBF2466;"></span>
+    <span class="pill" id="pill-vence" style="color:#F59F00;border-color:#F59F0066;"></span>
+  </div>
+</header>
+
+<nav class="nav-app">
+  <button type="button" class="btn-nav active" onclick="irAPaso(1)" title="Mac: Option + 0 / Windows: Alt + 0">1. Inversión Base</button>
+  <button type="button" class="btn-nav" onclick="irAPaso(2)" title="Mac: Option + 1 / Windows: Alt + 1">2. Pago Contado</button>
+  <button type="button" class="btn-nav" onclick="irAPaso(3)" title="Mac: Option + 2 / Windows: Alt + 2">3. Cuotas Fijas</button>
+  <button type="button" class="btn-nav" onclick="irAPaso(4)" title="Mac: Option + 3 / Windows: Alt + 3">4. Seña Flexible</button>
+</nav>
+<!-- FIN SUB-BLOQUE 4: CABECERA, LEAD, RELOJ Y ATAJOS -->
+<!-- FIN BLOQUE: CABECERA Y NAVEGACIÓN TIPO APP -->
+
+
+  <div class="card">
+    <label for="base">Inversión Base (USD)</label>
+    <input id="base" type="number" inputmode="decimal" min="0" step="any" placeholder="Ingresar monto en USD">
+    <label for="tc">Tipo de Cambio (ARS)</label>
+    <input id="tc" type="number" inputmode="decimal" min="0" step="any" placeholder="Ingresar tipo de cambio">
+    <label for="iva">Condición de IVA</label>
+    <select id="iva">
+      <option value="0">Sin IVA (0%)</option>
+      <option value="21" selected>Con IVA (21%)</option>
+      <option value="10.5">Con IVA (10,5%)</option>
+    </select>
+    <div style="margin-top:12px">
+      <div class="row"><span>Monto IVA (USD)</span><span class="u" id="ivaMonto"></span></div>
+      <div class="row"><span>Valor Total del Programa (USD)</span><span class="u" id="totU1"></span></div>
+    </div>
+  </div>
+  <div class="card kpi">
+    <small>Resumen de inversión</small>
+    <div class="big u" id="kU"></div>
+    <div class="big a" id="kA"></div>
+    <small id="kTC"></small>
+    <small id="kIva"></small>
+  </div>
+</section>
+<!-- FIN BLOQUE: PANTALLA 1 LIMPIA -->
+
+<!-- INICIO REPARACIÓN: RESTAURACIÓN TOTAL BLOQUE INFERIOR -->
+<section class="card opt">
+  <div class="opt-h"><h2>Opción 1 · Pago contado / único</h2><span class="tag">Prioridad 1</span></div>
+  <div class="cols">
+    <div>
+      <label for="desc">Bonificación (USD)</label>
+      <input id="desc" type="number" inputmode="decimal" min="0" step="any" placeholder="Monto a bonificar en USD">
+      <label>Canal de Pago Informativo</label>
+      <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+        <span class="tag" style="background:#1e293b; color:#38bdf8; border-color:#38bdf844; padding:6px 12px;">💵 USD: Billete / Transferencia</span>
+        <span class="tag" style="background:#1e293b; color:#fbbf24; border-color:#fbbf2444; padding:6px 12px;">🏦 ARS: Transferencia / Depósito</span>
+      </div>
+    </div>
+    <div>
+      <div class="row"><span>Total neto (USD)</span><span class="u" id="o1u"></span></div>
+      <div class="row"><span>Total neto (ARS)</span><span class="a" id="o1a"></span></div>
+    </div>
+  </div>
+  <div class="badge">⚡ Congelamiento de inversión y ACCESO INMEDIATO</div>
+</section>
+
+<section class="card opt">
+  <div class="opt-h"><h2>Opción 2 · Cuotas a medida · 0% recargo</h2><span class="tag">Prioridad 2</span></div>
+  <div class="cols">
+    <div class="two">
+      <div><label for="nc">Cantidad de cuotas</label><input id="nc" type="number" inputmode="numeric" min="1" step="1" placeholder="Ej: 3"></div>
+      <div><label for="frec">Frecuencia</label><select id="frec"><option value="30">Mensual</option><option value="15">Quincenal</option><option value="7">Semanal</option></select></div>
+      <div style="grid-column: span 2"><label for="fprim">Fecha Primer Pago</label><input id="fprim" type="date"></div>
+    </div>
+    <div>
+      <div class="row"><span>Valor de cada cuota (USD)</span><span class="u" id="o2cu"></span></div>
+      <div class="row"><span>Valor de cada cuota (ARS)</span><span class="a" id="o2ca"></span></div>
+      <div class="row"><span>Total financiado (USD)</span><span class="u" id="o2tu"></span></div>
+      <div style="margin-bottom:12px;" class="row"><span>Total financiado (ARS)</span><span class="a" id="o2ta"></span></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <span class="tag" style="background:#1e293b; color:#38bdf8; border-color:#38bdf844; padding:6px 12px;">💵 USD: Billete / Transferencia</span>
+        <span class="tag" style="background:#1e293b; color:#fbbf24; border-color:#fbbf2444; padding:6px 12px;">🏦 ARS: Transferencia / Depósito</span>
+      </div>
+    </div>
+  </div>
+  <div style="color:#f59f00; font-size:12.5px; font-weight:600; background:#1c1917; border:1px solid #78350f; padding:10px; border-radius:8px; margin-top:12px; line-height:1.4;">
+    💡 El tipo de cambio y las cuotas fijas en ARS se garantizan exclusivamente bajo compromiso asumido con inversión inicial realizada en esta llamada. De lo contrario, los saldos se ajustarán a la cotización vigente al día de pago.
+  </div>
+  <div id="cronograma" style="margin-top:16px; display:flex; flex-direction:column; gap:6px;"></div>
+</section>
+
+<!-- INICIO BLOQUE: PANTALLA 4 (OPCIÓN 3 ESTRUCTURA) -->
+<section class="card opt">
+  <div class="opt-h"><h2>Opción 3 · Seña / anticipo flexible · 0% recargo</h2><span class="tag">Prioridad 3</span></div>
+  
+  <style>
+    .opt input[type=number]::-webkit-inner-spin-button, 
+    .opt input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+    .opt input[type=number] { -moz-appearance:textfield; }
+    .texto-destacado { font-size: 18px; font-weight: 800; }
+  </style>
+
+  <!-- Cartel de Alerta con el Valor de Programa explícito y visible -->
+  <div id="o3-alerta-verde" style="color:#ffffff; font-size:15px; font-weight:700; background:#1c1917; border:2px solid #78350f; padding:14px; border-radius:12px; margin-bottom:18px; text-align:center; line-height:1.4;">
+    ⚠️ MONTO MÍNIMO PARA ACCESO INMEDIATO (30%): <br>
+    <span id="o3-meta-usd" style="color:#38bdf8; font-size:22px; font-weight:800;">USD 0.00</span> / <span id="o3-meta-ars" style="color:#ffffff; font-size:22px; font-weight:800;">ARS 0</span> <br>
+    <span id="o3-referencia-total" style="font-size:13px; font-weight:700; color:#fbbf24; display:block; margin-top:6px;">Calculado sobre el valor total de programa</span>
+  </div>
+
+  <div class="cols">
+    <!-- Columna Izquierda: Carga Táctica en Vivo -->
+    <div>
+      <div style="background:#111827; padding:12px; border-radius:10px; border:1px solid #1f2937; margin-bottom:14px;">
+        <span style="font-size:13px; font-weight:800; color:#10b981; display:block; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.03em;">Paso 1: RESERVA DE CUPO (Hoy)</span>
+        <div class="two">
+          <div>
+            <label>Moneda Seña 1</label>
+            <select id="o3-moneda1"><option value="ars">🏦 ARS</option><option value="usd">💵 USD</option></select>
+          </div>
+          <div>
+            <label>Monto Seña 1</label>
+            <input id="o3-monto1" type="number" inputmode="decimal" min="0" placeholder="Abonar hoy">
+          </div>
+          <div style="grid-column: span 2">
+            <label for="o3-fseña1">Fecha de la Seña 1</label>
+            <input id="o3-fseña1" type="date">
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#111827; padding:12px; border-radius:10px; border:1px solid #1f2937; margin-bottom:14px;">
+        <span style="font-size:12px; font-weight:700; color:#38bdf8; display:block; margin-bottom:8px; text-transform:uppercase;">Paso 2: Refuerzo para llegar al 30%</span>
+        <div class="two">
+          <div>
+            <label>Moneda Refuerzo</label>
+            <select id="o3-moneda2"><option value="ars">🏦 ARS</option><option value="usd">💵 USD</option></select>
+          </div>
+          <div>
+            <label>Monto Refuerzo</label>
+            <input id="o3-monto2" type="number" inputmode="decimal" min="0" placeholder="Pactar valor libre">
+          </div>
+          <div style="grid-column: span 2">
+            <label for="o3-fref">Fecha del Refuerzo</label>
+            <input id="o3-fref" type="date">
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#111827; padding:12px; border-radius:10px; border:1px solid #1f2937;">
+        <span style="font-size:12px; font-weight:700; color:#fbbf24; display:block; margin-bottom:8px; text-transform:uppercase;">Paso 3: Financiación del Saldo Restante</span>
+        <div class="two">
+          <div>
+            <label for="o3-nc">Cant. Pagos</label>
+            <input id="o3-nc" type="number" inputmode="numeric" min="1" step="1" placeholder="Ej: 2">
+          </div>
+          <div>
+            <label for="o3-frec">Facilidad</label>
+            <select id="o3-frec"><option value="30">Mensual</option><option value="15">Quincenal</option><option value="7">Semanal</option></select>
+          </div>
+          <div style="grid-column: span 2">
+            <label for="o3-fprim">Fecha Primer Pago Saldo</label>
+            <input id="o3-fprim" type="date">
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Columna Derecha: Panel de Control con Letras Agrandadas -->
+    <div>
+      <div class="row"><span>Valor del Programa Original (USD)</span><span class="u" id="o3-v-origen-usd"></span></div>
+      <div class="row" style="margin-bottom:10px;"><span>Valor del Programa Original (ARS)</span><span class="a" id="o3-v-origen-ars" style="color:#ffffff;"></span></div>
+      
+      <div class="row"><span>Seña Total Recibida (USD)</span><span class="u" id="o3su"></span></div>
+      <div class="row"><span>Seña Total Recibida (ARS)</span><span class="a" id="o3sa" style="color:#ffffff;"></span></div>
+      
+      <!-- Fila de Estado agrandada para que se lea perfecto -->
+      <div class="row" style="padding:12px 0; background:#0f172a; border-radius:6px; margin:6px 0;">
+        <span style="font-weight:700; padding-left:6px;">Estado del Acceso (30%):</span>
+        <span id="o3-estado-cupo" class="texto-destacado" style="color:#ef4444; padding-right:6px;"></span>
+      </div>
+      
+      <div class="row"><span>Saldo Neto a Financiar (USD)</span><span class="u" id="o3pu" style="color:#f59f00;"></span></div>
+      <div class="row" style="margin-bottom:10px;"><span>Saldo Neto a Financiar (ARS)</span><span class="a" id="o3pa" style="color:#f59f00;"></span></div>
+      
+      <div class="row"><span>Valor de cada cuota fija (USD)</span><span class="u" id="o3cu"></span></div>
+      <div class="row" style="margin-bottom:14px;"><span>Valor de cada cuota fija (ARS)</span><span class="a" id="o3ca" style="color:#ffffff;"></span></div>
+      
+      <!-- Fila de Comprobación de Cierre Directo (0% Interés) -->
+      <div class="row" style="border-top:2px solid var(--line); padding-top:12px; font-weight:800;">
+        <span style="color:#ffffff;">TOTAL A PAGAR (USD)</span>
+        <span class="u" id="o3-total-final-usd" style="color:#38bdf8; font-size:20px;"></span>
+      </div>
+      <div class="row" style="font-weight:800; margin-bottom:12px;">
+        <span style="color:#ffffff;">TOTAL A PAGAR (ARS)</span>
+        <span class="a" id="o3-total-final-ars" style="color:#ffffff; font-size:20px;"></span>
+      </div>
+      
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="tag" style="background:#1e293b; color:#38bdf8; border-color:#38bdf844; padding:6px 12px;">💵 USD: Billete / Transferencia</span>
+        <span class="tag" style="background:#1e293b; color:#fbbf24; border-color:#fbbf2444; padding:6px 12px;">🏦 ARS: Transferencia / Depósito</span>
+      </div>
+    </div>
+  </div>
+  
+  <div id="cronograma-sena" style="margin-top:16px; display:flex; flex-direction:column; gap:6px;"></div>
+</section>
+<!-- FIN BLOQUE: PANTALLA 4 (OPCIÓN 3 ESTRUCTURA) -->
+<footer>💡 Valores en ARS calculados al Tipo de Cambio pactado • Cotización ejecutiva personalizada MEG • Condiciones exclusivas para cierre directo</footer>
+</div>
+
+<!-- INICIO SUB-BLOQUE 5: CÁLCULOS GENERALES Y PREFIJOS MONEDA -->
+<script>
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};
+const fU=n=>"USD "+new Intl.NumberFormat("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const fA=n=>"ARS "+new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(Math.round(n));
+const set=(id,t)=>$(id).textContent=t;
+const d=new Date(),p=n=>String(n).padStart(2,"0");
+set("fecha",p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear());
+
+function calc(){
+  const base = Math.max(0, num("base")), tc = Math.max(0, num("tc")), ivaP = parseFloat($("iva").value);
+  const iva=base*ivaP/100,tot=base+iva,A=x=>x*tc;
+  set("ivaMonto",fU(iva));set("totU1",fU(tot));
+  set("kU",fU(tot));set("kA",fA(A(tot)));
+  set("kTC","1 USD = ARS "+new Intl.NumberFormat("es-AR",{maximumFractionDigits:2}).format(tc));
+  set("kIva",ivaP===0?"Sin IVA (0%)":"IVA "+String(ivaP).replace(".",",")+"%: "+fU(iva)+" sobre base "+fU(base));
+
+  // Opción 1
+  const bon = Math.max(0, num("desc")), net = Math.max(0, tot - bon);
+  set("o1u", fU(net)); set("o1a", fA(A(net)));
+
+  // Opción 2 (Pantalla 3)
+  const n=Math.max(1,Math.floor(num("nc"))||0), cu=n>0?tot/n:0;
+  set("o2cu",fU(cu));set("o2ca",fA(A(cu)));set("o2tu",fU(tot));set("o2ta",fA(A(tot)));
+  const cron=$("cronograma"); cron.innerHTML="";
+  if(n>0 && $("fprim").value && cu>0){
+    let dParts=$("fprim").value.split("-");
+    let current=new Date(parseInt(dParts.at(0),10), parseInt(dParts.at(1),10)-1, parseInt(dParts.at(2),10));
+    let days=parseInt($("frec").value,10);
+    for(let i=1; i<=n; i++){
+      if(i>1) current.setDate(current.getDate()+days);
+      let warn="";
+      if(current.getDay()===6){ current.setDate(current.getDate()+2); warn="⚠️ Se corre del Sábado al Lunes hábil"; }
+      else if(current.getDay()===0){ current.setDate(current.getDate()+1); warn="⚠️ Se corre del Domingo al Lunes hábil"; }
+      let fStr=p(current.getDate())+"/"+p(current.getMonth()+1)+"/"+current.getFullYear();
+      let style=warn?"color:#f59f00; font-size:13px; font-weight:600; padding:6px 0; border-bottom:1px dashed var(--line);":"font-size:13px; padding:6px 0; border-bottom:1px dashed var(--line);";
+      cron.innerHTML+=`<div class="row" style="${style}"><span>Cuota ${i} (${fStr}) ${warn?`<span style="display:block;color:#f59f00;font-size:11px;margin-top:2px;">${warn}</span>`:''}</span><span><span class="u" style="color:#38bdf8;">${fU(cu)}</span> / <span style="color:#ffffff; font-weight:700;">${fA(A(cu))}</span></span></div>`;
+    }
+  }
+
+  // Opción 3 (Pantalla 4)
+  const rate = Math.max(0, num("tc"));
+  const metaUsd = tot * 0.30;
+  const metaArs = rate > 0 ? metaUsd * rate : 0;
+  
+  const mMetaU = document.getElementById("o3-meta-usd");
+  const mMetaA = document.getElementById("o3-meta-ars");
+  if (mMetaU) mMetaU.textContent = fU(metaUsd);
+  if (mMetaA) mMetaA.textContent = rate > 0 ? fA(metaArs) : "ARS 0";
+
+  const refTot = document.getElementById("o3-referencia-total");
+  if (refTot) {
+    refTot.textContent = `Calculado sobre el valor total de programa: ${fU(tot)} / ${rate > 0 ? fA(tot * rate) : "ARS 0"}`;
+  }
+
+  // Renglón de Origen de Arriba para Comparación Directa
+  set("o3-v-origen-usd", fU(tot));
+  set("o3-v-origen-ars", rate > 0 ? fA(tot * rate) : "ARS 0");
+
+  // Lectura Paso 1 (Seña Hoy)
+  const iM1 = document.getElementById("o3-monto1");
+  const iMon1 = document.getElementById("o3-moneda1");
+  const m1 = iM1 ? Math.max(0, parseFloat(iM1.value) || 0) : 0;
+  const u1 = iMon1 ? iMon1.value === "usd" : false;
+  const s1Usd = u1 ? m1 : (rate > 0 ? m1 / rate : 0);
+  const s1Ars = u1 ? m1 * rate : m1;
+
+  // Lectura Paso 2 (Refuerzo)
+  const iM2 = document.getElementById("o3-monto2");
+  const iMon2 = document.getElementById("o3-moneda2");
+  const m2 = iM2 ? Math.max(0, parseFloat(iM2.value) || 0) : 0;
+  const u2 = iMon2 ? iMon2.value === "usd" : false;
+  const s2Usd = u2 ? m2 : (rate > 0 ? m2 / rate : 0);
+  const s2Ars = u2 ? m2 * rate : m2;
+
+  // Totales Acumulados Iniciales
+  const senaUsd = s1Usd + s2Usd;
+  const senaArs = s1Ars + s2Ars;
+  set("o3su", fU(senaUsd));
+  set("o3sa", fA(senaArs));
+
+  // Indicador dinámico de cuánto falta o Estado de Reserva
+  const faltaUsd = Math.max(0, metaUsd - senaUsd);
+  const faltaArs = Math.max(0, metaArs - senaArs);
+  
+  const estCupo = document.getElementById("o3-estado-cupo");
+  const cVerde = document.getElementById("o3-alerta-verde");
+
+  if (senaUsd >= metaUsd && metaUsd > 0) {
+    if (estCupo) { estCupo.textContent = "CUPO RESERVADO"; estCupo.style.color = "#10b981"; }
+    if (cVerde) {
+      cVerde.style.background = "#064e3b"; cVerde.style.borderColor = "#10b981";
+      cVerde.innerHTML = `🟢 ¡CUPO RESERVADO Y ACCESO DESBLOQUEADO!<br><span style="font-size:13px; font-weight:500; opacity:0.95;">Total inicial acumulado: ${fU(senaUsd)} / ${fA(senaArs)}</span>`;
+    }
+  } else {
+    const txtFaltaUsd = faltaUsd > 0 ? fU(faltaUsd) : "USD 0,00";
+    const txtFaltaArs = rate > 0 && faltaArs > 0 ? fA(faltaArs) : "ARS 0";
+    if (estCupo) { estCupo.textContent = `Faltan ${txtFaltaUsd} / ${txtFaltaArs}`; estCupo.style.color = "#ef4444"; }
+    if (cVerde) {
+      cVerde.style.background = "#1c1917"; cVerde.style.borderColor = "#78350f";
+      cVerde.innerHTML = `⚠️ MONTO MÍNIMO PARA ACCESO INMEDIATO (30%): <br><span style="color:#38bdf8; font-size:19px; font-weight:800;">${fU(metaUsd)}</span> / <span style="color:#ffffff; font-size:19px; font-weight:800;">${rate > 0 ? fA(metaArs) : "ARS 0"}</span><br><span style="font-size:12px; font-weight:600; color:#f59f00; display:block; margin-top:4px;">Faltan: ${txtFaltaUsd} / ${txtFaltaArs}</span>`;
+    }
+  }
+
+  // Paso 3: Financiación del Saldo Restante en Plazos Fijos
+  const saldoUsd = Math.max(0, tot - senaUsd);
+  const saldoArs = Math.max(0, (rate > 0 ? tot * rate : 0) - senaArs);
+  set("o3pu", fU(saldoUsd));
+  set("o3pa", fA(saldoArs));
+
+  const iNc3 = document.getElementById("o3-nc");
+  const n3 = iNc3 ? Math.max(1, Math.floor(parseFloat(iNc3.value)) || 0) : 1;
+  const cu3 = n3 > 0 ? saldoUsd / n3 : 0;
+  set("o3cu", fU(cu3));
+  set("o3ca", fA(rate > 0 ? cu3 * rate : 0));
+
+  // Demostración de Suma Total de Cierre (Monto Recibido + Saldo Financiado)
+  const totalVerificacionUsd = senaUsd + (cu3 * n3);
+  const totalVerificacionArs = senaArs + ((rate > 0 ? cu3 * rate : 0) * n3);
+  set("o3-total-final-usd", fU(totalVerificacionUsd));
+  set("o3-total-final-ars", rate > 0 ? fA(totalVerificacionArs) : "ARS 0");
+
+  // Armado del cronograma dinámico reparado (Formato de fechas unificado)
+  const cron3 = document.getElementById("cronograma-sena");
+  if (cron3) {
+    cron3.innerHTML = "";
+    const iFp3 = document.getElementById("o3-fprim");
+    const iFr3 = document.getElementById("o3-frec");
+    if(n3 > 0 && iFp3 && iFp3.value && cu3 > 0 && iFr3){
+      let dParts = iFp3.value.split("-");
+      let current = new Date(parseInt(dParts.at(0),10), parseInt(dParts.at(1),10) - 1, parseInt(dParts.at(2),10));
+      let days = parseInt(iFr3.value, 10);
+      for(let i = 1; i <= n3; i++){
+        if(i > 1) current.setDate(current.getDate() + days);
+        let warn = "";
+        if(current.getDay() === 6){ current.setDate(current.getDate() + 2); warn = "⚠️ Se corre del Sábado al Lunes hábil"; }
+        else if(current.getDay() === 0){ current.setDate(current.getDate() + 1); warn = "⚠️ Se corre del Domingo al Lunes hábil"; }
+        let fStr = p(current.getDate()) + "/" + p(current.getMonth() + 1) + "/" + current.getFullYear();
+        let style = warn ? "color:#f59f00; font-size:13px; font-weight:600; padding:6px 0; border-bottom:1px dashed var(--line);" : "font-size:13px; padding:6px 0; border-bottom:1px dashed var(--line);";
+        cron3.innerHTML += `<div class="row" style="${style}"><span>Pago Saldo Fijo ${i} (${fStr}) ${warn ? `<span style="display:block;color:#f59f00;font-size:11px;margin-top:2px;">${warn}</span>` : ''}</span><span><span class="u" style="color:#38bdf8;">${fU(cu3)}</span> / <span style="color:#ffffff; font-weight:700;">${fA(rate > 0 ? cu3 * rate : 0)}</span></span></div>`;
+      }
+    }
+  }
+}
+
+document.addEventListener("input", calc);
+document.addEventListener("change", calc);
+calc();
+</script>
+<!-- FIN SUB-BLOQUE 5: CÁLCULOS GENERALES Y PREFIJOS MONEDA -->
+
+<script src="/js/views/propuesta-meg.page.js?v=20261210-1"></script></body>
+</html>

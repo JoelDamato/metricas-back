@@ -330,3 +330,25 @@ test('NPS del mes incluye ingresados antes, usa fin del módulo y no imputa resp
  const unit=page.sections.find(s=>s.title==='NPS Promedio por Unidad').rows[0];
  assert.equal(unit[1],'5,0');assert.equal(unit[2],'2');
 });
+
+test('sesiones por mes apila tipos con total y porcentaje y conserva el detalle de cashflow', () => {
+  const api = loadInternals();
+  const rows = api.enrichRows([
+    { id: 'a', ghlid: 'a', nombre: 'Ana', f_cashflow: '2026-06-10', f_diagnostico: '2026-06-01' },
+    { id: 'b', ghlid: 'b', nombre: 'Beto', f_cashflow: '2026-07-10' },
+    { id: 'c', ghlid: 'c', nombre: 'Otro año', f_cashflow: '2025-06-10' }
+  ]);
+  const page = api.buildTimePageByEvent([], { allRows: rows, filters: { year: '2026', month: '6' } });
+  assert.equal(page.chart.type, 'bar');
+  assert.equal(page.chart.scales.x.stacked, true);
+  const datasets = page.chart.datasets;
+  assert.equal(datasets.reduce((sum, d) => sum + d.data[5], 0), 2);
+  assert.equal(datasets.reduce((sum, d) => sum + d.data[6], 0), 1);
+  const tooltipItems = datasets.map(dataset => ({ chart: { data: { datasets } }, dataset, dataIndex: 5, raw: dataset.data[5] }));
+  assert.match(page.chart.tooltip.callbacks.label(tooltipItems.find(item => item.raw === 1)), /1 \(50.0%\)/);
+  assert.equal(page.chart.tooltip.callbacks.footer(tooltipItems), 'Total: 2 sesiones');
+  const cashflow = metric(page, 'session_cashflow');
+  assert.equal(cashflow.info.detailRows.length, 1);
+  assert.match(JSON.stringify(cashflow.info.detailRows), /Ana/);
+  assert.doesNotMatch(JSON.stringify(cashflow.info.detailRows), /Beto|Otro año/);
+});

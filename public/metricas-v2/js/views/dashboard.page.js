@@ -44,6 +44,7 @@
     { page: 'ranking.html', href: '/views/ranking.html', label: 'Ranking de Ventas', description: 'Ventas, cash y facturación.', icon: '↗', roles: ['total', 'comercial'] },
     { page: 'alertas-operativas.html', href: '/views/alertas-operativas.html', label: 'Alertas Operativas', description: 'Casos que requieren atención.', icon: '!', roles: ['total', 'comercial', 'csm'] },
     { page: 'reportes.html', href: '/views/reportes.html', label: 'Reportes Comerciales', description: 'Ventas y cash por período.', icon: '▥', roles: ['total', 'comercial'] },
+    { page: 'objetivos-comerciales.html', href: '/views/objetivos-comerciales.html', label: 'Objetivos comerciales', description: 'Metas y resultados reales mes a mes.', icon: '◎', roles: ['total', 'comercial'] },
     { page: 'mag-sistema-agendas.html', href: '/views/mag-sistema-agendas.html', label: 'Sistema de Agendas', description: 'Objetivos y desempeño quincenal.', icon: '◫', roles: ['total', 'comercial'] },
     { page: 'setting.html', href: '/views/setting.html', label: 'Setting', description: 'Embudo detallado por setter.', icon: '◎', roles: ['total', 'comercial'] },
     { page: 'marketing.html', href: '/views/marketing.html', label: 'Marketing', description: 'Inversión, agendas y rentabilidad.', icon: '◔', roles: ['total', 'comercial', 'csm'] },
@@ -112,6 +113,7 @@
   let welcomeSpeechState = shouldPlayLoginWelcome ? 'idle' : 'silent';
   let welcomeSpeechTimeout = null;
   let welcomeFirstName = '';
+  let birthdayNotice = null;
   let welcomeLoaderReadyToClose = false;
   let welcomeLoaderClosing = false;
   let welcomeCloseTimeout = null;
@@ -137,13 +139,43 @@
       .sort((left, right) => right.score - left.score)[0]?.voice || null;
   }
 
+  function showBirthdays() {
+    if (!birthdayNotice?.people?.length || refs.welcomeLoader && !refs.welcomeLoader.hidden) return;
+    const key = `metricas-birthdays:${birthdayNotice.date}`;
+    try {if (window.sessionStorage.getItem(key)) return;} catch {}
+    const dialog = document.createElement('dialog');
+    dialog.className = 'dashboard-birthday-dialog';
+    dialog.setAttribute('aria-label', 'Cumpleaños del equipo');
+    const self = birthdayNotice.people.find(person => person.isSelf);
+    const colleagues = birthdayNotice.people.filter(person => !person.isSelf);
+    const decoration = document.createElement('div');
+    decoration.className = 'birthday-balloons'; decoration.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 3; i++) {const balloon = document.createElement('span'); balloon.className = 'birthday-balloon'; decoration.append(balloon);}
+    const eyebrow = document.createElement('p'); eyebrow.className = 'birthday-eyebrow'; eyebrow.textContent = self ? 'HOY ES TU DÍA' : 'CELEBRAMOS EN EQUIPO';
+    const title = document.createElement('h2'); title.textContent = self ? '¡Feliz cumpleaños!' : colleagues.length === 1 ? 'Hoy es el cumpleaños de' : 'Hoy cumplen años';
+    const names = document.createElement('p'); names.className = 'birthday-names'; names.textContent = self ? self.name : colleagues.map(person => person.name).join(' · ');
+    const greeting = document.createElement('p'); greeting.className = 'birthday-message'; greeting.textContent = self
+      ? 'Que tengas un día increíble. ¡Nos alegra compartir otro año con vos!'
+      : colleagues.length === 1 ? 'Un día especial para alguien del equipo. ¡No te olvides de saludar!' : 'Un día especial para el equipo. ¡No te olvides de saludar!' ;
+    const others = document.createElement('p'); others.className = 'birthday-others';
+    if (self && colleagues.length) others.textContent = 'También cumple hoy: ' + colleagues.map(person => person.name).join(' · ');
+    const close = document.createElement('button'); close.type = 'button'; close.textContent = self ? '¡Gracias! Vamos al panel' : 'Continuar al panel';
+    close.onclick = () => dialog.close();
+    dialog.addEventListener('close', () => dialog.remove());
+    dialog.append(decoration, eyebrow, title, names, greeting);
+    if (others.textContent) dialog.append(others);
+    dialog.append(close); document.body.append(dialog); dialog.showModal();
+    try {window.sessionStorage.setItem(key, 'shown');} catch {}
+    birthdayNotice = null;
+  }
+
   function setLoaderUser(user) {
     const firstName = String(user?.nombre || user?.email || '').trim().split(/\s+/)[0];
     welcomeFirstName = firstName;
     if (refs.welcomeLoaderTitle) {
       refs.welcomeLoaderTitle.textContent = firstName
-        ? `Bienvenido, ${firstName}, a tu panel.`
-        : 'Bienvenido a tu panel.';
+        ? `Te damos la bienvenida, ${firstName}, a tu panel.`
+        : 'Te damos la bienvenida a tu panel.';
     }
     return firstName;
   }
@@ -172,6 +204,7 @@
       window.setTimeout(() => {
         refs.welcomeLoader.hidden = true;
         startDashboardEffects();
+        showBirthdays();
       }, 360);
     }, delayAfterVoice);
     return true;
@@ -192,8 +225,8 @@
       const begin = (voices = [], immediate = false) => {
         const personalizedName = String(firstName || '').trim();
         const welcomeMessage = personalizedName
-          ? `Bienvenido, ${personalizedName}, a la Central Matías Randazzo.`
-          : 'Bienvenido a la Central Matías Randazzo.';
+          ? `Te damos la bienvenida, ${personalizedName}, a la Central Matías Randazzo.`
+          : 'Te damos la bienvenida a la Central Matías Randazzo.';
         const utterance = new window.SpeechSynthesisUtterance(welcomeMessage);
         utterance.lang = 'es-AR';
         utterance.rate = 0.87;
@@ -641,6 +674,7 @@
     try {
       const session = await window.http.getJson('/api/metricas/auth/session');
       const user = session.user;
+      void window.http.getJson('/api/metricas/team-birthdays').then(data => {birthdayNotice = data; showBirthdays();}).catch(() => {});
       document.body.classList.toggle('dashboard-csm', user.role === 'csm');
       refs.ranking.closest('.dashboard-ranking-panel').hidden = user.role === 'csm';
       const firstName = setLoaderUser(user);
