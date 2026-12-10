@@ -335,5 +335,67 @@ test('los leads distinguen citas pendientes de las quince pasadas sin resultado 
   assert.match(app.elements['co-lead-content'].innerHTML, /Pasada 15/); assert.doesNotMatch(app.elements['co-lead-content'].innerHTML, /Futura/);
   assert.match(html, /<option>Sin resultado<\/option>/);
   assert.match(html, /sus citas y compras se actualizan desde GoHighLevel/);
-  assert.match(html, /commercial-objectives\.page\.js\?v=20261208-live-launch-1/);
+  assert.match(html, /commercial-objectives\.page\.js\?v=20261209-launch-cash-1/);
+});
+
+
+test('cash del lanzamiento aparece en tarjeta, tabla y tarjetas móviles sin agregarse a los objetivos mensuales', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2');
+  const actual = { ...launch().actual, cashCollected: 12345.67 };
+  await resolveSummary(app, launch({ actual, cashAvailable: true,
+    closers: [{ ...actual, closer: 'Carlos Tu' }],
+    canViewStages: { ...launch().canViewStages, cashCollected: true } }));
+  const content = app.elements['co-results'].innerHTML;
+  assert.match(content, /co-cash-card/);
+  assert.match(content, /data-stage="cashCollected"/);
+  assert.match(content, /<th>Cash collected USD<\/th>/);
+  assert.match(content, /<dt>Cash collected<\/dt><dd>USD 12\.345,67<\/dd>/);
+  assert.match(content, /<td>USD 12\.345,67<\/td>/);
+  assert.doesNotMatch(app.elements['co-fields'].innerHTML, /cashCollected/);
+  for (const channel of ['evergreen', 'total']) {
+    app.tab(channel).onclick(); await resolveSummary(app, summary({ channel }));
+    assert.doesNotMatch(app.elements['co-results'].innerHTML, /Cash collected|co-cash-card/);
+  }
+});
+
+test('cash distingue datos pendientes del cero real y conserva ventas en el lanzamiento vivo', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2');
+  await resolveSummary(app, launch({ cashAvailable: false,
+    actual: { ...launch().actual, cashCollected: null },
+    canViewStages: { ...launch().canViewStages, cashCollected: false } }));
+  let card = app.elements['co-results'].innerHTML.match(/<article class="co-card co-cash-card">([\s\S]*?)<\/article>/)[1];
+  assert.match(card, /co-number">—/); assert.match(card, /pendiente de consulta/);
+  assert.doesNotMatch(card, /data-stage=|USD 0/);
+  assert.match(app.elements['co-results'].innerHTML, /14 compras/);
+  const reload = app.elements['co-refresh'].dispatch('click');
+  await resolveSummary(app, launch({ cashAvailable: true,
+    actual: { ...launch().actual, cashCollected: 0 },
+    canViewStages: { ...launch().canViewStages, cashCollected: false } })); await reload;
+  card = app.elements['co-results'].innerHTML.match(/<article class="co-card co-cash-card">([\s\S]*?)<\/article>/)[1];
+  assert.match(card, /co-number">USD 0/); assert.doesNotMatch(card, /pendiente de consulta|data-stage=/);
+});
+
+test('detalle cash usa comprobantes y acreditación, filtra cobros y no adopta la explicación de compras GHL', async () => {
+  const app = page('?channel=lanzamiento&webinar=webinar-2');
+  await resolveSummary(app, launch({ cashAvailable: true,
+    actual: { ...launch().actual, cashCollected: 125.5 },
+    canViewStages: { ...launch().canViewStages, cashCollected: true } }));
+  const pending = app.elements['co-results'].dispatch('click', { target: { closest: () => ({ dataset: { stage: 'cashCollected' } }) } });
+  assert.equal(query(app.calls.at(-1)).get('stage'), 'cashCollected');
+  assert.equal(query(app.calls.at(-1)).get('webinar'), 'webinar-2');
+  assert.match(app.elements['co-detail-title'].textContent, /^Cash collected USD/);
+  app.calls.at(-1).resolve({ total: 125.5, details: [
+    { name: 'Ana', closer: 'Carlos Tu', product: 'MEG', agenda: '2026-11-27', date: '2026-12-09', amount: 100 },
+    { name: 'Beto', closer: 'Patricia Conti', product: 'Costos Rentables', agenda: '2026-11-28', date: '2026-12-09', amount: 25.5 }
+  ] }); await pending;
+  assert.equal(app.elements['co-detail-count'].textContent, '2 comprobantes · USD 125,5');
+  assert.match(app.elements['co-detail-content'].innerHTML, /<th>Acreditación<\/th>/);
+  assert.match(app.elements['co-detail-content'].innerHTML, /<th>Cobro neto USD<\/th>/);
+  assert.match(app.elements['co-detail-note'].textContent, /cobro neto conciliado.*cuotas de todos los meses/);
+  assert.doesNotMatch(app.elements['co-detail-note'].textContent, /Producto Adquirido|Club cuenta/);
+  app.elements['co-detail-closer'].value = 'Patricia Conti'; app.elements['co-detail-closer'].dispatch('input');
+  assert.equal(app.elements['co-detail-count'].textContent, '1 comprobante · USD 25,5');
+  assert.doesNotMatch(app.elements['co-detail-content'].innerHTML, /Ana/);
+  app.elements['co-detail-search'].value = 'MEG'; app.elements['co-detail-search'].dispatch('input');
+  assert.match(app.elements['co-detail-content'].innerHTML, /Sin cobros para estos filtros/);
 });

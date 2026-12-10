@@ -7,6 +7,7 @@ const model=require('./model');
 const bookings=require('./webinar-bookings');
 const webinarDoc=require('./webinar-doc');
 const webinarLive=require('./webinar-live');
+const cash=require('./cash-collected');
 const CRM_CACHE_MS = 30_000;
 const CRM_RETRY_COOLDOWN_MS = 60_000;
 
@@ -20,6 +21,13 @@ function createEventFunnelReader() {
   let crmCache;
   let crmRequest;
   let crmRetryAt = 0;
+  const readReceipts = cash.createReceiptReader();
+  const readCohortSales = cash.createCohortSalesReader();
+
+  async function cashDetails(sales, agendas, bookingRows, webinar, cohortRows, refresh) {
+    const receipts = await readReceipts(sales, {refresh});
+    return cash.details(receipts, sales, agendas, bookingRows, webinar, new Date(), cohortRows);
+  }
 
   async function readEventCrm() {
     const now = Date.now();
@@ -44,8 +52,16 @@ function createEventFunnelReader() {
     return crmRequest;
   }
 
-  return async function readEventFunnel(webinar, requireCrm=false, {refresh=false}={}) {
-    if (webinar===webinarDoc.WEBINAR) return webinarLive.getSnapshot({refresh});
+  return async function readEventFunnel(webinar, requireCrm=false, {refresh=false,includeCash=false}={}) {
+    if (webinar===webinarDoc.WEBINAR) {
+      const current = await webinarLive.getSnapshot({refresh});
+      if (!includeCash) return current;
+      // Live GHL sales are person summaries, so cash independently reads the
+      // real sale IDs. A cash outage must not erase the current live funnel.
+      const pendingCash = readCohortSales(current.agendas, {refresh}).then(sales =>
+        cashDetails(sales, current.agendas, current.agendas, webinar, current.agendas, refresh));
+      return {...current, cashDetails: requireCrm ? await pendingCash : await optionalRead(pendingCash, 4000)};
+    }
     const [crm,snapshot,currentWebinar2]=await Promise.all([
       readEventCrm(),bookings.getSnapshot(),webinarLive.getSnapshot({refresh})
     ]);
@@ -53,12 +69,15 @@ function createEventFunnelReader() {
     // attributed people. Earlier appointments of the same person remain intact.
     const cohort=new Set(currentWebinar2.agendas.map(row=>row.ghlid));
     const inCurrentCohort=(ghlid,date)=>cohort.has(ghlid)&&String(date||'').slice(0,10)>='2026-11-25';
+    const pendingCash = includeCash
+      ? cashDetails(crm.sales, crm.agendas, snapshot.rows, webinar, currentWebinar2.agendas, refresh) : null;
     return {
       agendas:bookings.scopedRows(crm.agendas,snapshot.rows,webinar)
         .filter(row=>!inCurrentCohort(row.ghlid,row.fecha_llamada || row.fecha_agenda)),
       sales:bookings.scopedSales(crm.sales,crm.agendas,snapshot.rows,webinar)
         .filter(row=>!inCurrentCohort(row.ghlid,row.fecha_de_agendamiento)),
-      crmAvailable:true,bookingTotals:null,docTotals:null,liveTotals:null
+      crmAvailable:true,bookingTotals:null,docTotals:null,liveTotals:null,
+      ...(includeCash ? {cashDetails: requireCrm ? await pendingCash : await optionalRead(pendingCash, 4000)} : {})
     };
   };
 
@@ -96,10 +115,17 @@ async function rows(year,month){const options={eqFilters:{anio:year},limit:1000,
 function createRouter(){const router=express.Router();const readEventFunnel=createEventFunnelReader();router.use((req,res,next)=>{if(!req.authUser)return res.status(401).json({ok:false,message:'Sesión requerida'});if(!canRead(req.authUser))return res.status(403).json({ok:false,message:'Sin permiso para Objetivos comerciales'});next();});router.get('/details', async(req,res,next)=>{
   try {
     const stage=model.stageKey(req.query.stage);
-    const sale=stage==='sales'||stage==='billing';
+    const isCash=stage==='cashCollected';
+    const sale=stage==='sales'||stage==='billing'||isCash;
     if(!(sale?canViewSales(req.authUser):canViewLeads(req.authUser)))
       return res.status(403).json({ok:false,message:'Sin permiso para ver este detalle.'});
     const {month,channel,webinar,event}=model.scope(req.query);
+    if(isCash) {
+      if(!event)throw Object.assign(new Error('Elegí un lanzamiento para consultar sus cobros.'),{statusCode:400});
+      const details=(await readEventFunnel(webinar,true,{includeCash:true,refresh:req.query.refresh==='1'})).cashDetails;
+      return res.json({ok:true,stage,details,count:details.length,
+        total:cash.roundTotal(details.reduce((sum,row)=>sum+row.amount,0))});
+    }
     const [year,m]=month.split('-').map(Number);
     const lastDay=new Date(Date.UTC(year,m,0)).getUTCDate();
     const dateField=sale?'fecha_de_agendamiento':'fecha_agenda';
@@ -150,9 +176,10 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
   const [target,records,eventFunnel]=await Promise.all([
     webinar===bookings.WEBINAR?optionalRead(targetRead,4000):targetRead,
     event?null:rows(year,m),
-    event?readEventFunnel(webinar,false,{refresh:req.query.refresh==='1'}):null
+    event?readEventFunnel(webinar,false,{refresh:req.query.refresh==='1',includeCash:true}):null
   ]);
   const result=model.aggregate(model.channelRows(eventFunnel?eventSummary(eventFunnel):records,channel));
+  if(event)cash.addSummary(result,eventFunnel.cashDetails);
   const crmAvailable=eventFunnel?.crmAvailable!==false;
   if(!crmAvailable) {
     for(const item of [result.actual,...result.closers]){
@@ -160,10 +187,12 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
     }
   }
   res.json({ok:true,month,channel,webinar,event,webinars:model.WEBINARS,target,bookingTotals:eventFunnel?.bookingTotals || null,docTotals:eventFunnel?.docTotals || null,liveTotals:eventFunnel?.liveTotals || null,crmAvailable,
+    ...(event ? {cashAvailable:Array.isArray(eventFunnel.cashDetails)} : {}),
     legacyTarget:event||channel==='total'?null:target||await read(month,channel==='evergreen'?'lanzamiento':'evergreen')?null:await read(month),
     ...result,
     canEdit:crmAvailable&&canEdit(req.authUser)&&webinar!=='unassigned',canViewLeads:canViewLeads(req.authUser),
-    canViewStages:{agendas:canViewLeads(req.authUser),calls:canViewLeads(req.authUser),sales:crmAvailable&&canViewSales(req.authUser),billing:crmAvailable&&canViewSales(req.authUser)},
+    canViewStages:{agendas:canViewLeads(req.authUser),calls:canViewLeads(req.authUser),sales:crmAvailable&&canViewSales(req.authUser),billing:crmAvailable&&canViewSales(req.authUser),
+      ...(event ? {cashCollected:Array.isArray(eventFunnel.cashDetails)&&canViewSales(req.authUser)} : {})},
     team:model.TEAM,consultedAt:new Date().toISOString()});
 }catch(e){next(e);}});
 router.post('/',async(req,res,next)=>{try{

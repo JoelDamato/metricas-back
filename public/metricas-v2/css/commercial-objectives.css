@@ -63,3 +63,6 @@ body.commercial-objectives{margin:0;background:#f6f8fc;color:#071730;font-family
  .co-closer-total{background:#eef4ff;border-color:#c9dcff}
  #co-detail-dialog .co-scroll{overflow-x:auto}
 }
+
+.co-rates .co-cash-card{border-top-color:#0b8564;background:#f3fbf8}.co-cash-card .co-label,.co-cash-card .co-number{color:#09644d}.co-cash-card .co-meta{color:#466b60}
+@media(max-width:600px){.co-rates .co-cash-card{grid-column:1/-1}}
