@@ -2045,12 +2045,28 @@ function buildPersonalCommercialArea(dashboard, user = {}) {
   const facturacionUsd = salesDetails.reduce((sum, detail) => sum + safeNumber(detail.facturacionUsd), 0);
   const clubSales = salesDetails.filter((detail) => detail.category === 'Club').length;
   const agendas = personal.people.reduce((max, person) => Math.max(max, safeNumber(person.agendas)), 0);
+  const ownsClosing = detail => detail.role === 'Closer' || normalizedIdentities.has(normalizeText(detail.closer));
+  const activitySummary = lines => {
+    const transactions = uniqueTransactions(lines);
+    const sales = transactions.filter(detail => normalizeText(detail.tipo) === 'venta');
+    return {
+      transactionCount: transactions.length, salesCount: sales.length,
+      facturacionUsd: sales.reduce((sum, detail) => sum + safeNumber(detail.facturacionUsd), 0),
+      cashUsd: transactions.reduce((sum, detail) => sum + safeNumber(detail.cashUsd), 0),
+      cashArs: transactions.reduce((sum, detail) => sum + safeNumber(detail.cashArs), 0),
+      totalCommission: lines.reduce((sum, detail) => sum + safeNumber(detail.commissionAmount), 0)
+    };
+  };
 
   return {
     month: dashboard.month,
     locked: dashboard.locked,
     person: responsibleName || String(user?.nombre || user?.email || '').trim(),
     identities,
+    activityBreakdown: {
+      closing: activitySummary(details.filter(detail => !detail.isBonus && ownsClosing(detail))),
+      setting: activitySummary(details.filter(detail => !detail.isBonus && detail.role === 'Setter' && !ownsClosing(detail)))
+    },
     summary: {
       ...personal.summary,
       cashUsd,

@@ -23,8 +23,9 @@
     const items = [
       [data.commissionBreakdown ? 'Comisión total · Marketing + Closer' : data.commissionArea ? `Comisión del área ${data.commissionArea}` : 'Comisión total calculada', formatArs(data.summary?.totalCommission)],
       ['Comprobantes comisionables', String(data.summary?.transactionCount || 0)],
-      ['Cash neto USD', formatUsd(data.summary?.cashUsd)],
-      ['Facturación neta', formatUsd(data.summary?.facturacionUsd)],
+      [data.activityBreakdown && !data.commissionBreakdown ? 'Cash neto de cierres propios' : 'Cash neto USD', formatUsd(data.commissionBreakdown ? data.summary?.cashUsd : (data.activityBreakdown?.closing?.cashUsd ?? data.summary?.cashUsd))],
+      [data.activityBreakdown && !data.commissionBreakdown ? 'Facturación neta de cierres propios' : 'Facturación neta', formatUsd(data.commissionBreakdown ? data.summary?.facturacionUsd : (data.activityBreakdown?.closing?.facturacionUsd ?? data.summary?.facturacionUsd))],
+      ...(data.activityBreakdown?.setting?.transactionCount ? [['Ventas asistidas · Setting', String(data.activityBreakdown.setting.salesCount)], ['Comisión de Setting', formatArs(data.activityBreakdown.setting.totalCommission)]] : []),
       ['Base total comisionable', formatArs(data.summary?.totalBase)],
     ];
     if (data.commissionBreakdown) items.splice(1, 0, ['Comisión como closer', formatArs(data.commissionBreakdown.closer)], ['Comisión de Marketing', formatArs(data.commissionBreakdown.marketing)]);
