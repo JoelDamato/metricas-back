@@ -14,13 +14,14 @@ Cambios del documento «Modificaciones Presentación MEG» (reunión del 10/12 c
 ## ⏳ PENDIENTES (no mergear hasta cerrarlos) — para Scalito
 Cada uno se ve como «PENDIENTE» en la presentación. Los datos se pidieron por WhatsApp a Walter el 14/12 (Jota dijo «consultalo todo con Walter»).
 
-- [ ] **Logo oficial** (archivo PNG/SVG) — pedir a **Walter**. Se guarda como `public/metricas-v2/assets/meg-logo-oficial.png`; la portada ya lo busca ahí. Mientras tanto se ve el logo actual.
+- [x] ~~Logo oficial~~ — cargado (`public/metricas-v2/assets/meg-logo-oficial.png`, tomado de la presentación 2026) y mostrado grande en la portada.
 - [ ] **Confirmar que los videos de testimonios se reproducen bien dentro de la presentación** y se cierran en la misma página — lo confirma **Coco** (ya no hace falta Walter). Hay 8 videos de YouTube distintos cargados (campo `video` de cada rubro en `presentacion.html`, líneas ~73-81); se comprobó que los 8 son públicos y permiten incrustarse. Falta verlos reproducir en la página real.
 - [x] ~~Nombre exacto de la empresa de cada caso~~ — ya figuraba en la versión anterior (Candelaria · Panadería 748, HD Climatización, Zona Mascotas, Nuit, Corbex, Españelec, La Maison, Narbu SRL) y se mantiene en cada placa. Opcional: **Coco** puede verificarlos contra la fuente original.
-- [ ] **Horarios de consultoría** para «De A a B» — pedir a **Walter**. Hoy dice «PENDIENTE: horarios de consultoría» (placa «De A a B»). Ya cargado: seis meses, tres diagnósticos, un grupo cerrado y uno abierto, y los hitos de semanas que ya figuraban en el Canva. Si la cantidad y el tipo de sesiones tampoco están definidos, confirmarlos con Walter.
+- [x] ~~Horarios de consultoría~~ — cargados desde la presentación 2026: lunes a jueves 14 a 15 hs por tema, viernes por medio 14 a 15:30 (Nahuel y Enzo); sesiones 48 Mati, 48 Belén, 12 Nahuel, 12 Enzo; 3 diagnósticos (inicial, intermedio, final) y canal abierto/cerrado de WhatsApp. Nueva placa «Tu camino en el MEG».
 - [ ] **Revisión de Mati del contenido técnico por rubro** (Costos y precios, Resultado económico y Resultado financiero) — pedir a **Mati**. Hoy dice «PENDIENTE: revisar con Mati» (~l.138). Incluye los conceptos de fabricación e importación.
 - [ ] **Probar en llamada simulada:** selectores de rubro, testimonios y atajos de inversión antes de usarla con leads (lo pide el Word) — **Coco / Mati**.
 - [ ] Pasarle la versión a **Mati** para validar la promesa y el contenido por rubro.
+- [ ] **Placa de compromiso** (Walter la menciona en un audio): falta su texto — pedir a **Walter**. Pendiente también: feedback de Walter sobre el diseño (más color, hilo conductor).
 
 ## Cómo se probó
 - `node --test test/*.test.js`: 891/891.
