@@ -130,6 +130,25 @@
 .flow{gap:34px 40px;margin:34px 0 26px}
 .flow>*{font-size:1.05rem}
 #slides{flex:0 0 auto;align-self:flex-start;width:100%}
+.obj3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.obj3 article{background:#0b1a30;border-top:4px solid var(--c);border-radius:12px;padding:22px 20px}
+.obj3 i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--c);color:#071426;font:800 1.1rem Raleway,sans-serif;font-style:normal;margin-bottom:12px}
+.obj3 h3{margin:0 0 8px;font-size:1.2rem;color:#fff}.obj3 p{margin:0;color:#c5d3e6;font-size:.98rem;line-height:1.5}
+.eco{display:grid;grid-template-columns:1fr 230px 1fr;grid-template-areas:"l1 hub r1" "l2 hub r2" "bt bt bt";gap:18px 56px;margin-top:22px;align-items:center}
+.eco .l1{grid-area:l1}.eco .l2{grid-area:l2}.eco .r1{grid-area:r1}.eco .r2{grid-area:r2}.eco .bt{grid-area:bt}
+.en{position:relative;background:#0b1a30;border-left:5px solid var(--c);border-radius:10px;padding:16px 18px}
+.en h3{margin:0 0 5px;font-size:1.08rem;color:var(--c)}.en p{margin:0;color:#c5d3e6;font-size:.92rem;line-height:1.45}
+.l1:after,.l2:after,.r1:before,.r2:before{content:"";position:absolute;top:50%;width:56px;border-top:3px dashed var(--c)}
+.l1:after,.l2:after{right:-56px}.r1:before,.r2:before{left:-56px}
+.hub{grid-area:hub;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,#2563ff,#0f3bd1);box-shadow:0 0 0 10px #2563ff33,0 0 0 22px #2563ff18}
+.hub b{font:400 2rem 'Bebas Neue',sans-serif;letter-spacing:.03em;text-transform:uppercase}.hub span{font-size:.85rem;padding:0 22px;color:#dbe8ff}
+.eco .bt{border-left:0;border-top:5px solid var(--c);text-align:center}
+.take{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:24px}
+.big{background:#0b1a30;border-radius:12px;padding:20px;border-bottom:5px solid var(--c)}
+.big b{display:block;font:400 3.2rem/1 'Bebas Neue',sans-serif;color:var(--c)}.big span{color:#e5eefb;font-size:1rem}
+.take2{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.take2 span{border:2px solid var(--c);color:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:.92rem;background:#ffffff08}
+@media(max-width:900px){.obj3,.take{grid-template-columns:1fr}.eco{grid-template-columns:1fr;grid-template-areas:"hub" "l1" "l2" "r1" "r2" "bt";gap:14px}.hub{margin:0 auto;width:190px;height:190px}.l1:after,.l2:after,.r1:before,.r2:before{display:none}}
 .slide.light{background:#fff;color:#111}
 .slide h2{font-family:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;font-weight:400;font-size:clamp(40px,4.2vw,68px);letter-spacing:.015em;line-height:1.02;text-transform:uppercase}
 .slide h2:after{content:'';display:block;width:160px;height:2px;background:var(--cyan);margin-top:13px}
@@ -295,45 +314,44 @@ function render(){
    <p class="small-note">Total: 4 sesiones 1 a 1 de consultoría en pilares clave y 3 diagnósticos (inicial, intermedio y final), también 1 a 1.</p>
   </div>`),
   slide('diagnostico-inicial','Diagnóstico inicial 1 a 1',`<div class="slide-inner">
-   <h2>Diagnóstico inicial 1 a 1</h2>
-   <p class="lead">Al comenzar el programa, te reunís con un integrante del equipo.</p>
-   <div class="timeline">
-    <article class="step"><h3>Revisamos tu situación</h3><p>${full?'Vemos cómo está tu empresa y qué necesita resolver.':'Vemos cómo calculás tus costos y fijás tus precios.'}</p></article>
-    <article class="step"><h3>Definimos prioridades</h3><p>Elegimos juntos qué trabajar primero en tu empresa.</p></article>
+   <p class="eyebrow">Método de trabajo · Primer paso</p>
+   <h2>Sesión de diagnóstico inicial</h2>
+   <p class="lead">Al comenzar el programa, te reunís 1 a 1 con un integrante del equipo.</p>
+   <div class="obj3">
+    <article style="--c:#5fd4f4"><i>1</i><h3>Entender tu situación actual</h3><p>${full?'Vemos cómo está hoy tu empresa y qué necesita resolver.':'Vemos cómo calculás tus costos y fijás tus precios.'}</p></article>
+    <article style="--c:#2ad07f"><i>2</i><h3>Medir la evolución</h3><p>Dejamos un punto de partida para comparar con el diagnóstico intermedio y el final.</p></article>
+    <article style="--c:#ff8a3d"><i>3</i><h3>Claridad sobre cómo abordar las reuniones</h3><p>Acordamos qué trabajar primero y cómo vamos a usar cada sesión.</p></article>
    </div>
-   <p class="focus-line"><span>PRÓXIMO PASO</span>Al cerrar el diagnóstico, acordamos qué capacitación empezás primero y cuándo.</p>
   </div>`),
   slide('acompanamiento','Capacitación y acompañamiento',`<div class="slide-inner">
-   <h2>Capacitación y acompañamiento</h2>
-   <p class="lead">Te acompañan especialistas con experiencia en distintos modelos de negocio.</p>
-   <div class="three">
-    <article class="pillar"><h3>Capacitación</h3><p>Aprendés herramientas de ${full?'costos, precios y gestión financiera':'productividad, costos y precios'}.</p></article>
-    <article class="pillar"><h3>Sesiones prácticas</h3><p>Aplicás lo aprendido a los números de tu empresa.</p></article>
-    <article class="pillar"><h3>Consultorías 1 a 1</h3><p>Revisás tu caso con un especialista y definís qué hacer a continuación.</p></article>
+   <p class="eyebrow">Método de trabajo · ¿Cómo vamos a trabajar juntos?</p>
+   <h2>Un ecosistema alrededor de tu empresa</h2>
+   <div class="eco">
+    <article class="en l1" style="--c:#5fd4f4"><h3>Plataforma + APP MEG</h3><p>Todo el contenido y las herramientas en un solo lugar.</p></article>
+    <article class="en l2" style="--c:#2ad07f"><h3>3 diagnósticos</h3><p>Inicial, intermedio y final: medimos tu evolución.</p></article>
+    <div class="hub"><b>Tu empresa</b><span>${full?'6 meses con consultores al lado':'con consultores al lado'}</span></div>
+    <article class="en r1" style="--c:#ff8a3d"><h3>7 bloques + 3 complementos</h3><p>Capacitación práctica aplicada a tus números.</p></article>
+    <article class="en r2" style="--c:#a78bfa"><h3>Sesiones 1 a 1</h3><p>En los pilares clave, con un especialista.</p></article>
+    <article class="en bt" style="--c:#ff6b9d"><h3>Acompañamiento</h3><p>Grupal diario · correo electrónico diario · WhatsApp: comunidad (abierto) y canal de avisos (cerrado)</p></article>
    </div>
    ${full?'':'<p class="small-note">La propuesta contempla un diagnóstico final y dos meses de acompañamiento.</p>'}
   </div>`));
  if(full)slides.push(slide('de-a-a-b','De A a B',`<div class="slide-inner">
-  <h2>De A a B</h2>
-  <p class="lead">Qué incluye el programa MEG.</p>
-  <div class="metrics">
-   <div><b>6 meses</b><span>de duración</span></div>
-   <div><b>3</b><span>diagnósticos: inicial, intermedio y final</span></div>
-   <div><b>1</b><span>canal de avisos (cerrado)</span></div>
-   <div><b>1</b><span>comunidad de WhatsApp (abierto)</span></div>
+  <p class="eyebrow">Lo que incluye el programa</p>
+  <h2>¿Qué te llevás?</h2>
+  <div class="take">
+   <article class="big" style="--c:#5fd4f4"><b>6 meses</b><span>de contenido de plataforma + APP MEG</span></article>
+   <article class="big" style="--c:#2ad07f"><b>48</b><span>sesiones semanales grupales con Mati</span></article>
+   <article class="big" style="--c:#2ad07f"><b>48</b><span>sesiones semanales grupales con Belén</span></article>
+   <article class="big" style="--c:#ff8a3d"><b>12</b><span>sesiones de estrategia digital con Nahuel</span></article>
+   <article class="big" style="--c:#a78bfa"><b>12</b><span>sesiones de coaching empresarial con Enzo</span></article>
+   <article class="big" style="--c:#ff6b9d"><b>3</b><span>diagnósticos: inicial, intermedio y final</span></article>
   </div>
-  <div class="timeline">
-   <article class="step"><span class="time">Primeras 2 semanas*</span><h3>Costos y precios</h3><p>Estructura de costos, auditoría y decisiones de precios.</p></article>
-   <article class="step"><span class="time">Alrededor de 4 semanas*</span><h3>Gestión económica</h3><p>Resultados, indicadores y punto de equilibrio.</p></article>
-   <article class="step"><span class="time">Alrededor de 7 semanas*</span><h3>Control financiero</h3><p>Movimiento del dinero, planificación y cash flow.</p></article>
-  </div>
-  <div class="support-strip"><span>APP MEG</span><span>Sesiones individuales y grupales</span><span>Soporte y seguimiento</span><span>7 bloques + 3 complementos</span></div>
-  <p class="small-note">*Hitos orientativos del Canva. Aplicación estimada: 2 meses.</p>
-  <div class="metrics">
-   <div><b>48</b><span>sesiones grupales semanales con Mati</span></div>
-   <div><b>48</b><span>sesiones grupales semanales con Belén</span></div>
-   <div><b>12</b><span>sesiones de estrategia digital con Nahuel</span></div>
-   <div><b>12</b><span>sesiones de coaching empresarial con Enzo</span></div>
+  <div class="take2">
+   <span style="--c:#5fd4f4">Acompañamiento como consultores durante 6 meses</span>
+   <span style="--c:#ff8a3d">Bonus extras de acción rápida</span>
+   <span style="--c:#2ad07f">Garantía del 200% por contrato</span>
+   <span style="--c:#a78bfa">Comunidad de WhatsApp (abierto) y canal de avisos (cerrado)</span>
   </div>
  </div>`));
  if(full)slides.push(slide('consultorias','Consultorías',`<div class="slide-inner">
