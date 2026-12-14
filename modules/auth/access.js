@@ -512,9 +512,9 @@ function canAccessPageForUser(user, pageName) {
   if (pageName === 'scalito.html') return require('../scalito-chat/router').puedeUsar(user);
   // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
+  if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
-  if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
   // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.

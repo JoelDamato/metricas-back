@@ -24,7 +24,7 @@ test('MEG hereda el campus para cuentas de capacitación sin habilitar respuesta
   assert.equal(access.canAccessPageForUser(null, 'evaluacion-meg.html'), false);
   assert.equal(access.canAccessPageForUser(null, 'evaluacion-meg-respuestas.html'), false);
   const recordingsOnly = {...student,access_config:{...student.access_config,allowedPages:['grabaciones.html']}};
-  assert.equal(access.canAccessPageForUser(recordingsOnly, 'evaluacion-meg.html'), false);
+  assert.equal(access.canAccessPageForUser(recordingsOnly, 'evaluacion-meg.html'), true);
 });
 
 test('sólo las cuentas de Leo y Mati reciben página y permiso de revisión MEG', () => {
@@ -60,15 +60,17 @@ test('trainingOnly permite sólo métodos y rutas del intento propio, nunca revi
   }
 });
 
-test('las APIs MEG vuelven a validar la cuenta activa y el acceso al campus', async t => {
+test('las APIs MEG requieren cuenta activa y conservan el campus ante listas incompletas', async t => {
   let fresh = null;
   t.mock.method(auth,'getActiveUserByEmail',async()=>fresh);
-  for (const expected of [401,403]) {
+  for (const active of [false,true]) {
+    fresh=active?{...student,access_config:{...student.access_config,allowedPages:['grabaciones.html']}}:null;
     let status;
+    let passed=false;
     await metricasApiGuard({method:'POST',path:'/training/meg/start',authUser:{email:student.email}},
-      {status(code){status=code;return this;},json(){}},()=>assert.fail('No debe habilitar el intento'));
-    assert.equal(status,expected);
-    fresh={...student,access_config:{...student.access_config,allowedPages:['grabaciones.html']}};
+      {status(code){status=code;return this;},json(){}},()=>{passed=true;});
+    assert.equal(passed,active);
+    assert.equal(status,active?undefined:401);
   }
 });
 
