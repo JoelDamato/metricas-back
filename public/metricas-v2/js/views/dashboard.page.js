@@ -18,7 +18,8 @@
     welcomeLoader: document.getElementById('dashboardWelcomeLoader'),
     welcomeLoaderTitle: document.getElementById('dashboardWelcomeLoaderTitle'),
     welcomeLoaderMessage: document.getElementById('dashboardWelcomeLoaderMessage'),
-    welcomeSound: document.getElementById('dashboardWelcomeSound')
+    welcomeSound: document.getElementById('dashboardWelcomeSound'),
+    welcomeReplay: document.getElementById('dashboardWelcomeReplay')
   };
   if (!refs.kpis || !refs.ranking || !refs.links) return;
 
@@ -183,10 +184,12 @@
   function setWelcomeSoundState(state, label) {
     welcomeSpeechState = state;
     if (['blocked', 'unavailable', 'finished'].includes(state)) finishWelcomeLoaderWhenReady();
-    if (!refs.welcomeSound) return;
-    refs.welcomeSound.dataset.state = state;
-    const text = refs.welcomeSound.querySelector('b');
-    if (text && label) text.textContent = label;
+    for (const button of [refs.welcomeSound, refs.welcomeReplay]) {
+      if (!button) continue;
+      button.dataset.state = state;
+      const text = button.querySelector('b');
+      if (text && label) text.textContent = label;
+    }
   }
 
   function finishWelcomeLoaderWhenReady() {
@@ -211,7 +214,7 @@
   }
 
   function speakWelcome({ force = false, firstName = welcomeFirstName } = {}) {
-    if (refs.welcomeLoader?.hidden) return false;
+    if (refs.welcomeLoader?.hidden && !force) return false;
     if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
       setWelcomeSoundState('unavailable', 'Voz no disponible');
       finishWelcomeLoaderWhenReady();
@@ -643,21 +646,24 @@
     const previousTeamCash = previousRows.reduce((sum, row) => sum + safeNumber(row.cash_collected_total), 0);
     const previousTeamVentas = previousRows.reduce((sum, row) => sum + safeNumber(row.total_ventas), 0);
     const hasPersonalSummary = Boolean(personal?.summary);
-    const personalFacturacion = safeNumber(personal?.summary?.facturacionUsd);
-    const personalCash = safeNumber(personal?.summary?.cashUsd);
-    const personalSales = safeNumber(personal?.summary?.salesCount);
+    const activity = !personal?.commissionArea && !personal?.commissionBreakdown ? personal?.activityBreakdown : null;
+    const ownSummary = activity?.closing || personal?.summary;
+    const previousOwnSummary = activity ? previousPersonal?.activityBreakdown?.closing : previousPersonal?.summary;
+    const personalFacturacion = safeNumber(ownSummary?.facturacionUsd);
+    const personalCash = safeNumber(ownSummary?.cashUsd);
+    const personalSales = safeNumber(ownSummary?.salesCount);
     const isPersonal = hasPersonalSummary || Boolean(personalRow);
     const facturacion = hasPersonalSummary ? personalFacturacion : safeNumber(personalRow?.facturacion_total || teamFacturacion);
     const cash = hasPersonalSummary ? personalCash : safeNumber(personalRow?.cash_collected_total || teamCash);
     const sales = hasPersonalSummary ? personalSales : safeNumber(personalRow?.total_ventas || teamVentas);
     const previousFacturacion = hasPersonalSummary
-      ? safeNumber(previousPersonal?.summary?.facturacionUsd)
+      ? safeNumber(previousOwnSummary?.facturacionUsd)
       : safeNumber(previousPersonalRow?.facturacion_total || previousTeamFacturacion);
     const previousCash = hasPersonalSummary
-      ? safeNumber(previousPersonal?.summary?.cashUsd)
+      ? safeNumber(previousOwnSummary?.cashUsd)
       : safeNumber(previousPersonalRow?.cash_collected_total || previousTeamCash);
     const previousSales = hasPersonalSummary
-      ? safeNumber(previousPersonal?.summary?.salesCount)
+      ? safeNumber(previousOwnSummary?.salesCount)
       : safeNumber(previousPersonalRow?.total_ventas || previousTeamVentas);
     const commission = safeNumber(personal?.summary?.totalCommission);
     const previousCommission = safeNumber(previousPersonal?.summary?.totalCommission);
@@ -679,6 +685,10 @@
         actionLabel: personal?.summary ? 'Detalle privado por comprobante' : '',
         href: personal?.summary ? `/views/area-comercial.html?mes=${encodeURIComponent(period.key)}` : ''
       }
+      ,...(activity?.setting?.transactionCount ? [
+        { icon: 'chart', label: 'Ventas asistidas · Setting', value: formatInteger(activity.setting.salesCount), numericValue: activity.setting.salesCount, format: 'integer' },
+        { icon: 'wallet', label: 'Comisión de Setting', value: formatArs(activity.setting.totalCommission), numericValue: activity.setting.totalCommission, format: 'ars' }
+      ] : [])
       ,...(personal?.commissionBreakdown ? [
         {icon:'wallet',label:'Comisión como closer',value:formatArs(personal.commissionBreakdown.closer),numericValue:personal.commissionBreakdown.closer,format:'ars'},
         {icon:'wallet',label:'Comisión de Marketing',value:formatArs(personal.commissionBreakdown.marketing),numericValue:personal.commissionBreakdown.marketing,format:'ars'}
@@ -714,6 +724,19 @@
       refs.ranking.closest('.dashboard-ranking-panel').hidden = user.role === 'csm';
       const firstName = setLoaderUser(user);
       if (shouldPlayLoginWelcome) speakWelcome({ firstName });
+      else if (user.access_config?.welcomeVoiceEnabled) {
+        const key = 'metricas-welcome-voice:' + user.email;
+        let played = false;
+        try { played = sessionStorage.getItem(key) === '1'; } catch {}
+        if (!played) {
+          if (refs.welcomeSound) refs.welcomeSound.hidden = false;
+          speakWelcome({ firstName });
+          try { sessionStorage.setItem(key, '1'); } catch {}
+        }
+      }
+      if (shouldPlayLoginWelcome && user.access_config?.welcomeVoiceEnabled) {
+        try { sessionStorage.setItem('metricas-welcome-voice:' + user.email, '1'); } catch {}
+      }
       renderQuickLinks(user);
       // Navigation only needs the validated session. Slow monthly metrics
       // must not keep the training link (or other tools) behind the overlay.
@@ -807,5 +830,6 @@
     closeWelcomeLoader
   };
   refs.welcomeSound?.addEventListener('click', () => speakWelcome({ force: true }));
+  refs.welcomeReplay?.addEventListener('click', () => speakWelcome({ force: true }));
   load();
 })();

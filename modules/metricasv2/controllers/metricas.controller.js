@@ -125,7 +125,7 @@ async function getOperationalAlertsData(req, res, next) {
     }
     const [csmRows, comprobantesRows, leadsRows] = await Promise.all([
       listAllResourceRows('csm', {
-        select: 'nombre,ghlid,abandono,f_pago_con_acceso,f_acceso,f_onboarding,f_diagnostico,modulo_1,modelo_negocio'
+        select: 'nombre,ghlid,abandono,f_pago_con_acceso,f_acceso,f_onboarding,f_diagnostico,modulo_1,modelo_negocio,fecha_final,pausa,despedida'
       }),
       listAllResourceRows('comprobantes', {
         select: 'creado_por,responsable_venta,estado,tipo,producto_format,f_venta,f_acreditacion,facturacion,cash_collected_neto_total,cash_collected_neto,cash_collected_total,cash_collected,ghlid'

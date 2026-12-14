@@ -16,7 +16,7 @@ const plegar = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 const SUPERVISORES = new Set(['leonardoalaniz19@gmail.com']);
 const esAdmin = (user) => SUPERVISORES.has(String(user?.email || '').trim().toLowerCase());
 // Cuentas cuyo nombre en la central no coincide con el del setter: se reconocen por mail.
-const SETTER_POR_MAIL = { 'tomas@romsconsultora.com': 'Tomás Mórtola' };
+const SETTER_POR_MAIL = { 'tomas@romsconsultora.com': 'Tomás Mórtola', 'brendacarolaalbornoz659@gmail.com': 'Brenda Damato' };
 function setterDe(user) {
   const porMail = SETTER_POR_MAIL[String(user?.email || '').trim().toLowerCase()];
   if (porMail) return porMail;

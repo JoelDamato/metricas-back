@@ -72,9 +72,9 @@ test('el dashboard incorpora animaciones sutiles y respeta movimiento reducido',
 });
 
 test('Nahuel ve métricas propias y la evolución mensual de ventas Club', () => {
-  assert.match(script, /personal\?\.summary\?\.facturacionUsd/);
-  assert.match(script, /personal\?\.summary\?\.cashUsd/);
-  assert.match(script, /personal\?\.summary\?\.salesCount/);
+  assert.match(script, /ownSummary\?\.facturacionUsd/);
+  assert.match(script, /ownSummary\?\.cashUsd/);
+  assert.match(script, /ownSummary\?\.salesCount/);
   assert.match(script, /isNahuelUser/);
   assert.match(script, /renderClubSalesChart/);
   assert.match(script, /Ventas Club mes a mes/);

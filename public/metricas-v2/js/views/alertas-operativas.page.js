@@ -154,6 +154,13 @@ function getResponsibleCloser(row) {
     return normalizeText(row?.abandono).includes('abandono');
   }
 
+  function hasCurrentSupport(row, today) {
+    const end = parseDateAsLocalDay(row?.fecha_final);
+    if (!end || end <= today) return false;
+    if (normalizeText(row.pausa) === 'en pausa') return false;
+    return !String(row.despedida || '').trim();
+  }
+
   function createContactCell(label, ghlid) {
     return {
       type: 'ghl-contact',
@@ -265,7 +272,8 @@ function getResponsibleCloser(row) {
   function buildAlerts({ csmRows, comprobantesRows, leadsRows }) {
     const today = startOfToday();
 
-    const csmNormalized = normalizeCsmRows(csmRows).filter((row) => row.payDate && !isAbandonmentActivity(row));
+    // Sólo clientes con soporte vigente (fecha final no vencida), sin pausa, despedida ni abandono.
+    const csmNormalized = normalizeCsmRows(csmRows).filter((row) => row.payDate && hasCurrentSupport(row, today) && !isAbandonmentActivity(row));
 
     const agendaPendingRows = (leadsRows || [])
       .map((row) => {
@@ -394,10 +402,10 @@ function getResponsibleCloser(row) {
         title: 'Clientes sin onboarding',
         severity: 'high',
         count: noOnboardingRows.length,
-        description: 'Clientes con pago con acceso cargado que todavía no tienen onboarding.',
-        base: `${formatInteger(noOnboardingRows.length)} clientes activos sin onboarding`,
+        description: 'Clientes con soporte vigente que todavía no tienen onboarding.',
+        base: `${formatInteger(noOnboardingRows.length)} clientes con soporte vigente sin onboarding`,
         fieldsLabel: '"f_pago_con_acceso", "f_acceso", "f_onboarding"',
-        logic: 'Entra todo cliente activo con fecha de ingreso y sin fecha de onboarding. Ordena por días transcurridos desde el ingreso.',
+        logic: 'Entra todo cliente con soporte vigente (fecha final no vencida, sin pausa ni despedida), con fecha de ingreso y sin fecha de onboarding. Ordena por días transcurridos desde el ingreso.',
         columns: ['Cliente', 'Pago con acceso', 'Días desde ingreso', 'Modelo'],
         rows: noOnboardingRows.map((row) => [createContactCell(row.nombre, row.ghlid), formatDate(row.payDate), formatDays(row.elapsedDays), row.modelo]),
         emptyText: 'No hay clientes pendientes de onboarding.'
@@ -411,7 +419,7 @@ function getResponsibleCloser(row) {
         description: 'Clientes sin sesión diagnóstico después de 7 días desde el ingreso.',
         base: `${formatInteger(diagnosisOver7Rows.length)} clientes sin diagnóstico y con más de 7 días desde ingreso`,
         fieldsLabel: '"f_pago_con_acceso", "f_acceso", "modulo_1"',
-        logic: 'Cuenta clientes activos que todavía no hicieron la sesión diagnóstico y ya superaron 7 días desde su ingreso.',
+        logic: 'Cuenta clientes con soporte vigente que todavía no hicieron la sesión diagnóstico y ya superaron 7 días desde su ingreso.',
         columns: ['Cliente', 'Pago con acceso', 'Días desde ingreso', 'Onboarding'],
         rows: diagnosisOver7Rows.map((row) => [createContactCell(row.nombre, row.ghlid), formatDate(row.payDate), formatDays(row.elapsedDays), formatDate(row.onboardingDate)]),
         emptyText: 'No hay clientes atrasados en diagnóstico.'

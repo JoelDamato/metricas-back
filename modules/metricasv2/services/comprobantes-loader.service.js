@@ -49,6 +49,7 @@ const CLUB_PRICE_DEFINITIONS = [
 ];
 
 const RESPONSABLE_VENTA_BY_EMAIL = {
+  'brendacarolaalbornoz659@gmail.com': 'Carola Damato',
   'charliecarlostu@gmail.com': 'Carlos Tu',
   'meg.claudionicolini@gmail.com': 'Claudio Nicolini',
   'fran@romsconsultora.com': 'Fran',
@@ -223,6 +224,7 @@ const COMPROBANTES_DELEGATED_UPLOADER_EMAILS = new Set([
 ]);
 
 const COMPROBANTES_SETTER_VIEWER_NAMES_BY_EMAIL = {
+  'brendacarolaalbornoz659@gmail.com': ['Brenda Damato', 'Carola Damato'],
   'nahuerandazzo@gmail.com': ['Nahue Randazzo', 'Nahue', 'Nahuel'],
   'iascinahuel@gmail.com': ['Nahuel Iasci', 'Nahuel']
 };
