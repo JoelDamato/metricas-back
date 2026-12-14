@@ -34,6 +34,23 @@
 .milestone{display:inline-block;align-self:flex-start;margin:6px 0 0;border:1px solid #9ce8f566;color:var(--cyan);border-radius:999px;padding:5px 14px;font-size:.8rem}
 @media(max-width:760px){.thread{left:20px;right:20px}.thread span{font-size:0;padding-top:0}.slide .slide-inner{padding-top:40px}}
 .slide.has-bridge.active{align-items:flex-start}
+.route{width:100%;max-width:1040px;display:block;margin:6px 0 4px}
+.route .road{fill:none;stroke:#ffffff1c;stroke-width:12;stroke-linecap:round}
+.route .trail{fill:none;stroke:var(--cyan);stroke-width:4;stroke-linecap:round;stroke-dasharray:14 12;animation:flow 1.6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.route .pt circle{fill:var(--cyan)}.route .pt text{fill:#071426;font:800 17px Raleway,sans-serif;text-anchor:middle}
+.route .pt.dest circle{fill:#fff;stroke:var(--cyan);stroke-width:5}
+.route .stop circle{fill:#071426;stroke:var(--cyan);stroke-width:3}.route .stop.pick circle{fill:var(--cyan)}
+.route .stop text:first-of-type{fill:#fff;font:800 14px Raleway,sans-serif;text-anchor:middle}.route .stop.pick text:first-of-type{fill:#071426}
+.route .cap{fill:#fff;font:700 11px Raleway,sans-serif;letter-spacing:.1em}.route .wk{fill:var(--cyan);font:600 11px Raleway,sans-serif}
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.door{border:1px solid #ffffff22;border-radius:10px;padding:14px;position:relative;background:#ffffff08}
+.door b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--cyan);color:var(--cyan);font-size:.8rem}
+.door h3{margin:8px 0 4px;font-size:1rem}.door p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.45}
+.door.pick{background:#9ce8f51f;border-color:var(--cyan)}.door.pick p{color:#e5f4fa}
+.door .flag{display:inline-block;margin-top:8px;background:var(--cyan);color:#071426;font-size:.6rem;font-weight:800;letter-spacing:.12em;padding:3px 8px;border-radius:999px}
+.thread span.on:before{content:'\25CF  ';color:var(--cyan)}
+@media(max-width:760px){.doors{grid-template-columns:1fr}}
 .slide.light{background:#fff;color:#111}
 .slide h2{font-family:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;font-weight:400;font-size:clamp(40px,4.2vw,68px);letter-spacing:.015em;line-height:1.02;text-transform:uppercase}
 .slide h2:after{content:'';display:block;width:160px;height:2px;background:var(--cyan);margin-top:13px}
@@ -266,9 +283,19 @@ function render(){
  slides.push(
  slide('cierre','La conversación sigue',`<div class="slide-inner closing"><img class="closing-photo" src="${embeddedImages.matias}" alt="Matías Randazzo"><p class="eyebrow">${esc(company)}</p><h2>¿Qué cambiaría si<br><em>decidieras con claridad?</em></h2><p class="lead">${esc(s.focus)}</p><div class="note-box"><strong>El primer foco: ${esc(priority.label.toLowerCase())}.</strong><br>${esc(priority.action)}<br>Conversemos sobre cómo aplicarlo en ${esc(company)}.</div><div class="hero-signature">Método MEG · <strong>Matías Randazzo</strong></div></div>`));
  slides.forEach(s=>{if(s.id==='pilares'||s.id==='garantia')s.html=s.html.replace('class="slide ','class="slide blue ');});
- const threadStages=['Punto de partida','Costos y precios','Resultado económico','Resultado financiero','Tu camino','Garantía','Inversión'];
- const threadMap={inicio:0,diagnostico:0,matias:0,pilares:0,costos:1,economia:2,finanzas:3,mapa:4,'diagnostico-inicial':4,acompanamiento:4,'de-a-a-b':4,consultorias:4,caso:5,garantia:5,beneficio:5,inversion:6,bono:6,cierre:6};
- const bridges={pilares:'Empezamos por el primer pilar: costos y precios.',costos:'Con los costos claros, sigue el pilar 2: cuánto gana realmente tu empresa.',economia:'Con el resultado económico claro, sigue el pilar 3: dónde está la plata.',finanzas:'Con los tres pilares claros, así lo recorremos juntos, paso a paso.',mapa:'Todo empieza con un diagnóstico inicial 1 a 1.','de-a-a-b':'Y te respaldamos con consultorías semanales.',consultorias:'Mirá un caso cercano y la garantía que te respalda.',caso:'Y todo esto con una garantía.',garantia:'Veamos qué te llevás y cómo sumarte.'};
+if(full){const stops=[['costos','Costos y precios','Primeras 2 semanas'],['economia','Resultado económico','Alrededor de 4 semanas'],['caja','Resultado financiero','Alrededor de 7 semanas']];
+  const doors=stops.map(([k,t],i)=>`<div class="door${cfg.priority===k?' pick':''}"><b>${i+1}</b><h3>${t}</h3><p>${cfg.priority===k?'Tu punto de entrada: '+esc(priority.action):esc(priorities[k].goal)}</p>${cfg.priority===k?'<span class="flag">POR ACÁ EMPEZAMOS</span>':''}</div>`).join('');
+  const dsl=slide('destino','Adónde vamos',`<div class="slide-inner"><p class="eyebrow">ADÓNDE VAMOS</p><h2>De <em>A</em> a <em>B</em>: este es tu camino</h2>
+   <svg class="route" viewBox="0 -4 900 284" role="img" aria-label="Camino de A a B con tres tramos"><path class="road" d="M40 240 C160 240 200 190 300 180 S470 140 540 120 S720 62 780 44 S850 34 860 34"/><path class="trail" d="M40 240 C160 240 200 190 300 180 S470 140 540 120 S720 62 780 44 S850 34 860 34"/>
+    <g class="pt"><circle cx="40" cy="240" r="15"/><text x="40" y="245">A</text></g><text class="cap" x="40" y="272">HOY · ${esc(company)}</text>
+    ${stops.map(([k,t,w],i)=>{const xy=[[300,180],[540,120],[780,44]][i];return `<g class="stop${cfg.priority===k?' pick':''}"><circle cx="${xy[0]}" cy="${xy[1]}" r="14"/><text x="${xy[0]}" y="${xy[1]+5}">${i+1}</text></g><text class="cap" x="${xy[0]}" y="${xy[1]+38}" text-anchor="middle">${t.toUpperCase()}</text><text class="wk" x="${xy[0]}" y="${xy[1]+56}" text-anchor="middle">${w}</text>`}).join('')}
+    <g class="pt dest"><circle cx="860" cy="34" r="19"/><text x="860" y="40">B</text></g><text class="cap" x="860" y="9" text-anchor="middle">DESTINO</text></svg>
+   <p class="lead"><strong>B es una empresa profesionalizada: entre un 5% y un 15% más rentable.</strong> Recorremos tres tramos, en orden y con consultores al lado.</p>
+   <div class="doors">${doors}</div><p class="small-note">Objetivo de trabajo: el resultado depende de la situación y de la implementación de cada negocio. Las semanas son orientativas.</p></div>`);
+  slides.splice(slides.findIndex(x=>x.id==='pilares'),0,dsl);}
+  const threadStages=['Punto de partida','Costos y precios','Resultado económico','Resultado financiero','Tu camino','Garantía','Inversión'];
+ const threadMap={destino:0,inicio:0,diagnostico:0,matias:0,pilares:0,costos:1,economia:2,finanzas:3,mapa:4,'diagnostico-inicial':4,acompanamiento:4,'de-a-a-b':4,consultorias:4,caso:5,garantia:5,beneficio:5,inversion:6,bono:6,cierre:6};
+ const bridges={destino:'Para llegar, recorremos tres pilares fundamentales.',pilares:'Empezamos por el primer pilar: costos y precios.',costos:'Con los costos claros, sigue el pilar 2: cuánto gana realmente tu empresa.',economia:'Con el resultado económico claro, sigue el pilar 3: dónde está la plata.',finanzas:'Con los tres pilares claros, así lo recorremos juntos, paso a paso.',mapa:'Todo empieza con un diagnóstico inicial 1 a 1.','de-a-a-b':'Y te respaldamos con consultorías semanales.',consultorias:'Mirá un caso cercano y la garantía que te respalda.',caso:'Y todo esto con una garantía.',garantia:'Veamos qué te llevás y cómo sumarte.'};
  const hitos={costos:'Primeras 2 semanas',economia:'Alrededor de 4 semanas',finanzas:'Alrededor de 7 semanas'};
  slides.forEach(s=>{const st=threadMap[s.id];if(st===undefined)return;
   const bar='<div class="thread" aria-hidden="true">'+threadStages.map((t,i)=>`<span class="${i<st?'done':i===st?'on':''}">${t}</span>`).join('')+'</div>';
