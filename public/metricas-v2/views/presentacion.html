@@ -51,6 +51,21 @@
 .door .flag{display:inline-block;margin-top:8px;background:var(--cyan);color:#071426;font-size:.6rem;font-weight:800;letter-spacing:.12em;padding:3px 8px;border-radius:999px}
 .thread span.on:before{content:'\25CF  ';color:var(--cyan)}
 @media(max-width:760px){.doors{grid-template-columns:1fr}}
+.roadmap{position:absolute;top:8px;left:44px;right:44px;height:84px;z-index:2;pointer-events:none}
+.roadmap svg{position:absolute;inset:0;width:100%;height:84px;overflow:visible}
+.roadmap path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.rm-rest{stroke:#ffffff2e;stroke-width:4}
+.rm-done{stroke:var(--cyan);stroke-width:4}
+.rm-n{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 .62rem Raleway,sans-serif;font-style:normal;background:#071426;border:2px solid #ffffff44;color:#8da0b8}
+.rm-n.done{background:var(--cyan);border-color:var(--cyan);color:#071426}
+.rm-n.on{width:28px;height:28px;background:#fff;border-color:var(--cyan);color:#071426;box-shadow:0 0 0 0 #9ce8f5aa;animation:rmpulse 1.8s infinite}
+@keyframes rmpulse{70%{box-shadow:0 0 0 12px #9ce8f500}100%{box-shadow:0 0 0 0 #9ce8f500}}
+.rm-l{position:absolute;transform:translateX(-50%);font:600 .6rem Raleway,sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase;color:#7f90a8;white-space:nowrap}
+.rm-l.on{color:#fff;font-weight:800}
+.rm-pin{position:absolute;transform:translateX(-50%);background:var(--cyan);color:#071426;font:800 .56rem Raleway,sans-serif;letter-spacing:.12em;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.slide.blue .rm-rest{stroke:#ffffff66}.slide.blue .rm-l{color:#d6e4ff}
+.slide .slide-inner{padding-top:112px}
+@media(max-width:900px){.rm-l{display:none}.roadmap{left:16px;right:16px}.slide .slide-inner{padding-top:100px}}
 .slide.light{background:#fff;color:#111}
 .slide h2{font-family:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;font-weight:400;font-size:clamp(40px,4.2vw,68px);letter-spacing:.015em;line-height:1.02;text-transform:uppercase}
 .slide h2:after{content:'';display:block;width:160px;height:2px;background:var(--cyan);margin-top:13px}
@@ -298,7 +313,9 @@ if(full){const stops=[['costos','Costos y precios','Primeras 2 semanas'],['econo
  const bridges={destino:'Para llegar, recorremos tres pilares fundamentales.',pilares:'Empezamos por el primer pilar: costos y precios.',costos:'Con los costos claros, sigue el pilar 2: cuánto gana realmente tu empresa.',economia:'Con el resultado económico claro, sigue el pilar 3: dónde está la plata.',finanzas:'Con los tres pilares claros, así lo recorremos juntos, paso a paso.',mapa:'Todo empieza con un diagnóstico inicial 1 a 1.','de-a-a-b':'Y te respaldamos con consultorías semanales.',consultorias:'Mirá un caso cercano y la garantía que te respalda.',caso:'Y todo esto con una garantía.',garantia:'Veamos qué te llevás y cómo sumarte.'};
  const hitos={costos:'Primeras 2 semanas',economia:'Alrededor de 4 semanas',finanzas:'Alrededor de 7 semanas'};
  slides.forEach(s=>{const st=threadMap[s.id];if(st===undefined)return;
-  const bar='<div class="thread" aria-hidden="true">'+threadStages.map((t,i)=>`<span class="${i<st?'done':i===st?'on':''}">${t}</span>`).join('')+'</div>';
+  const N=threadStages.length,xs=threadStages.map((_,k)=>(k+.5)*1000/N),ys=threadStages.map((_,k)=>k%2?30:52);
+  let d=`M${xs[0].toFixed(1)} ${ys[0]}`,dd=d;for(let k=1;k<N;k++){const m=((xs[k-1]+xs[k])/2).toFixed(1);const seg=` C${m} ${ys[k-1]} ${m} ${ys[k]} ${xs[k].toFixed(1)} ${ys[k]}`;d+=seg;if(k<=st)dd+=seg;}
+  const bar=`<div class="roadmap" aria-hidden="true"><svg viewBox="0 0 1000 84" preserveAspectRatio="none"><path class="rm-rest" d="${d}"/><path class="rm-done" d="${dd}"/></svg>`+threadStages.map((t,k)=>`<i class="rm-n ${k<st?'done':k===st?'on':''}" style="left:${(xs[k]/10).toFixed(2)}%;top:${ys[k]}px">${k===threadStages.length-1?'B':k===0?'A':k}</i><em class="rm-l ${k===st?'on':''}" style="left:${(xs[k]/10).toFixed(2)}%;top:${ys[k]+17}px">${t}</em>`).join('')+`<span class="rm-pin" style="left:${(xs[st]/10).toFixed(2)}%;top:${ys[st]-30}px">ESTÁS ACÁ</span></div>`;
   const bridge=(hitos[s.id]?`<p class="milestone">${hitos[s.id]} · orientativo</p>`:'')+(bridges[s.id]?`<p class="bridge"><span>SIGUE</span>${bridges[s.id]}</p>`:'');
   s.html=s.html.replace(/(<section[^>]*>)/,'$1'+bar);
   if(bridges[s.id])s.html=s.html.replace('class="slide ','class="slide has-bridge ');
