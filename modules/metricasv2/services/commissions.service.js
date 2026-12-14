@@ -1,3 +1,4 @@
+const renewalCommissions = require('./renewal-commissions');
 const webinarNahuel = require('./webinar-nahuel');
 const { buildAgendaCredits } = require('./commission-agenda-credits');
 const { hasRecordedWebinarOrigin, webinarTransactionCredit, webinarSoldAgendaCounts, webinarPct, buildWebinarSummary,
@@ -260,6 +261,7 @@ function normalizeConfig(rawConfig = {}) {
   const config = rawConfig && typeof rawConfig === 'object' ? rawConfig : {};
   return {
     version: 1,
+    renewalCommissionsEnabled: config.renewalCommissionsEnabled === true,
     webinarNahuelRates: webinarNahuel.normalizeRates(config.webinarNahuelRates),
     global: {
       webinarNahuelRandazzoPct: Number(config.global?.webinarNahuelRandazzoPct ?? 0),
@@ -1169,6 +1171,7 @@ function buildWebinarReceiptViews({ monthKey, config, comprobantesRows }) {
     const type = normalizeText(row.tipo);
     if (type !== 'venta' && type !== 'cobranza') continue;
     if (!matchesMonth(row.f_acreditacion_only || row.f_venta_only, monthKey)) continue;
+    if (config.renewalCommissionsEnabled && renewalCommissions.isRenewalReceipt(row, rowsById)) continue;
     if (hasProductInReceiptChain(row, rowsById, isClubProduct)) continue;
     const credit = getWebinarCredit(row, rowsById, saleIndex);
     if (!credit?.recordedWebinar) continue;
@@ -1249,9 +1252,14 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
   }
   for (const row of normalizedRows) row.webinarCredit = getWebinarCredit(row, sourceById, webinarSaleIndex);
   const monthRows = normalizedRows.filter((row) => matchesMonth(row.f_acreditacion_only, monthKey) && isSettledCommissionReceipt(row));
-  const activeRows = config.global.includeOnlyVerified
+  const eligibleRows = config.global.includeOnlyVerified
     ? monthRows.filter((row) => row.verified_for_commissions)
     : monthRows;
+  const renewalRows = config.renewalCommissionsEnabled
+    ? [...new Map(eligibleRows.filter(row => row.id && renewalCommissions.isRenewalReceipt(row, sourceById)).map(row => [row.id, row])).values()]
+    : [];
+  const renewalIds = new Set(renewalRows.map(row => row.id));
+  const activeRows = eligibleRows.filter(row => !renewalIds.has(row.id));
 
   const webinarCounts = webinarSoldAgendaCounts(activeRows);
   const liveAgendaCountMap = buildLiveAgendaCountMap(agendaRows, monthKey);
@@ -1259,7 +1267,7 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
     const key = normalizeText(titleCaseName(row.setter));
     if (key && !liveAgendaCountMap.has(key)) liveAgendaCountMap.set(key, { setter: titleCaseName(row.setter), agendo: 0 });
   }
-  const agendaCredits = buildAgendaCredits(commissionOverrides, normalizedRows, agendaRows, monthKey,
+  const agendaCredits = buildAgendaCredits(commissionOverrides, renewalCommissions.withoutRenewals(normalizedRows, config), agendaRows, monthKey,
     row => !!resolveAgendaDateForMonth(row.fecha_agenda, monthKey, row) && hasCommissionAgendaSignals(row));
   for (const credit of agendaCredits) {
     const key = normalizeText(credit.person);
@@ -1274,7 +1282,23 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
   const closerMegSalesMap = buildCloserMegSalesCountMap(activeRows, monthKey);
   const areaMap = buildAreaMap(config);
   const roleMap = buildRoleMap(config);
-  const details = [];
+  const details = renewalRows.filter(row => ['venta','cobranza'].includes(normalizeText(row.tipo)) && row.commission_base_ars > 0)
+    .flatMap(row => renewalCommissions.RECIPIENTS.map(recipient => ({
+      id: `${row.id}:renewal:${recipient.email}`, transactionId: row.id,
+      date: row.f_venta_only || row.f_acreditacion_only, acreditacionDate: row.f_acreditacion_only,
+      area: 'Renovaciones', role: 'Renovaciones', category: 'MEG', isRenewal: true,
+      person: recipient.person, personEmail: recipient.email,
+      tipo: row.tipo, product: row.producto_format || 'Renovación', clientName: row.cliente_format,
+      ghlid: row.ghlid, closer: row.responsable_venta || row.creado_por, setter: row.setter,
+      origin: row.origen_actual, firstOrigin: row.primer_origen, paymentMethod: row.medios_de_pago,
+      status: row.estado, cheque: row.cheque, tc: row.tc,
+      facturacionUsd: row.facturacion, facturacionArs: row.facturacion_display_ars,
+      cashUsd: row.cash_usd, cashArs: row.cash_collected_ars, ...buildDetailFinancials(row),
+      baseAmount: row.commission_base_ars, commissionPct: recipient.pct,
+      commissionAmount: row.commission_base_ars * recipient.pct,
+      sourceRule: 'Comisión por renovación', sourceRuleNote: recipient.note + ' sobre cash collected neto conciliado.',
+      isBonus: false, bonusUsd: 0, bonusArs: 0, counters: {}
+    })));
   const nahuelClubSequence = new Map();
   activeRows
     .filter((row) => normalizeText(row.tipo) === 'venta' && isClubProduct(row.producto_format))
@@ -1721,7 +1745,10 @@ function hasProductInReceiptChain(row, byId, predicate) {
 }
 
 function buildWebinarNahuelSummary({ monthKey, config, comprobantesRows = [] }) {
-  return webinarNahuel.buildSummary({ monthKey, config, rows: normalizeComprobanteRows(comprobantesRows) });
+  const rows = normalizeComprobanteRows(comprobantesRows);
+  const byId = new Map(rows.map(row => [row.id, row]));
+  return webinarNahuel.buildSummary({ monthKey, config, rows: config.renewalCommissionsEnabled
+    ? rows.filter(row => !renewalCommissions.isRenewalReceipt(row, byId)) : rows });
 }
 
 function buildMarketingAreaSummary({ monthKey, config, comprobantesRows = [] }) {
@@ -1732,6 +1759,7 @@ function buildMarketingAreaSummary({ monthKey, config, comprobantesRows = [] }) 
   normalizedRows.forEach((row) => {
     const type = normalizeText(row.tipo);
     if (!row.id || uniqueRows.has(row.id)) return;
+    if (config.renewalCommissionsEnabled && renewalCommissions.isRenewalReceipt(row, sourceById)) return;
     if (hasProductInReceiptChain(row, sourceById, isClubProduct)) return;
     if (!['venta', 'cobranza'].includes(type)) return;
     if (!matchesMonth(row.f_acreditacion_only, monthKey)) return;
@@ -1773,16 +1801,16 @@ function buildAreaCommissionData(details, marketingArea, sourceRows = [], monthK
     ['venta','cobranza'].includes(normalizeText(row.tipo)) && matchesMonth(row.f_acreditacion_only, monthKey)
     && normalizeText(row.estado) === 'conciliado' && !['true','1'].includes(String(row.rebotar_pago || '').toLowerCase())
     && (!config.global.includeOnlyVerified || row.verified_for_commissions) && row.commission_base_ars > 0
-    && !hasProductInReceiptChain(row, sourceById, isClubProduct)
+    && ((config.renewalCommissionsEnabled && renewalCommissions.isRenewalReceipt(row, sourceById)) || !hasProductInReceiptChain(row, sourceById, isClubProduct))
   );
-  const toDetail = row => ({transactionId:row.id, tipo:row.tipo, product:row.producto_format, category:'MEG',
+  const toDetail = row => ({isRenewal:!!config.renewalCommissionsEnabled && renewalCommissions.isRenewalReceipt(row, sourceById),transactionId:row.id, tipo:row.tipo, product:row.producto_format, category:'MEG',
     clientName:row.cliente_format, ghlid:row.ghlid, tc:row.tc, paymentMethod:row.medios_de_pago,
     closer:row.responsable_venta || row.creado_por, status:row.estado, origin:row.origen_actual, firstOrigin:row.primer_origen,
     acreditacionDate:row.f_acreditacion_only, facturacionUsd:row.facturacion, facturacionArs:row.facturacion_display_ars,
     cashUsd:row.cash_usd, cashArs:row.cash_collected_ars, ...buildDetailFinancials(row)});
   const all = uniqueTransactions(eligible.map(toDetail));
-  const csm = uniqueTransactions(eligible.filter(row => !hasProductInReceiptChain(row, sourceById, product => normalizeText(product).includes('consultor'))).map(toDetail));
-  const groups = {Comercial:all, CSM:csm, Marketing:all};
+  const csm = uniqueTransactions(eligible.filter(row => (config.renewalCommissionsEnabled && renewalCommissions.isRenewalReceipt(row, sourceById)) || !hasProductInReceiptChain(row, sourceById, product => normalizeText(product).includes('consultor'))).map(toDetail));
+  const groups = {Comercial:all, CSM:csm, Marketing:all.filter(row => !row.isRenewal)};
   return Object.entries(groups).map(([label,rows]) => {
     const percentage=label==='Marketing'?0.05:0.04;
     const netRows=rows.map(row=>personalNetFinancials(row));
@@ -1793,7 +1821,7 @@ function buildAreaCommissionData(details, marketingArea, sourceRows = [], monthK
       facturacion:sales.reduce((sum,row)=>sum+safeNumber(row.facturacionArs),0),transactionCount:rows.length,
       details:netRows.map(row=>({...row,id:`${row.transactionId}:area:${label}`,area:label,role:'Área',person:label,
         baseAmount:row.cashArs,commissionPct:percentage,commissionAmount:row.cashArs*percentage,
-        sourceRule:`Comisión del área ${label}`,isBonus:false,counters:{}}))};
+        sourceRule:row.isRenewal ? `Renovaciones · ${label}: 4%` : `Comisión del área ${label}`,isBonus:false,counters:{}}))};
   });
 }
 
@@ -1805,6 +1833,7 @@ async function getCommissionConfig(monthKey) {
   const effectiveConfig = snapshotRow?.config
     ? normalizeConfig(snapshotRow.config)
     : { ...defaultConfig };
+  effectiveConfig.renewalCommissionsEnabled = safeMonth >= '2026-12';
   // Open months use the webinar's rate; a closed month retains its saved rates.
   if (!snapshotRow?.locked) effectiveConfig.webinarNahuelRates = await webinarNahuel.readRates();
 
@@ -1826,7 +1855,8 @@ async function saveCommissionConfig(monthKey, patch, user) {
     throw error;
   }
 
-  const merged = applyConfigPatch(current.config, { ...patch, webinarNahuelRates: current.config.webinarNahuelRates });
+  const merged = applyConfigPatch(current.config, { ...patch, webinarNahuelRates: current.config.webinarNahuelRates,
+    renewalCommissionsEnabled: current.config.renewalCommissionsEnabled });
   const saved = await upsertTableRow('commission_month_snapshots', {
     month_key: normalizeMonthKey(monthKey),
     config: merged,
@@ -1935,7 +1965,7 @@ async function buildCommissionDashboard(monthKey, options = {}) {
     ...webinarViews,
     webinarDocSales: buildWebinarDocSales({ monthKey: safeMonth, comprobantesRows, details, pending: webinarViews.webinarPending, reference: webinarViews.webinarReferenceDetails }),
     webinarNahuel: buildWebinarNahuelSummary({ monthKey: safeMonth, config, comprobantesRows }),
-    agendaCredits: buildAgendaCredits(commissionOverrides, comprobantesRows, enrichComprobanteOrigins(agendaRows, originLeadRows), safeMonth,
+    agendaCredits: buildAgendaCredits(commissionOverrides, renewalCommissions.withoutRenewals(comprobantesRows, config), enrichComprobanteOrigins(agendaRows, originLeadRows), safeMonth,
       row => !!resolveAgendaDateForMonth(row.fecha_agenda, safeMonth, row) && hasCommissionAgendaSignals(row)),
     bonusCandidates: calculatedDetails.filter(d=>d.isBonus),
     movementRows,
@@ -1998,6 +2028,8 @@ function buildPersonalCommercialArea(dashboard, user = {}) {
   const setterNames = comprobantesLoaderService.getComprobantesSetterNames(user);
   const identities = [...new Set([responsibleName, ...setterNames].map((value) => titleCaseName(value)).filter(Boolean))];
   const normalizedIdentities = new Set(identities.map(normalizeText));
+  const renewalRecipient = renewalCommissions.recipientForUser(user);
+  if (renewalRecipient) normalizedIdentities.add(normalizeText(renewalRecipient.person));
   const details = (dashboard.details || []).filter((detail) => normalizedIdentities.has(normalizeText(detail.person))).map(personalNetFinancials);
   const personal = summarizeDetails(details);
   const transactionDetails = [...new Map(details

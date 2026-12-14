@@ -238,7 +238,8 @@
     details.forEach((detail) => {
       const key = String(detail.transactionId || detail.id || '').trim();
       if (!key) return;
-      const current = groups.get(key) || { primary: null, setter: null };
+      const current = groups.get(key) || { primary: null, setter: null, renewals: [] };
+      if (detail.isRenewal) current.renewals.push(detail);
       if (detail.role === 'Setter') {
         current.setter = detail;
       } else if (!current.primary || current.primary.role === 'Setter') {
@@ -257,6 +258,16 @@
 
       const group = groups.get(key);
       if (!group || group.primary !== detail) return acc;
+
+      if (group.renewals.length) {
+        acc.push({ ...detail,
+          commissionPct: group.renewals.reduce((sum, row) => sum + Number(row.commissionPct || 0), 0),
+          commissionAmount: group.renewals.reduce((sum, row) => sum + Number(row.commissionAmount || 0), 0),
+          renewalBreakdown: group.renewals.map(row => ({ person: row.person, pct: row.commissionPct, amount: row.commissionAmount })),
+          setter: '', setterPctDisplay: 0, setterCommissionDisplay: 0
+        });
+        return acc;
+      }
 
       acc.push({
         ...detail,
@@ -791,14 +802,14 @@
     const peopleMap = new Map();
 
     (details || []).forEach((detail) => {
-      const closerName = String(detail.closer || '').trim();
+      const closerName = String((detail.isRenewal ? detail.person : detail.closer) || '').trim();
       if (!closerName) return;
 
       const key = normalizeText(closerName);
       const current = peopleMap.get(key) || {
         area: detail.area || 'Comercial',
         person: closerName,
-        role: 'Responsable de venta',
+        role: detail.isRenewal ? 'Renovaciones' : 'Responsable de venta',
         totalCommission: 0,
         totalBase: 0,
         transactionCount: 0,
@@ -1148,6 +1159,7 @@
         person,
         hasCloserRole: false,
         hasSetterRole: false,
+        hasRenewalRole: false,
         ventasMeg: 0,
         ventasClub: 0,
         ventasSetting: 0,
@@ -1164,6 +1176,7 @@
         total: 0
       };
 
+      if (detail.role === 'Renovaciones') current.hasRenewalRole = true;
       if (detail.role === 'Closer') current.hasCloserRole = true;
       if (detail.role === 'Setter') current.hasSetterRole = true;
 
@@ -1180,7 +1193,7 @@
         return;
       }
 
-      if (detail.role === 'Closer' && detail.category === 'MEG' && isSale) current.ventasMeg += 1;
+      if (['Closer', 'Renovaciones'].includes(detail.role) && detail.category === 'MEG' && isSale) current.ventasMeg += 1;
       if (detail.role === 'Closer' && detail.category === 'Club' && isSale) current.ventasClub += 1;
       if (
         detail.role === 'Setter'
@@ -1192,7 +1205,7 @@
         current.ventasSetting += 1;
       }
 
-      if (detail.role === 'Closer' && detail.category === 'MEG') {
+      if (['Closer', 'Renovaciones'].includes(detail.role) && detail.category === 'MEG') {
         if (isSale) current.facturacion += Number(detail.facturacionArs || 0);
         current.cc += Number(detail.cashArs || 0);
         current.comisionMegArs += Number(detail.commissionAmount || 0);
@@ -1229,7 +1242,10 @@
 
     rowsMap.forEach((row) => {
       if (row.hasSetterRole) row.settingPct = getSetterSummaryPct(row.person, row.agendas, row.settingPct);
-      if (row.hasCloserRole) {
+      if (row.hasRenewalRole && !row.hasCloserRole && !row.hasSetterRole) {
+        row.type = 'renewals';
+        row.role = 'Renovaciones';
+      } else if (row.hasCloserRole) {
         row.type = 'closers';
         row.role = 'Closers';
       } else {
@@ -1238,7 +1254,7 @@
       }
     });
 
-    const roleOrder = { Closers: 0, Setters: 1 };
+    const roleOrder = { Closers: 0, Setters: 1, Renovaciones: 2 };
     return [...rowsMap.values()].sort((a, b) => {
       const aIsNahuel = isNahuelSetter(a.person);
       const bIsNahuel = isNahuelSetter(b.person);
@@ -1282,7 +1298,7 @@
     dialog.setAttribute('aria-labelledby', 'commissionAreaAuditTitle');
     dialog.innerHTML = `<header><div><h2 id="commissionAreaAuditTitle">Comprobantes · ${escapeHtml(area.label)}</h2><p>${escapeHtml(getMonthLabel(state.dashboard.month))}</p></div><button type="button" data-close-area>Cerrar</button></header>
       <div class="comisiones-setting-summary"><span>Cash collected neto: <strong>${formatCurrency(area.cc)}</strong></span><span>Comisión ${formatPercent(area.percentage)}: <strong>${formatCurrency(area.gain)}</strong></span></div>
-      <p>Ventas y cobranzas conciliadas incluidas en este total. Sin Club${area.label === 'CSM' ? ' ni Consultoría' : ''}. Cada comprobante se cuenta una sola vez.</p>
+      <p>Ventas y cobranzas conciliadas incluidas en este total. ${area.label === 'Marketing' ? 'Sin Club ni renovaciones.' : 'Sin Club' + (area.label === 'CSM' ? ' ni Consultoría' : '') + ', salvo renovaciones con regla propia.'} Cada comprobante se cuenta una sola vez.</p>
       <label class="commission-area-audit-search">Buscar cliente, comprobante, producto o closer<input type="search" data-area-search placeholder="Nombre o ID" /></label>
       <div data-area-receipts>${renderAreaAuditRows(area)}</div>`;
     dialog.querySelector('[data-area-search]').addEventListener('input', event => {
@@ -1337,6 +1353,7 @@
     node.innerHTML = `
       <section class="card comisiones-sheet-card">
         <div class="comisiones-sheet-grid" aria-hidden="true"></div>
+        ${dashboard.config?.renewalCommissionsEnabled ? '<p class="card" role="note"><strong>Renovaciones:</strong> Vale 6,5% (5% + 1,5%), Gaby 1,5%, Belén (CSM) 4% y Leo (Ventas) 4%. Marketing y Setter no comisionan. Se calcula sobre cash collected neto conciliado, también en las cobranzas vinculadas.</p>' : ''}
         <div class="comisiones-sheet-layout">
           <div class="comisiones-sheet-main">
             <section class="comisiones-overview-hero">
@@ -1508,7 +1525,7 @@
     const person = filteredPeople.find((row) => row.person === state.selectedPerson) || null;
     const details = isAllView
       ? allDetails
-      : allDetails.filter((row) => normalizeText(row.closer) === normalizeText(state.selectedPerson));
+      : allDetails.filter((row) => normalizeText(row.isRenewal ? row.person : row.closer) === normalizeText(state.selectedPerson));
     const displayDetails = buildDisplayComprobanteRows(details, true);
     const sortedDisplayDetails = sortComprobanteRows(displayDetails);
     const clubOnly = isClubOnlyView(displayDetails);
@@ -1521,7 +1538,7 @@
           <p>Vista consolidada de todas las líneas del mes</p>
           <div class="comisiones-person-kpis">
             <span><strong>${formatCurrency(details.reduce((sum, detail) => sum + Number(detail.commissionAmount || 0), 0))}</strong> comisión total</span>
-            <span><strong>${formatCurrency(details.reduce((sum, detail) => sum + Number(detail.baseAmount || 0), 0))}</strong> CC tomado</span>
+            <span><strong>${formatCurrency(displayDetails.reduce((sum, detail) => sum + Number(detail.baseAmount || 0), 0))}</strong> CC tomado</span>
             <span><strong>${formatInteger(uniqueTransactionCount)}</strong> comprobantes únicos</span>
             <span><strong>${formatInteger(displayDetails.length)}</strong> filas visibles</span>
             <span><strong>${formatInteger(filteredPeople.length)}</strong> responsables de venta</span>
@@ -1608,7 +1625,7 @@
                   <td>${formatDetailCurrency(detail.ivaArs)}</td>
                   <td>${formatDetailCurrency(detail.externalCommissionsArs)}</td>
                   <td>${formatDetailCurrency(detail.netTotalArs)}</td>
-                  <td>${formatDetailCurrency(detail.commissionAmount)}</td>
+                  <td>${formatDetailCurrency(detail.commissionAmount)}${(detail.renewalBreakdown || []).map(row => `<small style="display:block">${escapeHtml(row.person)} · ${formatDetailPercent(row.pct)} · ${formatDetailCurrency(row.amount)}</small>`).join('')}</td>
                   <td>${escapeHtml(formatDetailText(detail.setter))}</td>
                   <td>${formatDetailPercent(setterPct)}</td>
                   <td>${formatDetailCurrency(setterCommission)}</td>
