@@ -55,8 +55,8 @@
 .door .flag{display:inline-block;margin-top:8px;background:var(--cyan);color:#071426;font-size:.6rem;font-weight:800;letter-spacing:.12em;padding:3px 8px;border-radius:999px}
 .thread span.on:before{content:'\25CF  ';color:var(--cyan)}
 @media(max-width:760px){.doors{grid-template-columns:1fr}.route .cap,.route .wk{display:none}}
-.roadmap{position:absolute;top:8px;left:44px;right:44px;height:84px;z-index:2;pointer-events:none}
-.roadmap svg{position:absolute;inset:0;width:100%;height:84px;overflow:visible}
+.roadmap{position:absolute;top:12px;left:44px;right:44px;height:96px;z-index:2;pointer-events:none}
+.roadmap svg{position:absolute;inset:0;width:100%;height:96px;overflow:visible}
 .roadmap path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .rm-rest{stroke:#ffffff2e;stroke-width:4}
 .rm-done{stroke:var(--cyan);stroke-width:4}
@@ -68,8 +68,14 @@
 .rm-l.on{color:#fff;font-weight:800}
 .rm-pin{position:absolute;transform:translateX(-50%);background:var(--cyan);color:#071426;font:800 .56rem Raleway,sans-serif;letter-spacing:.12em;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .slide.blue .rm-rest{stroke:#ffffff66}.slide.blue .rm-l{color:#d6e4ff}
-.slide .slide-inner{padding-top:112px}
-@media(max-width:900px){.rm-l{display:none}.roadmap{left:16px;right:16px}.slide .slide-inner{padding-top:100px}}
+.slide .slide-inner{padding-top:124px}
+@media(max-width:900px){.rm-l,.rm-pin{display:none}.roadmap{left:16px;right:16px}.slide .slide-inner{padding-top:100px}}
+.foot{display:flex;gap:28px;align-items:flex-start;justify-content:space-between;margin-top:22px}.foot-l{flex:1;min-width:0}.foot .bridge{margin-top:18px;flex-wrap:wrap}.shot{margin:0;max-width:48%;flex:0 0 auto;border:1px solid #ffffff1f;border-radius:10px;overflow:hidden;background:#0b1424}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:8px 14px;font-size:.72rem;letter-spacing:.06em;color:var(--muted)}
+.slide[data-slide=pilares] .slide-inner{padding-right:34%}
+.pillar-photo{position:absolute;right:24px;top:128px;bottom:24px;width:29%;height:calc(100% - 152px);object-fit:cover;border-radius:10px}
+@media(max-width:900px){.slide[data-slide=pilares] .slide-inner{padding-right:22px}.pillar-photo{position:static;width:100%;height:160px;margin-top:14px}}
 .slide.light{background:#fff;color:#111}
 .slide h2{font-family:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;font-weight:400;font-size:clamp(40px,4.2vw,68px);letter-spacing:.015em;line-height:1.02;text-transform:uppercase}
 .slide h2:after{content:'';display:block;width:160px;height:2px;background:var(--cyan);margin-top:13px}
@@ -316,12 +322,18 @@ if(full){const stops=[['costos','Costos y precios','Primeras 2 semanas'],['econo
   const threadStages=['Punto de partida','Costos y precios','Resultado económico','Resultado financiero','Tu camino','Garantía','Inversión'];
  const threadMap={destino:0,compromiso:0,inicio:0,diagnostico:0,matias:0,pilares:0,costos:1,economia:2,finanzas:3,mapa:4,'diagnostico-inicial':4,acompanamiento:4,'de-a-a-b':4,consultorias:4,caso:5,garantia:5,beneficio:5,inversion:6,bono:6,cierre:6};
  const bridges={compromiso:'Con ese compromiso, arrancamos por los tres pilares.',destino:'Para llegar, recorremos tres pilares fundamentales.',pilares:'Empezamos por el primer pilar: costos y precios.',costos:'Con los costos claros, sigue el pilar 2: cuánto gana realmente tu empresa.',economia:'Con el resultado económico claro, sigue el pilar 3: dónde está la plata.',finanzas:'Con los tres pilares claros, así lo recorremos juntos, paso a paso.',mapa:'Todo empieza con un diagnóstico inicial 1 a 1.','de-a-a-b':'Y te respaldamos con consultorías semanales.',consultorias:'Mirá un caso cercano y la garantía que te respalda.',caso:'Y todo esto con una garantía.',garantia:'Veamos qué te llevás y cómo sumarte.'};
+ const shotW={costos:640,economia:460,finanzas:960};
+ const shots={costos:['meg-matriz-rentabilidad.jpg','Matriz de rentabilidad: así se ve en la herramienta MEG'],economia:['meg-estado-resultado.jpg','Estado de resultado: así se ve en la herramienta MEG'],finanzas:['meg-cashflow.jpg','Cashflow proyectado: así se ve en la herramienta MEG']};
+ const assetBase=coverLogoSrc.replace('meg-logo-oficial.png','');
  const hitos={costos:'Primeras 2 semanas',economia:'Alrededor de 4 semanas',finanzas:'Alrededor de 7 semanas'};
  slides.forEach(s=>{const st=threadMap[s.id];if(st===undefined)return;
-  const N=threadStages.length,xs=threadStages.map((_,k)=>(k+.5)*1000/N),ys=threadStages.map((_,k)=>k%2?30:52);
+  const N=threadStages.length,xs=threadStages.map((_,k)=>(k+.5)*1000/N),ys=threadStages.map((_,k)=>k%2?38:60);
   let d=`M${xs[0].toFixed(1)} ${ys[0]}`,dd=d;for(let k=1;k<N;k++){const m=((xs[k-1]+xs[k])/2).toFixed(1);const seg=` C${m} ${ys[k-1]} ${m} ${ys[k]} ${xs[k].toFixed(1)} ${ys[k]}`;d+=seg;if(k<=st)dd+=seg;}
-  const bar=`<div class="roadmap" aria-hidden="true"><svg viewBox="0 0 1000 84" preserveAspectRatio="none"><path class="rm-rest" d="${d}"/><path class="rm-done" d="${dd}"/></svg>`+threadStages.map((t,k)=>`<i class="rm-n ${k<st?'done':k===st?'on':''}" style="left:${(xs[k]/10).toFixed(2)}%;top:${ys[k]}px">${k===threadStages.length-1?'B':k===0?'A':k}</i><em class="rm-l ${k===st?'on':''}" style="left:${(xs[k]/10).toFixed(2)}%;top:${ys[k]+17}px">${t}</em>`).join('')+`<span class="rm-pin" style="left:${(xs[st]/10).toFixed(2)}%;top:${ys[st]-30}px">ESTÁS ACÁ</span></div>`;
-  const bridge=(hitos[s.id]?`<p class="milestone">${hitos[s.id]} · orientativo</p>`:'')+(bridges[s.id]?`<p class="bridge"><span>SIGUE</span>${bridges[s.id]}</p>`:'');
+  const bar=`<div class="roadmap" aria-hidden="true"><svg viewBox="0 0 1000 96" preserveAspectRatio="none"><path class="rm-rest" d="${d}"/><path class="rm-done" d="${dd}"/></svg>`+threadStages.map((t,k)=>`<i class="rm-n ${k<st?'done':k===st?'on':''}" style="left:${(xs[k]/10).toFixed(2)}%;top:${ys[k]}px">${k===threadStages.length-1?'B':k===0?'A':k}</i><em class="rm-l ${k===st?'on':''}" style="left:${(xs[k]/10).toFixed(2)}%;top:${ys[k]+17}px">${t}</em>`).join('')+`<span class="rm-pin" style="left:${(xs[st]/10).toFixed(2)}%;top:-8px;transform:translateX(${st===0?-22:st===N-1?-78:-50}%)">ESTÁS ACÁ</span></div>`;
+  const fig=shots[s.id]?`<figure class="shot" style="width:${shotW[s.id]}px"><img src="${assetBase}${shots[s.id][0]}" alt="${shots[s.id][1]}" loading="lazy"><figcaption>${shots[s.id][1]}</figcaption></figure>`:'';
+  const pimg=s.id==='pilares'?`<img class="pillar-photo" src="${assetBase}meg-pilares-columnas.jpg" alt="" loading="lazy">`:'';
+  const left=(hitos[s.id]?`<p class="milestone">${hitos[s.id]} · orientativo</p>`:'')+(bridges[s.id]?`<p class="bridge"><span>SIGUE</span>${bridges[s.id]}</p>`:'');
+  const bridge=pimg+(fig?`<div class="foot"><div class="foot-l">${left}</div>${fig}</div>`:left);
   s.html=s.html.replace(/(<section[^>]*>)/,'$1'+bar);
   if(bridges[s.id])s.html=s.html.replace('class="slide ','class="slide has-bridge ');
   if(bridge){const k=s.html.lastIndexOf('</div></section>');if(k>0)s.html=s.html.slice(0,k)+bridge+s.html.slice(k);}
