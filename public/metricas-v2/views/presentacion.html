@@ -4,6 +4,21 @@
 /* Ajuste a la composición del Canva original. */
 :root{--navy:#040f27;--cyan:#9ce5f4;--paper:#fff}
 .slide{border-radius:0;background:var(--navy);overflow:visible}
+.slide.blue{background:linear-gradient(135deg,#2563ff 0%,#0f3bd1 100%);border-color:#ffffff30}
+.slide.blue .eyebrow,.slide.blue .focus-line span,.slide.blue .pillar .symbol{color:#fff}
+.slide.blue .lead,.slide.blue .pillar p{color:#e6eeff}
+.slide.blue .pillar{background:#ffffff1f;border-top-color:#fff}
+.slide.blue .focus-line{border-left-color:#fff;color:#fff}
+.slide.blue em{color:#bff3ff}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:20px 0 14px}
+.flow .node:not(:last-of-type):after{content:'\2192';position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--cyan);font-size:1.1rem}
+.flow .node{min-width:0;display:flex;flex-direction:column;justify-content:center;background:#fff;color:#071426;border-radius:8px;padding:12px 10px;text-align:center;font-weight:700;font-size:.9rem;position:relative}
+.flow .node small{display:block;font-weight:600;color:#2563ff;font-size:.72rem;margin-top:6px;border:1px solid #2563ff55;border-radius:999px;padding:3px 6px}
+.flow .node.diag{background:var(--cyan)}
+.flow .arrow{display:none}
+.flow-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px;align-items:center}
+.flow-row .tag{border:1px dashed #9ce8f580;color:var(--cyan);border-radius:999px;padding:6px 14px;font-size:.82rem}
+.flow-row .label{font-size:.68rem;letter-spacing:.13em;color:var(--muted);margin-right:6px}
 .slide.light{background:#fff;color:#111}
 .slide h2{font-family:Arial,Helvetica,sans-serif;font-weight:500;font-size:clamp(28px,2.8vw,47px);letter-spacing:-.025em;line-height:1.16;text-transform:uppercase}
 .slide h2:after{content:'';display:block;width:160px;height:2px;background:var(--cyan);margin-top:13px}
@@ -140,6 +155,27 @@ function render(){
  slide('economia','Resultado económico',`<div class="slide-inner"><p class="eyebrow">RESULTADOS ECONÓMICOS</p><div class="split"><div><h2>RESULTADOS ECONÓMICOS.</h2><p class="lead">Leé el resultado de ${esc(company)} y elegí dónde actuar.</p>${list(['Rentabilidad real del negocio.','Indicadores de gestión.','Punto de equilibrio.','Decisiones para mejorar la rentabilidad.'],true)}</div><div><div class="question"><small>LA PREGUNTA CLAVE</small>¿Cuánto gana realmente tu empresa?</div><div class="note-box">El objetivo del programa es profesionalizar las finanzas y buscar una mejora de rentabilidad del 5 al 15%, según la presentación original.</div><p class="small-note">Es un objetivo de trabajo. El resultado depende de la situación y la implementación de cada negocio.</p></div></div></div>`),
  slide('finanzas','Resultado financiero',`<div class="slide-inner"><p class="eyebrow">RESULTADOS FINANCIEROS</p><div class="split"><div><h2>RESULTADOS FINANCIEROS.</h2><p class="lead">Entendé el movimiento real del dinero y proyectá tus próximos pasos.</p>${list(['Cobros pendientes, acreditaciones y pagos.','Separación entre finanzas personales y del negocio.','Fondo de seguridad y cash flow proyectado.'])}</div><div class="metric-panel"><span class="metric-panel-label">DOS MIRADAS A LA MISMA CAJA</span><h3>De lo que pasó<br>a lo que viene.</h3><div class="metric-panel-row"><span>Histórico</span><b>Entender</b></div><p>Ver cómo entró y salió el dinero.</p><div class="metric-panel-row"><span>Proyectado</span><b>Anticipar</b></div><p>Planificar compras, compromisos e inversiones.</p><p class="small-note">${esc(s.questions[2])}</p></div></div></div>`));
  slides.push(
+  slide('mapa','Tu camino en el MEG',`<div class="slide-inner">
+   <p class="eyebrow">MÉTODO DE TRABAJO · FORMATO HÍBRIDO DE CAPACITACIÓN Y CONSULTORÍA</p>
+   <h2>Tu camino, <em>de punta a punta</em></h2>
+   <div class="flow">
+    <div class="node diag">Diagnóstico inicial<small>Sesión 1 a 1</small></div><span class="arrow">→</span>
+    <div class="node">Productividad</div><span class="arrow">→</span>
+    <div class="node">Costos y precios<small>Auditoría de costos · 1 a 1</small></div><span class="arrow">→</span>
+    <div class="node">EERR económico<small>Gestión económica · 1 a 1</small></div><span class="arrow">→</span>
+    <div class="node diag">Diagnóstico intermedio<small>Sesión 1 a 1</small></div>
+   </div>
+   <div class="flow">
+    <div class="node">EERR económico · parte 2</div><span class="arrow">→</span>
+    <div class="node">Presupuesto económico</div><span class="arrow">→</span>
+    <div class="node">Análisis financieros<small>Sesión financiera · 1 a 1</small></div><span class="arrow">→</span>
+    <div class="node">A puro cashflow<small>Sesión cashflow · 1 a 1</small></div><span class="arrow">→</span>
+    <div class="node diag">Diagnóstico final<small>Sesión 1 a 1</small></div>
+   </div>
+   <div class="flow-row"><span class="label">COMPLEMENTOS</span><span class="tag">El equipo de tus sueños</span><span class="tag">Plan de marketing y embudos</span><span class="tag">Herramientas de ventas</span></div>
+   <div class="flow-row"><span class="label">TE ACOMPAÑAMOS</span><span class="tag">APP MEG</span><span class="tag">Grupo diario y correo electrónico diario</span><span class="tag">WhatsApp: comunidad (abierto) y canal de avisos (cerrado)</span></div>
+   <p class="small-note">Total: 4 sesiones 1 a 1 de consultoría en pilares clave y 3 diagnósticos (inicial, intermedio y final), también 1 a 1.</p>
+  </div>`),
   slide('diagnostico-inicial','Diagnóstico inicial 1 a 1',`<div class="slide-inner">
    <h2>Diagnóstico inicial 1 a 1</h2>
    <p class="lead">Al comenzar el programa, te reunís con un integrante del equipo.</p>
@@ -165,8 +201,8 @@ function render(){
   <div class="metrics">
    <div><b>6 meses</b><span>de duración</span></div>
    <div><b>3</b><span>diagnósticos: inicial, intermedio y final</span></div>
-   <div><b>1</b><span>grupo cerrado</span></div>
-   <div><b>1</b><span>grupo abierto</span></div>
+   <div><b>1</b><span>canal de avisos (cerrado)</span></div>
+   <div><b>1</b><span>comunidad de WhatsApp (abierto)</span></div>
   </div>
   <div class="timeline">
    <article class="step"><span class="time">Primeras 2 semanas*</span><h3>Costos y precios</h3><p>Estructura de costos, auditoría y decisiones de precios.</p></article>
@@ -213,7 +249,7 @@ function render(){
  if(full&&cfg.bonus)slides.push(slide('bono','Bono adicional',`<div class="slide-inner commercial"><h2>BONO DE ACCIÓN RÁPIDA</h2><p class="commercial-subtitle">Más tiempo para aplicar el método.</p><div class="bonus-months"><div><b>2</b><p>meses más<br>de programa.</p></div><div><b>2</b><p>meses más<br>de APP MEG.</p></div></div><p class="bonus-detail">Se suman a los 6 meses de la propuesta MEG.</p><p class="offer-note">Beneficio de acción rápida del Canva original. Sujeto a las condiciones de la propuesta.</p><div class="original-signature">Matías<br><span>Randazzo</span></div></div>`,'light original-offer'));
  slides.push(
  slide('cierre','La conversación sigue',`<div class="slide-inner closing"><img class="closing-photo" src="${embeddedImages.matias}" alt="Matías Randazzo"><p class="eyebrow">${esc(company)}</p><h2>¿Qué cambiaría si<br><em>decidieras con claridad?</em></h2><p class="lead">${esc(s.focus)}</p><div class="note-box"><strong>El primer foco: ${esc(priority.label.toLowerCase())}.</strong><br>${esc(priority.action)}<br>Conversemos sobre cómo aplicarlo en ${esc(company)}.</div><div class="hero-signature">Método MEG · <strong>Matías Randazzo</strong></div></div>`));
- $('slides').innerHTML=slides.map(s=>s.html).join('');$('nav').innerHTML=slides.map((s,i)=>`<button data-index="${i}">${s.label}</button>`).join('');
+ slides.forEach(s=>{if(s.id==='pilares'||s.id==='garantia')s.html=s.html.replace('class="slide ','class="slide blue ');});$('slides').innerHTML=slides.map(s=>s.html).join('');$('nav').innerHTML=slides.map((s,i)=>`<button data-index="${i}">${s.label}</button>`).join('');
  $('business-label').textContent=cfg.company?`Preparada para ${cfg.company}`:'Tu próxima reunión, con contexto.';$('quick-sector').value=cfg.sector;
  index=Math.max(0,slides.findIndex(s=>s.id===old));show(index,false);
 }
