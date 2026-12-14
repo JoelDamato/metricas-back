@@ -164,7 +164,7 @@ function render(){
   <p class="lead">Qué incluye el programa MEG.</p>
   <div class="metrics">
    <div><b>6 meses</b><span>de duración</span></div>
-   <div><b>3</b><span>diagnósticos</span></div>
+   <div><b>3</b><span>diagnósticos: inicial, intermedio y final</span></div>
    <div><b>1</b><span>grupo cerrado</span></div>
    <div><b>1</b><span>grupo abierto</span></div>
   </div>
@@ -175,7 +175,23 @@ function render(){
   </div>
   <div class="support-strip"><span>APP MEG</span><span>Sesiones individuales y grupales</span><span>Soporte y seguimiento</span><span>7 bloques + 3 complementos</span></div>
   <p class="small-note">*Hitos orientativos del Canva. Aplicación estimada: 2 meses.</p>
-  <p class="focus-line">PENDIENTE: horarios de consultoría</p>
+  <div class="metrics">
+   <div><b>48</b><span>sesiones grupales semanales con Mati</span></div>
+   <div><b>48</b><span>sesiones grupales semanales con Belén</span></div>
+   <div><b>12</b><span>sesiones de estrategia digital con Nahuel</span></div>
+   <div><b>12</b><span>sesiones de coaching empresarial con Enzo</span></div>
+  </div>
+ </div>`));
+ if(full)slides.push(slide('consultorias','Consultorías',`<div class="slide-inner">
+  <h2>Consultorías</h2>
+  <p class="lead">De lunes a jueves, de 14 a 15 hs, con formulario de preguntas.</p>
+  <div class="timeline">
+   <article class="step"><span class="time">Lunes</span><h3>Costos</h3><p>Consultoría de costos y precios.</p></article>
+   <article class="step"><span class="time">Martes</span><h3>Análisis económicos</h3><p>Resultado económico de tu empresa.</p></article>
+   <article class="step"><span class="time">Miércoles</span><h3>Análisis financieros</h3><p>Movimiento real del dinero y cashflow.</p></article>
+   <article class="step"><span class="time">Jueves</span><h3>Equipo, marketing y ventas</h3><p>Complementos del programa.</p></article>
+  </div>
+  <p class="focus-line"><span>VIERNES POR MEDIO · 14 A 15:30 HS</span>Estrategia digital con Nahuel Randazzo (experto en marketing y procesos comerciales) y coaching empresarial con Enzo Chiapello.</p>
  </div>`));
  if(cfg.showCase&&s.caseDesc)slides.push(slide('caso','Un caso cercano',`<div class="slide-inner">
   <p class="eyebrow">TESTIMONIO · ${esc(s.label)}</p>
