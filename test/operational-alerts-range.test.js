@@ -77,7 +77,12 @@ for (const [date, expected] of [
 test('las mismas alertas y detalles resultan del histórico completo y del mes por fecha_llamada', async () => {
   const date = new Date(2026, 11, 2, 12);
   const data = {
-    csm: [{ nombre: 'CSM histórico', ghlid: 'csm-old', f_pago_con_acceso: '2024-01-01', f_onboarding: null, f_diagnostico: null }],
+    csm: [
+      { nombre: 'CSM histórico', ghlid: 'csm-old', f_pago_con_acceso: '2024-01-01', fecha_final: '2027-03-01', f_onboarding: null, f_diagnostico: null },
+      { nombre: 'CSM vencido', ghlid: 'csm-venc', f_pago_con_acceso: '2024-01-01', fecha_final: '2024-09-01', f_onboarding: null, f_diagnostico: null },
+      { nombre: 'CSM pausa', ghlid: 'csm-pausa', f_pago_con_acceso: '2024-01-01', fecha_final: '2027-03-01', pausa: 'En pausa', f_onboarding: null, f_diagnostico: null },
+      { nombre: 'CSM despedido', ghlid: 'csm-desp', f_pago_con_acceso: '2024-01-01', fecha_final: '2027-03-01', despedida: 'Despedido', f_onboarding: null, f_diagnostico: null }
+    ],
     comprobantes: [
       { estado: 'Sin conciliar', responsable_venta: 'Closer histórico', f_venta: '2023-01-01', facturacion: 1000 },
       { estado: 'Rebotado', creado_por: 'Rebote histórico', f_venta: '2022-01-01', facturacion: 900 }
@@ -98,6 +103,7 @@ test('las mismas alertas y detalles resultan del histórico completo y del mes p
   assert.deepEqual(reduced.errors, []);
   const html = reduced.nodes.alertasSections.innerHTML;
   for (const name of ['Primer día', 'Hoy', 'Hora del mismo día', 'CSM histórico', 'Closer histórico', 'Rebote histórico']) assert(html.includes(name), name);
+  for (const name of ['CSM vencido', 'CSM pausa', 'CSM despedido']) assert(!html.includes(name), `no debe figurar: ${name}`);
   for (const name of ['Mes anterior', 'Futuro del mismo mes', 'Próximo mes', 'No agendó', 'No aplica', 'Efectuada']) assert(!html.includes(name), name);
 });
 
