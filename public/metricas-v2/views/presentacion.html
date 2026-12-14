@@ -19,8 +19,12 @@
 .flow-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px;align-items:center}
 .flow-row .tag{border:1px dashed #9ce8f580;color:var(--cyan);border-radius:999px;padding:6px 14px;font-size:.82rem}
 .flow-row .label{font-size:.68rem;letter-spacing:.13em;color:var(--muted);margin-right:6px}
+.slide h2,.slide .metric{font-family:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;font-weight:400;letter-spacing:.015em;text-transform:uppercase;line-height:1;font-size:clamp(46px,4.8vw,80px)}
+.slide h2 em{font-style:normal;color:var(--cyan)}
+.slide{font-family:Raleway,Inter,-apple-system,'Segoe UI',sans-serif}
+.slide .lead{font-size:1.15rem}
 .slide.light{background:#fff;color:#111}
-.slide h2{font-family:Arial,Helvetica,sans-serif;font-weight:500;font-size:clamp(28px,2.8vw,47px);letter-spacing:-.025em;line-height:1.16;text-transform:uppercase}
+.slide h2{font-family:'Bebas Neue','Oswald','Arial Narrow',Impact,sans-serif;font-weight:400;font-size:clamp(40px,4.2vw,68px);letter-spacing:.015em;line-height:1.02;text-transform:uppercase}
 .slide h2:after{content:'';display:block;width:160px;height:2px;background:var(--cyan);margin-top:13px}
 .slide h2 em{color:inherit;font-style:normal}.slide .eyebrow{letter-spacing:.11em}
 .hero{grid-template-columns:55% 45%}.hero-copy{padding:40px 32px;text-align:center;align-items:center}
@@ -79,7 +83,8 @@
 .tools-return{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;color:var(--muted);font-size:.8rem;text-decoration:none}
 .tools-return:hover{color:var(--cyan)}
 @media(max-width:760px){.tools-return{font-size:1.25rem;padding:8px 5px}.tools-return span{display:none}}
-</style><style>.closing-quote{width:100%;min-width:0}.closing-quote iframe{display:block;width:100%;height:80svh;min-height:660px;border:0;background:#0B0F19}.presenting .closing-quote iframe{height:calc(100svh - 115px)}@media(max-width:760px){.closing-quote iframe{min-height:740px}}</style></head><body>
+</style><style>.closing-quote{width:100%;min-width:0}.closing-quote iframe{display:block;width:100%;height:80svh;min-height:660px;border:0;background:#0B0F19}.presenting .closing-quote iframe{height:calc(100svh - 115px)}@media(max-width:760px){.closing-quote iframe{min-height:740px}}</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head><body>
 <header class="topbar"><a class="tools-return" href="/views/herramientas.html" aria-label="Volver a Herramientas">← <span>Herramientas</span></a><a class="brand" href="#inicio" aria-label="MEG, inicio">MEG<span>MATÍAS RANDAZZO</span></a><span class="top-separator"></span><span class="top-label">Presentación comercial</span><div class="top-actions"><button id="customize">Personalizar</button><button id="present" class="primary">Presentar</button></div></header>
 <div class="workspace"><aside class="sidebar"><p class="eyebrow">TU RECORRIDO</p><nav id="nav" aria-label="Secciones de la presentación"></nav><div class="sidebar-bottom"><span class="mini-logo">m.</span><p>Un método.<br>La realidad de tu negocio.</p><button id="share">Copiar enlace configurado</button><span id="saved">Configuración en este navegador</span></div></aside><main id="main"><div class="contextbar"><span id="business-label"></span><label class="rubro-control">Rubro <select id="quick-sector" aria-label="Cambiar rubro"></select></label></div><div id="slides"></div><footer class="controls"><div class="progress-wrap"><span id="counter"></span><div class="progress"><i id="progress"></i></div><span class="keyboard-hint">Usá las teclas de dirección</span></div><div><button id="prev">Anterior</button><button id="next" class="primary">Siguiente</button></div></footer></main></div>
 <button id="exit-present" hidden>Salir de presentación</button><div id="toast" role="status" aria-live="polite"></div>
