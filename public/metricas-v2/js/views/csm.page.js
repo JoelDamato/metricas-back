@@ -321,7 +321,14 @@ function dedupeClientRows(rows) {
   return [...byIdentity.values()];
 }
 
+// Contactos de prueba del equipo (p. ej. "Prueba Claude ...", "Nadia Prueba Limpia", "Walter (prueba)", "test"): no son clientes y no cuentan en ninguna métrica.
+function isTestContact(row) {
+  const name = normalizeText(row?.nombre);
+  return /(^|[^a-z0-9])pruebas?([^a-z0-9]|$)/.test(name) || name === 'test';
+}
+
 function isCsmProduct(row) {
+  if (isTestContact(row)) return false;
   const products = normalizeText([row.productos_adquiridos, row.ultimo_producto_adquirido].filter(Boolean).join(' '));
   // Preserve legacy records without product information; exclude Club-only clients.
   return !products.includes('club') || /meg|personaliz|renov|costos rentables/.test(products);
@@ -3401,6 +3408,7 @@ if (typeof window !== 'undefined') {
     getSupportStatus,
     hasCurrentSupport,
     isCsmProduct,
+    isTestContact,
     isInCurrentModuleCircuit,
     buildMonthlyEntryStats,
     buildModuleTraffic,

@@ -344,6 +344,8 @@ test('NPS vacío no es cero; Club solo se excluye y soporte exige vigencia sin p
  assert.equal(api.hasCurrentSupport({...rows[0],support_active:'Vencido'}),false);
  assert.equal(api.isCsmProduct({productos_adquiridos:'Club'}),false);
  assert.equal(api.isCsmProduct({productos_adquiridos:'Club, MEG 2.1'}),true);
+ for (const nombre of ['Prueba Claude 2026-11-18 Upgrade','Nadia Prueba Limpia 0412','Walter Alegre EVE (prueba)','Prueba Séryio 30k+','test']) assert.equal(api.isCsmProduct({nombre,productos_adquiridos:'Meg 2.1'}),false,nombre);
+ for (const nombre of ['Nadia Cavallini','Prudencia Pérez','Testa Rossi']) assert.equal(api.isCsmProduct({nombre,productos_adquiridos:'Meg 2.1'}),true,nombre);
 });
 
 
