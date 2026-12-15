@@ -11,21 +11,27 @@ Cambios del documento «Modificaciones Presentación MEG» (reunión del 10/12 c
 - **Pago:** la propuesta abre en pago único; cuotas (Alt+2) y seña (Alt+3) solo por atajo.
 - Herramientas: la tarjeta ya no promete «simular cuotas».
 
-## ⏳ PENDIENTES (no mergear hasta cerrarlos) — para Scalito
-Cada uno se ve como «PENDIENTE» en la presentación. Los datos se pidieron por WhatsApp a Walter el 14/12 (Jota dijo «consultalo todo con Walter»).
+## Feedback de Walter aplicado (14/12)
+- Se quita la barra de recorrido superior y los textos «SIGUE»; placas centradas y con más aire.
+- **De A a B:** camino curvo sin solapamientos, tres tramos desplegables («Ver este tramo»), textos en minúscula.
+- **Placas según el PDF 2026:** Costos y precios, Resultados económicos y Resultados financieros (título, pregunta, lista y captura real de la herramienta a la derecha); sesión de diagnóstico inicial; ecosistema («Cómo vamos a trabajar juntos»); «¿Qué te llevás?» con colores por persona.
+- **Garantía del 200%** con el texto del PDF y botones «Quiero sumarme» / «Sumate al MEG»; se quitan frases internas visibles para el cliente.
+- Imágenes: matriz y estado de resultado redibujados en HTML (nítidos), foto de Matías en alta resolución, logo oficial grande.
+- Responsive revisado en 1920/1366/1024/768/390 y en los 9 rubros: sin desbordes ni elementos superpuestos.
 
-- [x] ~~Logo oficial~~ — cargado (`public/metricas-v2/assets/meg-logo-oficial.png`, tomado de la presentación 2026) y mostrado grande en la portada.
-- [ ] **Confirmar que los videos de testimonios se reproducen bien dentro de la presentación** y se cierran en la misma página — lo confirma **Coco** (ya no hace falta Walter). Hay 8 videos de YouTube distintos cargados (campo `video` de cada rubro en `presentacion.html`, líneas ~73-81); se comprobó que los 8 son públicos y permiten incrustarse. Falta verlos reproducir en la página real.
-- [x] ~~Nombre exacto de la empresa de cada caso~~ — ya figuraba en la versión anterior (Candelaria · Panadería 748, HD Climatización, Zona Mascotas, Nuit, Corbex, Españelec, La Maison, Narbu SRL) y se mantiene en cada placa. Opcional: **Coco** puede verificarlos contra la fuente original.
-- [x] ~~Horarios de consultoría~~ — cargados desde la presentación 2026: lunes a jueves 14 a 15 hs por tema, viernes por medio 14 a 15:30 (Nahuel y Enzo); sesiones 48 Mati, 48 Belén, 12 Nahuel, 12 Enzo; 3 diagnósticos (inicial, intermedio, final) y canal abierto/cerrado de WhatsApp. Nueva placa «Tu camino en el MEG».
-- [ ] **Revisión de Mati del contenido técnico por rubro** (Costos y precios, Resultado económico y Resultado financiero) — pedir a **Mati**. Hoy dice «PENDIENTE: revisar con Mati» (~l.138). Incluye los conceptos de fabricación e importación.
-- [ ] **Probar en llamada simulada:** selectores de rubro, testimonios y atajos de inversión antes de usarla con leads (lo pide el Word) — **Coco / Mati**.
-- [ ] Pasarle la versión a **Mati** para validar la promesa y el contenido por rubro.
-- [ ] **Placa de compromiso** (Walter la menciona en un audio): falta su texto — pedir a **Walter**. Pendiente también: feedback de Walter sobre el diseño (más color, hilo conductor).
+## ⏳ PENDIENTES (no mergear hasta cerrarlos) — para Scalito
+- [ ] **Revisión de Scalito:** comparar con las presentaciones anteriores (PDF «Presentación MEG 2026 - Ultima») y con lo que pide Walter: atractiva, con color, hilo conductor claro, sin monotonía.
+- [ ] **Respuesta de Walter** a la última versión (se la mandamos por WhatsApp el 14/12 con nota de 1 a 10 y pedido de superposiciones).
+- [ ] **Videos de testimonios:** confirmar que se reproducen dentro de la presentación y se cierran en la misma página — **Coco**. Falta el testimonio en video real por rubro.
+- [ ] **Revisión de Mati** del contenido técnico por rubro (Costos, Económico, Financiero; fabricación e importación).
+- [ ] **Llamada simulada:** selectores de rubro, testimonios y atajos de inversión — **Coco / Mati**.
+- [ ] Textos «gancho» por rubro (falta tono/frases) y decidir si las capturas de ejemplo (con cifras de muestra) se reemplazan.
+- [x] ~~Logo oficial, horarios y sesiones, placa de compromiso, carteles «PENDIENTE» visibles~~ — hechos.
 
 ## Cómo se probó
-- `node --test test/*.test.js`: 891/891.
+- `node --test test/*.test.js`: 905/905.
 - Navegador a 1366×768: consola sin errores salvo el 404 del logo pendiente; los 9 rubros; la inversión abre solo con pago único y Alt+2/Alt+3 muestran cuotas y seña.
-- **No probado:** vista en móvil, modo «Presentar» en pantalla completa y reproducción real de los videos incrustados.
+- Barrido automático de las 20 placas (1920/1366/1024/768/390 y 9 rubros): sin desbordes, solapamientos ni imágenes rotas.
+- **No probado:** celular real, modo «Presentar» en pantalla completa y reproducción real de los videos incrustados.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
