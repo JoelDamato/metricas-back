@@ -1,5 +1,5 @@
 (() => {
-  const query = new URLSearchParams(location.search);
+  const query = new URLSearchParams(window.MEG_EXPORT_QUERY || location.search);
   const program = query.get('program') === 'costos' ? 'Sistema de Costos Rentables' : 'MEG';
   const company = query.get('company') || '';
   const base = Number(query.get('base'));
@@ -60,6 +60,6 @@
   };
   // The proposal remains inside the full-screen presentation; Esc exits its parent too.
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !modal.open && window.parent !== window) window.parent.postMessage({type:'meg-exit-presentation'}, location.origin);
+    if (event.key === 'Escape' && !modal.open && window.parent !== window) window.parent.postMessage({type:'meg-exit-presentation'}, location.origin === 'null' ? '*' : location.origin);
   });
 })();
