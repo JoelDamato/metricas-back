@@ -5173,6 +5173,113 @@ th {
   50% { box-shadow: 0 0 0 5px rgba(255, 180, 70, .08); }
 }
 
+
+/* Bienvenida navideña (aurora) */
+.dashboard-welcome-loader { overflow: auto; place-items: safe center center; }
+.dashboard-welcome-loader-card {
+  width: min(760px, calc(100vw - 32px));
+  padding: 38px clamp(18px, 5vw, 58px) 40px;
+  border: 1px solid transparent;
+  border-radius: clamp(24px, 4vw, 38px);
+  background: var(--card-surface),
+    linear-gradient(136deg, #83caff, #367cdd 22%, #234779 54%, #5142a4 82%, #8865ed);
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: 0 30px 82px #010919bd, 0 0 28px #287aff24, inset 0 1px #eef7ff30, inset 0 -12px 32px #02091e24;
+}
+.dashboard-welcome-loader-card::before { display: none; }
+.dashboard-welcome-loader-card .scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.dashboard-welcome-loader-card .emblem { position: relative; margin: 0 auto; display: grid; place-items: center; }
+.dashboard-welcome-loader-mark {
+  display: grid; grid-auto-flow: column; place-content: center;
+  width: 90px; height: auto; aspect-ratio: 1; margin: 0; border-radius: 26%;
+  background: radial-gradient(ellipse at 23% 0, #a0ddff65, transparent 57%), linear-gradient(148deg, #2389ff, #1249bd 66%, #3c37ac);
+  box-shadow: 0 10px 25px #051535b8, 0 0 24px #2389ff59, inset 0 1px 4px #cbefff80;
+  font: 700 2.45rem/1 'Space Grotesk', sans-serif; letter-spacing: -.11em; padding-right: .11em;
+}
+.dashboard-welcome-loader-mark b { color: #b3e6ff; }
+.dashboard-welcome-loader-kicker { color: #91c9ff; font-size: .73rem; letter-spacing: .17em; margin-bottom: 10px; }
+.dashboard-welcome-loader-card h2 { font-size: clamp(2.05rem, 5.6vw, 3.6rem); line-height: 1.04; letter-spacing: -.058em; text-shadow: 0 4px 24px #020b24a6; text-wrap: balance; }
+.dashboard-welcome-loader-card p { max-width: 38ch; margin: 16px auto 22px; color: #b6cef0; font-size: clamp(.96rem, 2vw, 1.1rem); }
+.dashboard-welcome-sound { min-height: 46px; padding: 9px 18px; border-color: #69b5ff; background: linear-gradient(160deg, #12366b, #0a224c); box-shadow: inset 0 1px #c1e5ff30, 0 5px 19px #010b255c; color: #f6faff; font-size: .88rem; }
+.dashboard-welcome-sound svg { width: 18px; height: 18px; flex: none; color: #9cdbff; }
+.dashboard-welcome-loader-progress { width: min(100%, 420px); margin: 26px auto 13px; background: #1c3866; box-shadow: inset 0 1px 3px #040c21bb, 0 0 15px #278aff38; }
+.dashboard-welcome-loader-progress span { position: relative; overflow: hidden; }
+.dashboard-welcome-loader-card small { color: #b6cef0; font-size: .8rem; margin-top: 0; }
+
+.dashboard-welcome-loader-card {
+    --card-surface:
+      radial-gradient(ellipse at 18% 4%, #134c9c 0%, transparent 48%),
+      radial-gradient(ellipse at 95% 27%, #382478 0%, transparent 42%),
+      linear-gradient(160deg, var(--blue-navy), var(--navy) 68%);
+  }
+  .dashboard-welcome-loader-card .aurora { position: absolute; width: 100%; height: 64%; inset: 0 0 auto; }
+  .dashboard-welcome-loader-card .aurora-bands { transform-origin: 50% 30%; animation: drift 16s ease-in-out infinite alternate; }
+  .snowfield { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .snow-far { animation: snowfall 18s ease-in-out infinite alternate; }
+  .snow-mid { animation: snowfall 11s ease-in-out infinite alternate; }
+  .snow-near { animation: snowfall 7s ease-in-out infinite alternate; }
+  .dashboard-welcome-loader-card .emblem { width: 172px; height: 146px; margin-bottom: 17px; }
+  .santa-hat { position: absolute; top: 4px; left: 14px; width: 92px; overflow: visible; }
+  .dashboard-welcome-loader-card .aurora-star {
+    position: absolute;
+    right: 2px;
+    top: 18px;
+    width: 31px;
+    color: var(--gold);
+    filter: drop-shadow(0 0 10px #f2bc62b3);
+    animation: starlight 3.7s ease-in-out infinite alternate;
+  }
+  @keyframes drift { to { transform: translate(20px, 13px) scale(1.08); } }
+  @keyframes snowfall { to { transform: translate(12px, 23px); } }
+  @keyframes starlight { from { opacity: .68; transform: scale(.85); } to { transform: scale(1.15); } }
+  @media (max-width: 480px) {
+    .dashboard-welcome-loader-card .aurora { height: 47%; }
+    .dashboard-welcome-loader-card .emblem { width: 148px; height: 126px; margin-bottom: 14px; }
+    .santa-hat { width: 75px; top: 7px; }
+    .dashboard-welcome-loader-card .aurora-star { right: 4px; width: 25px; }
+  }
+
+
+  .dashboard-welcome-loader-card .scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: .16;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='.23'/%3E%3C/svg%3E");
+  }
+  .dashboard-welcome-loader-progress span::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 44%;
+    background: linear-gradient(90deg, transparent, #d6f5ffde, transparent);
+    transform: translateX(112%);
+    animation: progress-spark 4.8s ease-in-out infinite;
+  }
+  @keyframes progress-spark {
+    0%, 12% { transform: translateX(-105%); }
+    65%, 100% { transform: translateX(235%); }
+  }
+
+  .santa-hat { filter: drop-shadow(0 5px 5px #040d2c80); }
+  .dashboard-welcome-loader-card .aurora-embers {
+    color: #ffda96;
+    filter: drop-shadow(0 0 6px #ffce77b3);
+  }
+  .dashboard-welcome-loader-card .aurora-embers use { animation: ember-glow 5.5s ease-in-out infinite alternate; }
+  .dashboard-welcome-loader-card .aurora-embers use:nth-child(2) { animation-delay: -2.8s; }
+  .dashboard-welcome-loader-card .aurora-embers use:nth-child(3) { animation-delay: -4.1s; }
+  @keyframes ember-glow { from { opacity: .36; } to { opacity: .88; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dashboard-welcome-loader .scene *, .dashboard-welcome-loader-progress span::after { animation: none !important; }
+  }
+  
+@media (max-width: 480px) {
+  .dashboard-welcome-loader-card { padding: 26px 18px 30px; }
+  .dashboard-welcome-loader-mark { width: 72px; font-size: 2rem; border-radius: 26%; }
+}
+
 .dashboard-personal-page .dashboard-personal-layout {
   max-width: 1560px;
   padding-top: 42px;
