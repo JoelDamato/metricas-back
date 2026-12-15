@@ -287,7 +287,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
   document.addEventListener("input",()=>setTimeout(actualizarCronogramas,0));
   document.addEventListener("change",()=>setTimeout(actualizarCronogramas,0));
-  irAPaso(1);
+  irAPaso(2); // abre en pago único; cuotas (Alt+2) y seña (Alt+3) solo por atajo
 });
 </script>
 <!-- FIN SUB-BLOQUE 3: EXPORTACIÓN HTML -->
@@ -324,7 +324,7 @@ function actualizarHeaderLead(){
 
 <div class="wrap">
 <header>
-  <h1 ondblclick="document.querySelector('.nav-app')?.classList.toggle('visible')" title="Doble clic para mostrar/ocultar pestañas">QUIERO SER PARTE DEL MEG</h1>
+  <h1 ondblclick="document.querySelector('.nav-app')?.classList.toggle('visible')">QUIERO SER PARTE DEL MEG</h1>
   <p class="sub">Propuesta comercial y alternativas de financiación a medida</p>
   <div id="barra-datos-lead" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:560px;margin:12px auto 0;">
     <input id="cliente-nombre" type="text" placeholder="👤 Nombre y apellido del cliente" oninput="actualizarHeaderLead()" style="flex:1;min-width:210px;text-align:center;font-size:13.5px;padding:8px 12px;border-radius:999px;">
