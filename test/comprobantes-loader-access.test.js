@@ -111,3 +111,18 @@ test('un usuario de Administración puede listar y cambiar conciliaciones', asyn
     assert.equal(res.statusCode, 200);
   }
 });
+
+test('todos los usuarios con rol pueden cargar y ver comprobantes, también marketing y overrides', () => {
+  const access = require('../modules/auth/access');
+  const users = [
+    { email: 'juanma@romsconsultora.com', role: 'comercial' },
+    { email: 'iascinahuel@gmail.com', role: 'comercial' },
+    { email: 'otro@example.com', role: 'csm', access_config: { useCustomAccess: true, allowedPages: ['dashboard.html'] } },
+    { email: 'admin@example.com', role: 'total' }
+  ];
+  for (const user of users) {
+    assert.equal(access.canAccessPageForUser(user, 'carga-comprobantes.html'), true, user.email);
+    assert.equal(access.canAccessPageForUser(user, 'mis-comprobantes.html'), true, user.email);
+  }
+  assert.equal(access.canAccessPageForUser({ email: 'x@example.com', role: 'sin_acceso' }, 'carga-comprobantes.html'), false);
+});
