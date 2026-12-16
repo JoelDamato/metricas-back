@@ -43,7 +43,14 @@ function createEventFunnelReader() {
     return crmRequest;
   }
 
-  return async function readEventFunnel(webinar, requireCrm=false) {
+  async function liveSales() {
+    return (await optionalRead(readEventCrm(), 4000))?.sales || null;
+  }
+
+  readEventFunnel.liveSales = liveSales;
+  return readEventFunnel;
+
+  async function readEventFunnel(webinar, requireCrm=false) {
     if (webinar===webinarDoc.WEBINAR) {
       return {agendas:webinarDoc.agendas(),sales:webinarDoc.sales(),crmAvailable:true,bookingTotals:null,docTotals:webinarDoc.totals()};
     }
@@ -134,7 +141,13 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
   } catch (error) {
     next(error);
   }
-});router.get('/comparison',async(req,res,next)=>{try{
+});router.get('/webinar-agendas',async(req,res,next)=>{try{
+  if(!canViewLeads(req.authUser))return res.status(403).json({ok:false,message:'Sin permiso para ver el detalle de agendas.'});
+  const live=await readEventFunnel.liveSales();
+  const rows=webinarDoc.agendaTable(live).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)));
+  res.json({ok:true,label:model.WEBINARS.find(w=>w.id===webinarDoc.WEBINAR).label,cutoff:webinarDoc.doc.corte,
+    liveSales:Boolean(live),rows,consultedAt:new Date().toISOString()});
+}catch(e){next(e);}});router.get('/comparison',async(req,res,next)=>{try{
   if(!canViewLeads(req.authUser))return res.status(403).json({ok:false,message:'Sin permiso para ver el detalle de agendas.'});
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date());
   const ids=['webinar-1',webinarDoc.WEBINAR];
