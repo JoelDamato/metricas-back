@@ -168,6 +168,11 @@ function createRouter(){const router=express.Router();const readEventFunnel=crea
     source:id===webinarDoc.WEBINAR?'ghl':'crm',docTotals:funnels[i].docTotals||null,liveTotals:funnels[i].liveTotals||null,
     ...model.launchComparison(model.channelRows(funnels[i].agendas,'lanzamiento'),model.channelRows(funnels[i].sales,'lanzamiento'),today)})),
     consultedAt:new Date().toISOString()});
+}catch(e){next(e);}});router.get('/closer-report',async(req,res,next)=>{try{
+  if(!canViewLeads(req.authUser)||!canViewSales(req.authUser))return res.status(403).json({ok:false,message:'Sin permiso para ver este reporte.'});
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date());
+  const data=await require('./closer-report-data').load({from:String(req.query.from||''),to:String(req.query.to||''),today});
+  res.json({ok:true,...data,consultedAt:new Date().toISOString()});
 }catch(e){next(e);}});router.get('/history',async(req,res,next)=>{try{const channel=model.channelKey(req.query.channel);if(model.webinarKey(req.query.webinar)!=='all')throw Object.assign(new Error('La comparación mensual corresponde al acumulado, no a un lanzamiento.'),{statusCode:400});const year=Number(req.query.year);model.monthKey(`${year}-01`);const records=await rows(year);const months=await Promise.all(Array.from({length:12},async(_,i)=>{const month=`${year}-${String(i+1).padStart(2,'0')}`;return {month,target:await read(month,channel),...model.aggregate(model.channelRows(records.filter(r=>Number(r.mes)===i+1),channel))};}));res.json({ok:true,months});}catch(e){next(e);}});router.get('/',async(req,res,next)=>{try{
   const {channel,month,webinar,event}=model.scope(req.query);
   const [year,m]=month.split('-').map(Number);
