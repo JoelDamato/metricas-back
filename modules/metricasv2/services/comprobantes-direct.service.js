@@ -29,7 +29,8 @@ const DEFAULT_PRODUCTS = [
     active: true,
     clubPrices: [
       { key: 'club1', label: 'Precio Club 1', amountArs: 39500 },
-      { key: 'club2', label: 'Precio Club 2', amountArs: 25000 }
+      { key: 'club2', label: 'Precio Club 2', amountArs: 25000 },
+      { key: 'club3', label: 'Precio Club 3', amountArs: 49500 }
     ]
   },
   { legacyNotionId: '29548251-7a95-80a7-859e-ec830d76e1b9', code: 'reportes-financieros', name: 'Reportes Financieros', active: true, clubPrices: [] },
