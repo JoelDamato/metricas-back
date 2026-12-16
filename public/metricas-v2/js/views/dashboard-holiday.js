@@ -1,6 +1,6 @@
 (() => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const flakeCount = 14;
+  const flakeCount = 10;
 
   function addSnow() {
     if (reducedMotion.matches) {
