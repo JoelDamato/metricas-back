@@ -1,6 +1,7 @@
 const {commissionAreaForUser} = require('../metricasv2/services/commission-area-identity');
 const PAGE_ROLE_ACCESS = {
   'objetivos-comerciales.html': ['total', 'comercial'],
+  'reporte-closers-periodo.html': ['total', 'comercial'],
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
   'scalito.html': ['total', 'comercial', 'csm'],
@@ -502,7 +503,7 @@ function isTrainingOnlyUser(user) {
 }
 
 function canAccessPageForUser(user, pageName) {
-  if (pageName === 'objetivos-comerciales.html') return canAccessPageForUser(user, 'mag-sistema-agendas.html');
+  if (pageName === 'objetivos-comerciales.html' || pageName === 'reporte-closers-periodo.html') return canAccessPageForUser(user, 'mag-sistema-agendas.html');
   if (['presentacion.html', 'propuesta-meg.html'].includes(pageName)) return canAccessPageForUser(user, 'herramientas.html');
   pageName = canonicalPageName(pageName);
   if (pageName === 'evaluacion-meg.html') return canAccessPageForUser(user, 'entrenamiento.html');
@@ -649,7 +650,7 @@ function canAccessFeatureForUser(user, featureName, options = {}) {
 function getUserPermissions(user) {
   const override = getUserAccessOverride(user);
   const allowedPages = override ? new Set(override.allowedPages) : null;
-  if (allowedPages && canAccessPageForUser(user, 'objetivos-comerciales.html')) allowedPages.add('objetivos-comerciales.html');
+  if (allowedPages && canAccessPageForUser(user, 'objetivos-comerciales.html')) { allowedPages.add('objetivos-comerciales.html'); allowedPages.add('reporte-closers-periodo.html'); }
   if (allowedPages && canAccessPageForUser(user, 'presentacion.html')) allowedPages.add('presentacion.html');
   if (allowedPages && canAccessPageForUser(user, 'propuesta-meg.html')) allowedPages.add('propuesta-meg.html');
   if (allowedPages && user && !isTrainingOnlyUser(user)) {
