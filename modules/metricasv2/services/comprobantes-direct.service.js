@@ -785,6 +785,19 @@ function validateConfig(config) {
   return { products, paymentMethods, responsiblePeople, rules };
 }
 
+// La config guardada en Supabase pisa los defaults: si ya existía antes del Club 3
+// ($49.500, SOL-261216-42), el precio nuevo no aparecía. Se completa lo que falte.
+function ensureDefaultClubPrices(config) {
+  const defaults = DEFAULT_PRODUCTS.find((item) => normalizeText(item.name) === 'club')?.clubPrices || [];
+  const club = (config.products || []).find((item) => normalizeText(item.name) === 'club');
+  if (!club) return config;
+  club.clubPrices = Array.isArray(club.clubPrices) ? club.clubPrices : [];
+  for (const price of defaults) {
+    if (!club.clubPrices.some((item) => item.key === price.key)) club.clubPrices.push({ ...price });
+  }
+  return config;
+}
+
 async function loadConfig(options = {}) {
   const repository = options.repository || httpRepository;
   try {
@@ -795,6 +808,7 @@ async function loadConfig(options = {}) {
       responsiblePeople: stored.responsiblePeople?.length ? stored.responsiblePeople : DEFAULT_RESPONSIBLE_PEOPLE,
       rules: stored.rules || DEFAULT_RULES
     });
+    ensureDefaultClubPrices(normalized);
     return {
       ...normalized,
       migrationReady: stored.migrationReady !== false,
