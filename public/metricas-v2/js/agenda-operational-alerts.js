@@ -10,7 +10,10 @@
     'carlos tu': 'Carlos Tu',
     'claudio nicolini': 'Claudio Nicolini',
     'mauro gaitan': 'Mauro Gaitan',
-    'walter alegre': 'Walter Alegre'
+    'walter alegre': 'Walter Alegre',
+    'carola damato': 'Carola Damato',
+    'ignacio joaquin irusta': 'Ignacio Joaquín Irusta',
+    'ignacio irusta': 'Ignacio Joaquín Irusta'
   };
 
   function normalizeText(value) {

@@ -68,47 +68,47 @@ test('costo y rentabilidad anuales suman asignaciones mensuales aunque cambie la
     { total: 1000, byMonth: { 1: 800, 2: 200 } },
     { totalAgendados: 80, byMonth: { 1: 40, 2: 40 } });
   render();
-  const values = (key) => elements.tableContainer.innerHTML.match(
-    new RegExp('data-metric-key="' + key + '"[\\s\\S]*?</tr>'))[0];
-  // 800*10/40 + 200*30/40 = 350, no 1000*40/80 = 500.
-  assert.match(values('costoAgendaCloser'), /350,00/);
-  assert.match(values('rentabilidadTotal'), /8\.650,00/);
-  assert.match(values('rentabilidadPromedio'), /2\.883,33/);
+  const card = key => elements.tableContainer.innerHTML.match(
+    new RegExp('data-profitability-metric="' + key + '"[\\s\\S]*?</article>'))[0];
+  assert.match(card('costoAgendaCloser'), /200,00/);
+  assert.match(card('rentabilidadTotal'), /5\.800,00/);
+  assert.match(card('rentabilidadPromedio'), /2\.900,00/);
   elements.displayMonth.value = 'all';
   render();
-  assert.match(values('rentabilidadTotal'), /5\.800,00[\s\S]*2\.850,00[\s\S]*8\.650,00/);
+  // 800*10/40 + 200*30/40 = 350, no 1000*40/80 = 500.
+  assert.match(card('costoAgendaCloser'), /350,00/);
+  assert.match(card('rentabilidadTotal'), /8\.650,00/);
+  assert.match(card('rentabilidadPromedio'), /2\.883,33/);
 });
 
-test('tabla mensual muestra costo por closer y promedio de venta con total anual', () => {
+test('seis tarjetas de rentabilidad reemplazan la tabla Call Confirm', () => {
   const { context: c, elements } = page();
   c.buildMatrixTable([
     { mes: 1, total_agendados: 10, total_ventas: 2, facturacion_f_agenda: 6000, facturacion_total_mes: 1500 }
   ], { anio: 2026, closer: 'Carlos Tu' }, {},
   { total: 1000, byMonth: { 1: 1000 } }, { totalAgendados: 40, byMonth: { 1: 40 } });
   const rendered = elements.tableContainer.innerHTML;
-  assert.match(rendered, /Promedio de venta/);
-  assert.match(rendered, /Costo por closer/);
-  assert.match(rendered, /3\.000,00/);
-  assert.match(rendered, /250,00/);
+  const keys = [...rendered.matchAll(/data-profitability-metric="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(keys, ['factAgenda', 'costoAgendaCloser', 'rentabilidadTotal', 'aov', 'costoVentaCloser', 'rentabilidadPromedio']);
+  assert.match(rendered, /Venta promedio[\s\S]*3\.000,00/);
+  assert.match(rendered, /Inversión asignada al closer[\s\S]*250,00/);
+  assert.match(rendered, /Embudo de agendas[\s\S]*Facturación y cash/);
   assert.match(rendered, /Total anual/);
-  const firstTable = rendered.split('</table>')[0];
-  const keys = [...firstTable.matchAll(/data-metric-key="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(keys.slice(-4), ['costoAgendaCloser', 'aov', 'rentabilidadPromedio', 'rentabilidadTotal']);
-  assert.equal(keys.filter((key) => key === 'aov').length, 1);
-  assert.equal(keys.filter((key) => key === 'costoAgendaCloser').length, 1);
+  assert.doesNotMatch(rendered, /Call Confirm y ejecución|CCE llamada|CCNE/);
 });
 
-test('NEW dura 25 días desde el lanzamiento y no reaparece al cambiar filtros', () => {
-  const { context: c } = page();
-  const start = Date.parse('2026-11-11T00:00:00-03:00');
-  const end = Date.parse('2026-12-06T00:00:00-03:00');
-  assert.equal(end - start, 25 * 86400000);
-  for (const key of ['costoAgendaCloser', 'aov', 'rentabilidadPromedio', 'rentabilidadTotal']) {
-    assert.equal(c.closerMetricNewBadge(key, start - 1), '');
-    assert.match(c.closerMetricNewBadge(key, start), />NEW</);
-    assert.match(c.closerMetricNewBadge(key, end - 1), />NEW</);
-    assert.equal(c.closerMetricNewBadge(key, end), '');
-    assert.equal(c.closerMetricNewBadge(key, end + 86400000), '');
-  }
-  assert.equal(c.closerMetricNewBadge('ventas', start), '');
+test('el selector reconoce a Carola e Ignacio aunque todavía no haya filas propias', async () => {
+  const { context: c, elements } = page();
+  const selections = {};
+  elements.status = {};
+  c.getCurrentPeriod = () => ({ year: 2026, month: 1 });
+  c.setOptions = (key, values) => { selections[key] = values; };
+  c.window.metricasApi = { fetchAllRows: async () => ({ rows: [
+    { anio: 2026, closer: 'Carlos Tu' },
+    { anio: 2026, closer: 'Carol Garay' },
+    { anio: 2026, closer: 'Ignacio Joaquin Irusta' },
+    { anio: 2026, closer: 'Ignacio Irusta' }
+  ] }) };
+  await c.initFilters();
+  assert.deepEqual(Array.from(selections.closer), ['Carlos Tu', 'Carola Damato', 'Ignacio Joaquín Irusta']);
 });

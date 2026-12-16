@@ -1,6 +1,11 @@
-const TEAM=['Walter Alegre','Carlos Tu','Claudio Nicolini','Mauro Gaitan','Pablo Butera','Patricia Conti'];
+const TEAM=['Walter Alegre','Carlos Tu','Claudio Nicolini','Mauro Gaitan','Pablo Butera','Patricia Conti','Carola Damato','Ignacio Joaquín Irusta'];
 const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const name=s=>s==='Sin asignar'?s:TEAM.find(n=>normalize(n)===normalize(s).replace(/ vie$/,''));
+function name(value) {
+  if (value === 'Sin asignar') return value;
+  const key = normalize(value).replace(/ vie$/, '');
+  if (key === 'ignacio irusta') return 'Ignacio Joaquín Irusta';
+  return TEAM.find(closer => normalize(closer) === key);
+}
 const fields={agendas:'total_aplica',calls:'total_efectuadas',sales:'total_ventas',billing:'facturacion_f_agenda'};
 function monthKey(value){if(typeof value!=='string'||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value))throw Object.assign(new Error('Mes inválido (AAAA-MM).'),{statusCode:400});return value;}
 function validate(input){const out={};for(const k of [...Object.keys(fields),'attendance','closing']){const v=input[k];if(v===null||v===''||typeof v==='boolean'||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>1e12)throw Object.assign(new Error(`Objetivo inválido: ${k}`),{statusCode:400});out[k]=Number(v);if(['agendas','calls','sales'].includes(k)&&!Number.isInteger(out[k]))throw Object.assign(new Error('Las cantidades deben ser enteras.'),{statusCode:400});}if(out.attendance>100||out.closing>100)throw Object.assign(new Error('Las tasas deben estar entre 0 y 100.'),{statusCode:400});return out;}

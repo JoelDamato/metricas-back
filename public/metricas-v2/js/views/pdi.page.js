@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const DEFAULT_CLOSERS = ['Claudio Nicolini', 'Walter Alegre', 'Carlos Tu', 'Mauro Gaitan', 'Patricia Conti'];
+  const DEFAULT_CLOSERS = ['Claudio Nicolini', 'Walter Alegre', 'Carlos Tu', 'Mauro Gaitan', 'Patricia Conti', 'Carola Damato', 'Ignacio Joaquín Irusta'];
   const DISC_KEYS = ['D', 'I', 'S', 'C'];
   const DISC_DATA = {
     D: {
