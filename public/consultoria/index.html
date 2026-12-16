@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Tu consultoría | Matías Randazzo</title>
+  <link rel="icon" type="image/svg+xml" href="/metricas-assets/favicon-m.svg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:'DM Sans',system-ui,sans-serif;color:#e8f1ff;background:linear-gradient(180deg,#07101e 0%,#050a14 55%,#03070d 100%)}
+    main{width:100%;max-width:440px}
+    .marca{font-weight:800;letter-spacing:.02em;margin:0 0 24px;text-align:center}
+    .marca span{display:block;font-size:11px;letter-spacing:.2em;color:#7fa8dd;margin-top:4px}
+    .card{padding:28px;border:1px solid #31445e;border-radius:20px;background:linear-gradient(125deg,#102b4b,#0b192c)}
+    h1{font-size:24px;margin:0 0 8px}
+    p{margin:0 0 18px;line-height:1.5;color:#b9cde8}
+    label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+    input{width:100%;padding:13px;border:1px solid #365b85;border-radius:10px;background:#081b2e;color:#d7e9ff;font:inherit;font-size:16px}
+    input:focus{outline:2px solid #528ff8;outline-offset:1px}
+    button,.boton{display:block;width:100%;margin-top:14px;padding:13px;border:1px solid #528ff8;border-radius:10px;background:linear-gradient(115deg,#2467da,#2354b0);color:#fff;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    .msg{margin:14px 0 0;padding:12px;border-radius:10px;font-size:14px;line-height:1.45}
+    .msg.error{background:#3a1d24;border:1px solid #8a3b4a;color:#ffd2d9}
+    .msg.ok{background:#12351f;border:1px solid #2f7a4a;color:#c9f5d8}
+    [hidden]{display:none!important}
+    .editor{margin-top:22px;padding:18px;border:1px dashed #4a678c;border-radius:14px;background:#0a1626}
+    .editor h2{font-size:15px;margin:0 0 4px}
+    .editor p{font-size:13px;margin-bottom:12px}
+    .editor button{background:#1b2f4a;border-color:#4a678c}
+  </style>
+</head>
+<body>
+  <main>
+    <p class="marca">Matías Randazzo<span>TU CONSULTORÍA</span></p>
+    <section class="card" id="paso1">
+      <h1>Entrá a tu consultoría</h1>
+      <p>Escribí el mail con el que compraste. Si tu acceso está activo, te llevamos directo a la reunión.</p>
+      <form id="form" novalidate>
+        <label for="email">Tu mail</label>
+        <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="nombre@mail.com" required>
+        <button id="enviar" type="submit">Continuar</button>
+      </form>
+      <div class="msg error" id="error" role="alert" hidden></div>
+    </section>
+    <section class="card" id="paso2" hidden>
+      <h1>¡Listo, ya estás confirmado!</h1>
+      <p>Tu acceso está activo. Te llevamos a la reunión en unos segundos.</p>
+      <a class="boton" id="ir" href="#" rel="noopener">Entrar a la reunión</a>
+    </section>
+    <section class="editor" id="editor" hidden>
+      <h2>Link de la reunión (sólo administradores)</h2>
+      <p>Es el link al que se manda a los clientes activos. Pegá el nuevo Meet y guardá: el cambio vale al instante.</p>
+      <input id="meet" type="url" placeholder="https://meet.google.com/..." aria-label="Link de la reunión">
+      <button id="guardar" type="button">Guardar link</button>
+      <div class="msg" id="editorMsg" hidden></div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const mostrar = (el, texto, tipo) => { el.textContent = texto; el.className = 'msg ' + tipo; el.hidden = false; };
+
+    $('form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      $('error').hidden = true;
+      const email = $('email').value.trim();
+      if (!email) return mostrar($('error'), 'Escribí tu mail.', 'error');
+      $('enviar').disabled = true; $('enviar').textContent = 'Verificando…';
+      try {
+        const r = await fetch('/api/consultoria/verificar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.activo) return mostrar($('error'), d.message || 'No pudimos verificarte. Probá de nuevo en un rato.', 'error');
+        $('paso1').hidden = true; $('paso2').hidden = false;
+        $('ir').href = d.destino;
+        setTimeout(() => { location.href = d.destino; }, 2500);
+      } catch { mostrar($('error'), 'No pudimos conectarnos. Probá de nuevo.', 'error'); }
+      finally { $('enviar').disabled = false; $('enviar').textContent = 'Continuar'; }
+    });
+
+    // Con sesión de administrador aparece el editor del link; sin sesión la consulta falla y no se muestra nada.
+    fetch('/api/consultoria/enlace', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).then((d) => {
+      if (!d) return;
+      $('editor').hidden = false; $('meet').value = d.meet_url || '';
+    }).catch(() => {});
+    $('guardar').addEventListener('click', async () => {
+      $('editorMsg').hidden = true;
+      const r = await fetch('/api/consultoria/enlace', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meet_url: $('meet').value }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) mostrar($('editorMsg'), 'Link guardado.', 'ok'); else mostrar($('editorMsg'), d.message || 'No se pudo guardar.', 'error');
+    });
+  </script>
+</body>
+</html>
