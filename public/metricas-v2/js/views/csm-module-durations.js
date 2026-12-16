@@ -66,7 +66,9 @@
    if(start){days=interval(start,end||asOf);status=end?'Finalizado':'En curso';if(day(start)===null||days===null||days<0||interval(start,asOf)<0||(end&&interval(end,asOf)<0)){days=null;status='Fechas inválidas';}else if(!end&&later){days=null;status='Falta fecha de sesión';}}
    return {id:row.id,ghlid:row.ghlid,nombre:row.nombre||'Sin nombre',start,end,days,status,tone:trafficTone(days,status==='En curso',rules['s'+i]||thresholds)};
   }).filter(r=>r.start||r.end)}));
-  return build(eligible,asOf).flatMap(m=>{
+  // Costos Rentables sin MEG no tiene módulos: se mide por sesiones (desde su diagnóstico), no por días en módulo.
+  const moduleRows=eligible.filter(r=>{const p=norm(r.productos_adquiridos+' '+r.ultimo_producto_adquirido);return !(/costos? rentables?/.test(p)&&!/\bmeg\b/.test(p));});
+  return build(moduleRows,asOf).flatMap(m=>{
    const module={...m,key:'m'+m.number,records:m.records};
    if(m.number===10)return [module];
    return [module,{key:'w'+m.number,label:'Ventana '+m.label+'–'+definitions[m.number].label,...(rules['w'+m.number]||thresholds),records:m.records.filter(r=>r.end).map(r=>({...r,start:r.end,end:r.next,days:r.windowDays,status:r.windowStatus==='Abierta'?'En curso':r.windowStatus==='Cerrada'?'Finalizado':r.windowStatus,tone:trafficTone(r.windowDays,r.windowStatus==='Abierta',rules['w'+m.number]||thresholds)}))}];
