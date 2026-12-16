@@ -12,7 +12,9 @@
     'Claudio Nicolini',
     'Pablo Butera',
     'Walter Alegre',
-    'Mauro Gaitan'
+    'Mauro Gaitan',
+    'Carola Damato',
+    'Ignacio Joaquín Irusta'
   ];
 
   const MONTHS = [
@@ -71,7 +73,10 @@
     'pablo butera': 'Pablo Butera',
     'pablo butera vie': 'Pablo Butera',
     'walter alegre': 'Walter Alegre',
-    'mauro gaitan': 'Mauro Gaitan'
+    'mauro gaitan': 'Mauro Gaitan',
+    'carola damato': 'Carola Damato',
+    'ignacio joaquin irusta': 'Ignacio Joaquín Irusta',
+    'ignacio irusta': 'Ignacio Joaquín Irusta'
   });
 
   function normalizeText(value) {

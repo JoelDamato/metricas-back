@@ -4978,6 +4978,66 @@ th {
   }
 }
 
+/* Guirnaldas y nieve del dashboard */
+.dashboard-snow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dashboard-garland {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 89;
+  height: 44px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='44' viewBox='0 0 240 44'%3E%3Cpath d='M0 3Q60 34 120 3T240 3' fill='none' stroke='%23244b3a' stroke-width='2'/%3E%3Cg%3E%3Ccircle cx='30' cy='17' r='3.4' fill='%23ff5d6c'/%3E%3Ccircle cx='60' cy='23' r='3.4' fill='%23ffd166'/%3E%3Ccircle cx='90' cy='19' r='3.4' fill='%234ba1ff'/%3E%3Ccircle cx='150' cy='19' r='3.4' fill='%2358d68d'/%3E%3Ccircle cx='180' cy='23' r='3.4' fill='%23ff5d6c'/%3E%3Ccircle cx='210' cy='17' r='3.4' fill='%23ffd166'/%3E%3C/g%3E%3C/svg%3E") repeat-x top / 240px 44px;
+  opacity: .85;
+}
+
+.dashboard-snow {
+  z-index: 90; /* por encima de tarjetas y números, debajo de modales */
+}
+
+.dashboard-snow span {
+  position: absolute;
+  top: -20px;
+  left: var(--snow-x);
+  width: var(--snow-size);
+  height: var(--snow-size);
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24' fill='none' stroke='%23f3faff' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath id='arms' d='M0-11V11 M-2.6-8.9 0-6.4 2.6-8.9 M-3.6-6.2 0-2.9 3.6-6.2 M-2.6 8.9 0 6.4 2.6 8.9 M-3.6 6.2 0 2.9 3.6 6.2'/%3E%3Cuse href='%23arms' transform='rotate(60)'/%3E%3Cuse href='%23arms' transform='rotate(120)'/%3E%3C/svg%3E");
+  opacity: var(--snow-opacity);
+  will-change: transform;
+  animation: dashboardSnowFall var(--snow-duration) var(--snow-delay) linear infinite;
+}
+
+.dashboard-snow.is-paused span {
+  animation-play-state: paused;
+}
+
+@keyframes dashboardSnowFall {
+  0% {
+    transform: translate(0, 0) rotate(var(--snow-angle));
+  }
+  25% {
+    transform: translate(var(--snow-sway), calc(25vh + 10px)) rotate(calc(var(--snow-angle) + var(--snow-turn) * .25));
+  }
+  50% {
+    transform: translate(0, calc(50vh + 20px)) rotate(calc(var(--snow-angle) + var(--snow-turn) * .5));
+  }
+  75% {
+    transform: translate(calc(0px - var(--snow-sway)), calc(75vh + 30px)) rotate(calc(var(--snow-angle) + var(--snow-turn) * .75));
+  }
+  100% {
+    transform: translate(0, calc(100vh + 40px)) rotate(calc(var(--snow-angle) + var(--snow-turn)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-garland, .dashboard-snow { display: none; }
+}
+
 /* Dashboard personalizado por usuario */
 .dashboard-welcome-loader {
   position: fixed;

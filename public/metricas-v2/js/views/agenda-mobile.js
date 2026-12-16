@@ -45,7 +45,8 @@
     <label class="agenda-mobile-month" for="agendaMobileMonth">Mes <select id="agendaMobileMonth" disabled></select></label>
     <p class="agenda-mobile-scope" id="agendaMobileScope"></p>
     <div id="agendaMobileContent" aria-live="polite" aria-busy="true"><p class="agenda-mobile-message">Cargando el resumen mensual…</p></div>`;
-  document.getElementById('kpiContainer').before(section);
+  const summaryAnchor = document.getElementById('kpiContainer') || document.querySelector('.agenda-display-controls') || table;
+  summaryAnchor.before(section);
   const select = section.querySelector('select');
   select.innerHTML = months.map((month, index) => `<option value="${index + 1}">${month[0].toUpperCase() + month.slice(1)}</option>`).join('');
   select.value = String(selectedMonth);
@@ -92,16 +93,16 @@
         ${card('ccRealMes', 'Cash cobrado · USD', 'currency', 'Acreditado en el mes', 'agenda-mobile-stat--cash')}
         ${card('factTotalMes', 'Facturación · USD', 'currency', 'Ventas realizadas en el mes')}
       </div>
+      ${!noData && data.renderProfitability ? data.renderProfitability(metrics, selectedMonth) : ''}
       <details class="agenda-mobile-details"${keepDetailsOpen ? ' open' : ''}><summary>Más datos del mes</summary><dl>
         ${detail('aplicables', 'Aplicables')}${detail('confirmados', 'Confirmadas')}
         ${detail('pendientes', 'Pendientes')}${detail('canceladas', 'Canceladas')}
         ${detail('noAsistidas', 'No asistidas')}${detail('pctEfectuadas', 'Efectuadas / aplicables', 'percent')}
         ${detail('pctVendidas', 'Ventas / efectuadas', 'percent')}
-        ${detail('cceLlamada', 'Call confirm por llamada')}${detail('cceWhatsapp', 'Call confirm por WhatsApp')}
+        ${data.renderProfitability ? '' : detail('cceLlamada', 'Call confirm por llamada') + detail('cceWhatsapp', 'Call confirm por WhatsApp')}
         ${detail('factAgenda', 'Facturación por agenda · USD', 'currency')}
         ${detail('ccAgendasMes', 'Cash de agendas del mes · USD', 'currency')}
         ${detail('ccOtrosMeses', 'Cash de otras agendas · USD', 'currency')}
-        ${'costoAgendaCloser' in (metrics || {}) ? detail('costoAgendaCloser', 'Costo por closer · USD', 'currency') + detail('rentabilidadTotal', 'Rentabilidad total · USD', 'currency') : ''}
       </dl></details>`;
     content.setAttribute('aria-busy', 'false');
     select.disabled = false;
