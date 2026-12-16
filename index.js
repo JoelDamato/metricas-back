@@ -60,12 +60,19 @@ app.use('/metricas/', (req, res) => {
 app.get(['/contacto-estado', '/contacto-estado/:ghlId'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public/contacto-estado/index.html'));
 });
-// Página pública de consultoría (SOL-261216-38): pide el mail y redirige al Meet si es cliente activo.
-app.get('/consultoria', (req, res) => {
+// Consultorías (SOL-261216-38): panel para crear sesiones (slug + Meet) y página pública por sesión.
+const consultoria = require('./modules/consultoria/router');
+app.get(['/consultoria/panel', '/consultoria/panel/'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.authUser) return res.redirect('/login.html');
+  if (!consultoria.puedeEditar(req.authUser)) return res.redirect('/unauthorized.html');
+  res.sendFile(path.join(__dirname, 'public/consultoria/panel.html'));
+});
+app.get(['/consultoria', '/consultoria/', '/consultoria/:slug'], (req, res) => {
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'});
   res.sendFile(path.join(__dirname, 'public/consultoria/index.html'));
 });
-app.use('/api/consultoria', require('./modules/consultoria/router').createRouter());
+app.use('/api/consultoria', consultoria.createRouter());
 app.use('/portal-cliente', express.static(path.join(__dirname, 'public/portal-cliente'), {index:false,redirect:false}));
 app.get('/portal-cliente/:ghlId', (req, res) => {
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'});
