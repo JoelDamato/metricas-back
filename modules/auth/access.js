@@ -518,6 +518,8 @@ function canAccessPageForUser(user, pageName) {
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
+  // Cargar y ver comprobantes propios: todos los usuarios con sesión (SOL-261216-42), sin importar rol ni override.
+  if (['carga-comprobantes.html', 'mis-comprobantes.html'].includes(pageName)) return ['total', 'comercial', 'csm'].includes(user?.role);
   // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);

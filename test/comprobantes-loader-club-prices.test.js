@@ -42,7 +42,8 @@ test('lee Precio club 1 y Precio club 2 desde las propiedades del producto', () 
 
   assert.deepEqual(options, [
     { key: 'club1', label: 'Precio Club 1', amountArs: 39000 },
-    { key: 'club2', label: 'Precio Club 2', amountArs: 25000 }
+    { key: 'club2', label: 'Precio Club 2', amountArs: 25000 },
+    { key: 'club3', label: 'Precio Club 3', amountArs: 49500 }
   ]);
 });
 
@@ -76,7 +77,7 @@ test('una venta Club no pide facturación ni cash manual y usa el precio validad
 
 test('rechaza claves o importes de Club que no existen en Notion', () => {
   assert.throws(
-    () => normalizePayload(clubPayload({ clubPriceKey: 'club3' }), USER, { allowMissingAttachments: true }),
+    () => normalizePayload(clubPayload({ clubPriceKey: 'club4' }), USER, { allowMissingAttachments: true }),
     /precio de Club elegido no es válido/i
   );
 
@@ -213,4 +214,14 @@ test('crea una venta Club completa con un pago automático y los importes de Not
   assert.deepEqual(createdProperties.Productos.relation, [{ id: productPageId.replace(/-/g, '') }]);
   assert.equal(finalizedProperties.Finalizado.checkbox, true);
   assert.deepEqual(finalizedProperties['Venta relacionada'].relation, [{ id: createdPageId.replace(/-/g, '') }]);
+});
+
+test('el Club se puede vender a $49.500 (Precio Club 3) con cash y facturación calculados', () => {
+  const normalized = normalizePayload(clubPayload({ clubPriceKey: 'club3' }), USER, { allowMissingAttachments: true });
+  applySelectedClubPrice(normalized, {
+    name: 'Club',
+    clubPriceOptions: getClubPriceOptions({})
+  });
+  assert.equal(normalized.cashCollectedArs, 49500);
+  assert.equal(normalized.clubPriceLabel, 'Precio Club 3');
 });
