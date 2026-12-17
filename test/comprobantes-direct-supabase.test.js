@@ -341,6 +341,35 @@ test('una venta Club se carga en pesos, sin tasa de cambio: el servidor usa la c
   assert.equal(row.facturacion, Number((39500 / 1700).toFixed(2)));
 });
 
+test('Club respeta el catálogo guardado: no duplica $49.500 ni repone un precio eliminado', async () => {
+  let stored = structuredClone(config());
+  const club = stored.products.find(product => product.code === 'club');
+  club.clubPrices = [
+    { key: 'club1', label: 'Precio Club 1', amountArs: 39500 },
+    { key: 'club2', label: 'Precio Club 2', amountArs: 49500 }
+  ];
+  const repository = {
+    getConfig: async () => ({ ...structuredClone(stored), migrationReady: true }),
+    saveConfig: async value => { stored = structuredClone(value); return stored; },
+    getLead: async () => lead()
+  };
+  const options = { repository, bypassSafety: true, clubReferenceRate: 1700 };
+  const bootstrap = await service.getBootstrap(MATI, options);
+  assert.deepEqual(bootstrap.clubPriceOptions, club.clubPrices);
+  assert.equal(bootstrap.clubPriceOptions.filter(price => price.amountArs === 49500).length, 1);
+  const payload = salePayload({ productName: 'Club', clubPriceKey: 'club2', tc: '', cashCollectedArs: undefined, facturacionUsd: undefined });
+  const preview = await service.preview(payload, MATI, options);
+  assert.equal(preview.rows[0].cash_ar, 49500);
+  await assert.rejects(service.preview({ ...payload, clubPriceKey: 'club3' }, MATI, options), /precio Club elegido no existe/i);
+
+  const edited = structuredClone(stored);
+  edited.products.find(product => product.code === 'club').clubPrices.splice(1, 1);
+  await service.saveConfig(edited, MATI, options);
+  const reloaded = await service.getBootstrap(MATI, options);
+  assert.deepEqual(reloaded.clubPriceOptions.map(price => price.key), ['club1']);
+  await assert.rejects(service.preview(payload, MATI, options), /precio Club elegido no existe/i);
+});
+
 test('conserva soporte, sesiones y bonus y calcula la renovación por meses calendario', () => {
   const normalized = require('../modules/metricasv2/services/comprobantes-loader.service')._test
     .normalizePayload(salePayload({
