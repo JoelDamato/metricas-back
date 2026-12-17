@@ -317,6 +317,30 @@ test('una venta Club usa el precio configurado y replica el neto de la fórmula 
   assert.match(row.info_comprobantes, /Precio Club 1: ARS 39500/);
 });
 
+test('una venta Club se carga en pesos, sin tasa de cambio: el servidor usa la cotización del día', async () => {
+  const repository = {
+    getConfig: async () => ({ migrationReady: true, ...config() }),
+    getLead: async () => lead()
+  };
+  const result = await service.preview(salePayload({
+    productName: 'Club',
+    clubPriceKey: 'club1',
+    tc: '',
+    cashCollectedArs: undefined,
+    facturacionUsd: undefined,
+    dniCuit: '',
+    submissionKey: 'direct-club-sin-tc-0001'
+  }), MATI, {
+    repository,
+    clubReferenceRate: 1700,
+    idFactory: ids('10000000-0000-4000-8000-000000000031', '20000000-0000-4000-8000-000000000031')
+  });
+  const row = result.rows[0];
+  assert.equal(row.cash_collected_ars, 39500);
+  assert.equal(row.tc, '1700');
+  assert.equal(row.facturacion, Number((39500 / 1700).toFixed(2)));
+});
+
 test('conserva soporte, sesiones y bonus y calcula la renovación por meses calendario', () => {
   const normalized = require('../modules/metricasv2/services/comprobantes-loader.service')._test
     .normalizePayload(salePayload({

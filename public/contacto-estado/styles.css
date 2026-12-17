@@ -402,6 +402,10 @@ details.csm-appointment { display:block; padding:0; overflow:hidden; }
 @media(max-width:700px) { .contact-actions { width:100%; } .contact-actions .contact-action { flex:1 1 180px; min-width:0; } .card-copy { width:100%; } }
 @media(prefers-reduced-motion:reduce) { .contact-actions .contact-action { transition:none; } }
 
+.status-pill.tone-warning { color:#422006; background:#fde047; border-color:#facc15; }
+.contact-card.is-debtor .card-kicker,.contact-card.is-debtor .card-subcopy { color:#fff1f2; }
+
+.collection-alert {padding:16px;border:1px solid #facc15;border-radius:12px;background:#422f0c;color:#fef3c7;line-height:1.5;}
 /* Buscador por nombre, mail o teléfono (TA-10138) */
 .search-results h2 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
 .search-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }

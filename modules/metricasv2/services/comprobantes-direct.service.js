@@ -29,7 +29,8 @@ const DEFAULT_PRODUCTS = [
     active: true,
     clubPrices: [
       { key: 'club1', label: 'Precio Club 1', amountArs: 39500 },
-      { key: 'club2', label: 'Precio Club 2', amountArs: 25000 }
+      { key: 'club2', label: 'Precio Club 2', amountArs: 25000 },
+      { key: 'club3', label: 'Precio Club 3', amountArs: 49500 }
     ]
   },
   { legacyNotionId: '29548251-7a95-80a7-859e-ec830d76e1b9', code: 'reportes-financieros', name: 'Reportes Financieros', active: true, clubPrices: [] },
@@ -784,6 +785,19 @@ function validateConfig(config) {
   return { products, paymentMethods, responsiblePeople, rules };
 }
 
+// La config guardada en Supabase pisa los defaults: si ya existía antes del Club 3
+// ($49.500, SOL-261216-42), el precio nuevo no aparecía. Se completa lo que falte.
+function ensureDefaultClubPrices(config) {
+  const defaults = DEFAULT_PRODUCTS.find((item) => normalizeText(item.name) === 'club')?.clubPrices || [];
+  const club = (config.products || []).find((item) => normalizeText(item.name) === 'club');
+  if (!club) return config;
+  club.clubPrices = Array.isArray(club.clubPrices) ? club.clubPrices : [];
+  for (const price of defaults) {
+    if (!club.clubPrices.some((item) => item.key === price.key)) club.clubPrices.push({ ...price });
+  }
+  return config;
+}
+
 async function loadConfig(options = {}) {
   const repository = options.repository || httpRepository;
   try {
@@ -794,6 +808,7 @@ async function loadConfig(options = {}) {
       responsiblePeople: stored.responsiblePeople?.length ? stored.responsiblePeople : DEFAULT_RESPONSIBLE_PEOPLE,
       rules: stored.rules || DEFAULT_RULES
     });
+    ensureDefaultClubPrices(normalized);
     return {
       ...normalized,
       migrationReady: stored.migrationReady !== false,
@@ -1315,8 +1330,32 @@ function buildRows({ normalized, config, lead, relatedSale, user, idFactory = ()
   };
 }
 
+let referenceRateCache = { value: 0, at: 0 };
+
+// El Club se carga en pesos: la persona no completa tasa de cambio. Para los
+// equivalentes en USD se usa el dólar blue venta del día (dolarapi).
+async function clubReferenceRate(options = {}) {
+  if (Number(options.clubReferenceRate) > 0) return Number(options.clubReferenceRate);
+  if (referenceRateCache.value > 0 && Date.now() - referenceRateCache.at < 10 * 60 * 1000) return referenceRateCache.value;
+  try {
+    const response = await axios.get('https://dolarapi.com/v1/dolares/blue', { timeout: 8000 });
+    const value = Number(response.data?.venta);
+    if (value > 0) {
+      referenceRateCache = { value, at: Date.now() };
+      return value;
+    }
+  } catch (_error) { /* cae al error de abajo o al último valor guardado */ }
+  if (referenceRateCache.value > 0) return referenceRateCache.value;
+  const error = new Error('No pude obtener la cotización del día para el Club. Probá de nuevo en un minuto.');
+  error.statusCode = 503;
+  throw error;
+}
+
 async function prepare(payload, user, options = {}) {
   assertOperationalAccess(user, options);
+  if (payload && payload.tipo === 'Venta' && normalizeText(payload.productName) === 'club') {
+    payload = { ...payload, tc: await clubReferenceRate(options) };
+  }
   const repository = options.repository || httpRepository;
   const configResult = options.config
     ? { ...validateConfig(options.config), migrationReady: true, source: 'test' }

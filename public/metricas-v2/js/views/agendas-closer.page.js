@@ -23,13 +23,17 @@ const MONTHS = [
 const CLOSER_ALIAS_MAP = {
   'pablo butera': 'Pablo Butera',
   'pablo butera vie': 'Pablo Butera',
-  'nahuel iasci': 'Nahuel Iasci'
+  'nahuel iasci': 'Nahuel Iasci',
+  'carola damato': 'Carola Damato',
+  'ignacio joaquin irusta': 'Ignacio Joaquín Irusta',
+  'ignacio irusta': 'Ignacio Joaquín Irusta'
 };
 
 // Commercial closers (including historical reporting); excludes CSM and setters.
 const AGENDA_CLOSERS = new Set([
   'Carlos Tu', 'Claudio Nicolini', 'Mauro Gaitan',
-  'Patricia Conti', 'Walter Alegre', 'Pablo Butera'
+  'Patricia Conti', 'Walter Alegre', 'Pablo Butera',
+  'Carola Damato', 'Ignacio Joaquín Irusta'
 ].map(normalizeText));
 
 const AGENDA_CLOSER_KPI_INFO = {
@@ -235,7 +239,7 @@ const AGENDA_CLOSER_ROW_INFO = {
     logic: 'Muestra "cash_collected_agendas_mes". Toma cash acreditado solo cuando el mes de agenda coincide con el mes acreditado.'
   },
   inversionTotalMkt: {
-    title: 'Inversión total en MKT',
+    title: 'Inversión total',
     viewLabel: 'Endpoint "marketing/inversion" sobre "kpi_marketing_inversiones"',
     dateLabel: 'Rango del período seleccionado',
     logic: 'Suma "inversion_realizada" para el período mensual o anual filtrado. Si hay origen seleccionado, también filtra por ese origen.'
@@ -454,7 +458,8 @@ function normalizeText(value) {
 function canonicalizeCloserName(value) {
   const text = String(value || '').trim();
   if (!text) return text;
-  return CLOSER_ALIAS_MAP[normalizeText(text)] || text;
+  const key = normalizeText(text.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  return CLOSER_ALIAS_MAP[key] || text;
 }
 
 function resolveResponsibleCloser(row = {}) {
@@ -692,35 +697,31 @@ function metricRowsFor(acc, investmentTotalMkt = 0, agendaBaseTotal = 0, allocat
   };
 }
 
-function buildExecutionMetricGroups(metrics) {
-  const keySet = new Set(metrics.map((metric) => metric.key));
-  const pick = (key) => metrics.find((metric) => metric.key === key);
-  const groups = [
-    ['ccne', 'pctCcne', 'ccneEfectuadas', 'pctCcneEfectuadas', 'ccneVendidas', 'pctCcneVendidas'],
-    ['cceLlamada', 'pctCceLlamada', 'cceLlamadaEfectuadas', 'pctCceLlamadaEfectuadas', 'cceLlamadaVendidas', 'pctCceLlamadaVendidas'],
-    ['cceWhatsapp', 'pctCceWhatsapp', 'cceWhatsappEfectuadas', 'pctCceWhatsappEfectuadas', 'cceWhatsappVendidas', 'pctCceWhatsappVendidas']
-  ];
+const PROFITABILITY_ROWS = [
+  { label: 'Totales', metrics: [
+    ['factAgenda', 'Facturación'],
+    ['costoAgendaCloser', 'Inversión asignada al closer'],
+    ['rentabilidadTotal', 'Rentabilidad total']
+  ] },
+  { label: 'Promedios por venta', metrics: [
+    ['aov', 'Venta promedio'],
+    ['costoVentaCloser', 'Costo promedio'],
+    ['rentabilidadPromedio', 'Rentabilidad promedio']
+  ] }
+];
 
-  return groups
-    .map((group, index) => {
-      const rows = group.map((key) => pick(key)).filter(Boolean);
-      if (!rows.length) return [];
-      if (index === 0) return rows;
-      return [{ type: 'separator', key: `separator-${index}` }, ...rows];
-    })
-    .flat()
-    .filter((metric) => metric.type === 'separator' || keySet.has(metric.key));
-}
-
-const NEW_CLOSER_METRIC_KEYS = ['costoAgendaCloser', 'aov', 'rentabilidadPromedio', 'rentabilidadTotal'];
-const CLOSER_METRICS_RELEASE = Date.parse('2026-11-11T00:00:00-03:00');
-const CLOSER_METRICS_NEW_UNTIL = CLOSER_METRICS_RELEASE + 25 * 24 * 60 * 60 * 1000;
-
-function closerMetricNewBadge(key, now = Date.now()) {
-  return NEW_CLOSER_METRIC_KEYS.includes(key)
-    && now >= CLOSER_METRICS_RELEASE && now < CLOSER_METRICS_NEW_UNTIL
-    ? '<span class="agenda-metric-new" aria-label="Métrica nueva">NEW</span>'
-    : '';
+function renderCloserProfitability(metrics, period) {
+  return '<section class="agenda-profitability" aria-label="Rentabilidad del período">' +
+    '<div class="agenda-profitability-heading"><h2>Rentabilidad</h2><p>' + period + ' · USD</p></div>' +
+    PROFITABILITY_ROWS.map(({ label, metrics: cards }, index) =>
+      '<h3>' + label + '</h3><div class="agenda-profitability-grid">' +
+      cards.map(([key, title]) => {
+        const value = metrics[key];
+        const display = value == null || (index === 1 && !metrics.ventas) ? '—' : formatCurrency(value);
+        return '<article class="agenda-profitability-card" data-profitability-metric="' + key + '">' +
+          '<h4>' + title + '</h4><p>' + display + '</p></article>';
+      }).join('') + '</div>'
+    ).join('') + '</section>';
 }
 
 let lastMatrixArgs = null;
@@ -772,6 +773,7 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
     selectedMonth: displayMonth,
     metricsByMonth: monthMetricsMap,
     availableMonths: [...byMonth.keys()],
+    renderProfitability: (metrics, month) => renderCloserProfitability(metrics, MONTHS[month - 1].label + ' ' + selectedYear),
     scope: `${filters.closer || 'Todos los closers'} · Origen: ${filters.origen || 'Todos'}`
   });
   if (!rows.length) {
@@ -796,35 +798,12 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
     { key: 'pctEfectuadas', label: '% Efectuadas', format: 'percent' },
     { key: 'ventas', label: 'Ventas', format: 'number' },
     { key: 'pctVendidas', label: '% Vendidas', format: 'percent' },
-    { key: 'aov', label: 'Promedio de venta', format: 'currency' },
-    { key: 'rentabilidadPromedio', label: 'Rentabilidad promedio', format: 'currency' },
-    { key: 'rentabilidadTotal', label: 'Rentabilidad total', format: 'currency' },
-    { key: 'paidUpfront', label: 'Paid Upfront', format: 'currency' },
+    { key: 'paidUpfront', label: 'Paid Upfront', format: 'number' },
     { key: 'pctPaidUpfront', label: '% Paid Upfront', format: 'percent' },
     { key: 'aovDia1', label: 'AOV día 1', format: 'currency' },
-    { key: 'inversionTotalMkt', label: 'Inversión total en MKT', format: 'currency' },
+    { key: 'inversionTotalMkt', label: 'Inversión total', format: 'currency' },
     { key: 'costoAgenda', label: 'Costo por agenda', format: 'currency' },
-    { key: 'costoAgendaCloser', label: 'Costo por closer', format: 'currency' },
-    { key: 'costoVentaCloser', label: 'Costo por venta', format: 'currency' },
     { key: 'tasaCierre', label: 'Tasa de Cierre', format: 'percent' },
-    { key: 'ccne', label: 'CCNE', format: 'number' },
-    { key: 'pctCcne', label: '% CCNE', format: 'percent' },
-    { key: 'ccneEfectuadas', label: 'CCNE Efectuadas', format: 'number' },
-    { key: 'pctCcneEfectuadas', label: '% CCNE Efectuadas', format: 'percent' },
-    { key: 'ccneVendidas', label: 'CCNE Vendidas', format: 'number' },
-    { key: 'pctCcneVendidas', label: '% CCNE Vendidas', format: 'percent' },
-    { key: 'cceLlamada', label: 'CCE llamada', format: 'number' },
-    { key: 'pctCceLlamada', label: '% CCE llamada', format: 'percent' },
-    { key: 'cceLlamadaEfectuadas', label: 'CCE llamada Efectuadas', format: 'number' },
-    { key: 'pctCceLlamadaEfectuadas', label: '% CCE llamada Efectuadas', format: 'percent' },
-    { key: 'cceLlamadaVendidas', label: 'CCE llamada Vendidas', format: 'number' },
-    { key: 'pctCceLlamadaVendidas', label: '% CCE llamada Vendidas', format: 'percent' },
-    { key: 'cceWhatsapp', label: 'CCE WhatsApp', format: 'number' },
-    { key: 'pctCceWhatsapp', label: '% CCE WhatsApp', format: 'percent' },
-    { key: 'cceWhatsappEfectuadas', label: 'CCE WhatsApp Efectuadas', format: 'number' },
-    { key: 'pctCceWhatsappEfectuadas', label: '% CCE WhatsApp Efectuadas', format: 'percent' },
-    { key: 'cceWhatsappVendidas', label: 'CCE WhatsApp Vendidas', format: 'number' },
-    { key: 'pctCceWhatsappVendidas', label: '% CCE WhatsApp Vendidas', format: 'percent' },
     { key: 'factTotalMes', label: 'Facturación Total Mes', format: 'currency' },
     { key: 'factAgenda', label: 'Facturación por agenda', format: 'currency' },
     { key: 'ccRealMes', label: 'Cash Collected Real Mes', format: 'currency' },
@@ -846,16 +825,6 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
   const renderMetricTable = (metrics, title, subtitle, tone = 'default') => {
     const bodyRows = metrics
       .map((metric) => {
-        if (metric.type === 'separator') {
-          return `
-            <tr class="agenda-separator-row">
-              <td colspan="${months.length + 2}">
-                <div class="agenda-separator-bar" aria-hidden="true"></div>
-              </td>
-            </tr>
-          `;
-        }
-
         const monthCells = months
           .map((month) => {
             const monthMetrics = monthMetricsMap.get(month);
@@ -865,7 +834,7 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
 
         return `
           <tr>
-            <td><button type="button" class="metric-info-trigger metric-label" data-metric-key="${metric.key}"><strong>${metric.label}</strong>${closerMetricNewBadge(metric.key)}</button></td>
+            <td><button type="button" class="metric-info-trigger metric-label" data-metric-key="${metric.key}"><strong>${metric.label}</strong></button></td>
             ${monthCells}
             <td><strong>${formatValue(totalMetrics[metric.key], metric.format)}</strong></td>
           </tr>
@@ -903,83 +872,31 @@ function buildMatrixTable(rows, filters, aovDia1Data = {}, investmentData = {}, 
     `;
   };
 
-  const firstBreakIndex = metricDefinitions.findIndex((metric) => metric.key === 'tasaCierre');
-  const secondBreakIndex = metricDefinitions.findIndex((metric) => metric.key === 'factTotalMes');
-
-  const firstTableBase = firstBreakIndex === -1 ? metricDefinitions : metricDefinitions.slice(0, firstBreakIndex + 1);
-  const firstTableMetrics = [
-    ...firstTableBase.filter((metric) => !NEW_CLOSER_METRIC_KEYS.includes(metric.key)),
-    ...NEW_CLOSER_METRIC_KEYS.map((key) => firstTableBase.find((metric) => metric.key === key)).filter(Boolean)
-  ];
-  const secondTableMetricsBase = firstBreakIndex === -1
-    ? []
-    : secondBreakIndex === -1
-      ? metricDefinitions.slice(firstBreakIndex + 1)
-      : metricDefinitions.slice(firstBreakIndex + 1, secondBreakIndex);
-  const secondTableMetrics = buildExecutionMetricGroups(secondTableMetricsBase);
-  const thirdTableMetrics = secondBreakIndex === -1 ? [] : metricDefinitions.slice(secondBreakIndex);
+  const financeStart = metricDefinitions.findIndex(metric => metric.key === 'factTotalMes');
+  const selectedMetrics = displayMonth === 'all' ? totalMetrics : monthMetricsMap.get(Number(displayMonth));
+  const periodLabel = displayMonth === 'all' ? 'Año ' + selectedYear : MONTHS[Number(displayMonth) - 1].label + ' ' + selectedYear;
+  const profitability = renderCloserProfitability(selectedMetrics, periodLabel);
 
   container.innerHTML = [
+    '<div class="agenda-closer-desktop-profitability">' + profitability + '</div>',
     renderMetricTable(
-      firstTableMetrics,
+      metricDefinitions.slice(0, financeStart),
       'Embudo de agendas',
       'Desde agendados hasta la tasa de cierre, con lectura mensual y total anual.',
       'flow'
     ),
-    secondTableMetrics.length
-      ? renderMetricTable(
-          secondTableMetrics,
-          'Call Confirm y ejecución',
-          'Seguimiento separado de CCNE, CCE llamada y CCE WhatsApp sobre la misma cohorte mensual de agendas.',
-          'execution'
-        )
-      : '',
-    thirdTableMetrics.length
-      ? renderMetricTable(
-          thirdTableMetrics,
-          'Facturación y cash',
-          'Bloque separado para comparar facturación por venta, facturación por agenda y cash collected.',
-          'finance'
-        )
-      : ''
+    renderMetricTable(
+      metricDefinitions.slice(financeStart),
+      'Facturación y cash',
+      'Bloque separado para comparar facturación por venta, facturación por agenda y cash collected.',
+      'finance'
+    )
   ].join('');
 
   container.querySelectorAll('.metric-label').forEach((button) => {
     button.addEventListener('click', () => {
       const metric = metricDefinitions.find((item) => item.key === button.dataset.metricKey);
       showMetricInfo(getAgendaCloserMetricInfo(button.dataset.metricKey, metric?.label || button.dataset.metricKey));
-    });
-  });
-}
-
-function buildKpis(rows) {
-  const wrap = document.getElementById('kpiContainer');
-
-  if (!rows.length) {
-    wrap.innerHTML = '';
-    return;
-  }
-
-  const selectedYear = Number(document.getElementById('anio')?.value);
-  const { totals } = aggregateByMonth(rows, selectedYear);
-  const metrics = metricRowsFor(totals);
-
-  wrap.innerHTML = `
-    <article class="card metric-card" data-kpi-key="total_agendados" role="button" tabindex="0"><h4>Total Agendados</h4><p>${formatNumber(totals.total_agendados)}</p></article>
-    <article class="card metric-card" data-kpi-key="total_ventas" role="button" tabindex="0"><h4>Total Ventas</h4><p>${formatNumber(totals.total_ventas)}</p></article>
-    <article class="card metric-card" data-kpi-key="tasa_cierre" role="button" tabindex="0"><h4>Tasa Cierre</h4><p>${formatPercent(metrics.tasaCierre)}</p></article>
-    <article class="card metric-card" data-kpi-key="facturacion_total_mes" role="button" tabindex="0"><h4>Facturación Total</h4><p>${formatCurrency(totals.facturacion_total_mes)}</p></article>
-    <article class="card metric-card" data-kpi-key="cash_collected_real_mes" role="button" tabindex="0"><h4>Cash Real Total</h4><p>${formatCurrency(totals.cash_collected_real_mes)}</p></article>
-  `;
-
-  wrap.querySelectorAll('[data-kpi-key]').forEach((node) => {
-    const open = () => showMetricInfo(AGENDA_CLOSER_KPI_INFO[node.dataset.kpiKey]);
-    node.addEventListener('click', open);
-    node.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        open();
-      }
     });
   });
 }
@@ -1007,8 +924,10 @@ async function initFilters() {
     .sort((a, b) => b - a);
   const origenes = uniqueValues(rows, 'origen');
   // Only commercial closers belong in this selector.
-  const closers = uniqueValues(rows, 'closer')
-    .filter((name) => AGENDA_CLOSERS.has(normalizeText(name)));
+  const activeAdditions = ['Carola Damato', 'Ignacio Joaquín Irusta'];
+  const closers = [...new Set([...uniqueValues(rows, 'closer'), ...activeAdditions])]
+    .filter(name => AGENDA_CLOSERS.has(normalizeText(name)))
+    .sort((a, b) => a.localeCompare(b, 'es'));
 
   const defaultYear = years.includes(current.year) ? current.year : years[0];
   setOptions('anio', years, defaultYear);
@@ -1047,9 +966,7 @@ function setAgendaLoading(loading) {
   button.disabled = loading;
   button.textContent = loading ? 'Cargando…' : 'Aplicar filtros';
   ['anio', 'origen', 'closer'].forEach(id => { document.getElementById(id).disabled = loading; });
-  ['kpiContainer', 'tableContainer'].forEach(id => {
-    document.getElementById(id).setAttribute('aria-busy', String(loading));
-  });
+  document.getElementById('tableContainer').setAttribute('aria-busy', String(loading));
 }
 
 async function loadAgendaCloser() {
@@ -1057,7 +974,6 @@ async function loadAgendaCloser() {
   const filters = getFilters();
   const revision = ++agendaLoadRevision;
   lastMatrixArgs = null;
-  document.getElementById('kpiContainer').replaceChildren();
   document.getElementById('tableContainer').replaceChildren();
   setAgendaLoading(true);
   window.agendaMobile?.loading();
@@ -1112,7 +1028,6 @@ async function loadAgendaCloser() {
       }, {})
     };
 
-    buildKpis(totalsRows);
     buildMatrixTable(totalsRows, filters, { pending: true }, { pending: true }, agendaBaseData);
     setAgendaLoading(false);
     const scopeLabel = `Filas: ${rows.length} | año ${selectedYear}${filters.origen ? ` | origen ${filters.origen}` : ' | origen Todos'}${filters.closer ? ` | closer ${filters.closer}` : ' | closer Todos'}`;

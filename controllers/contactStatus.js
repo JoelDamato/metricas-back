@@ -1,7 +1,7 @@
 const csmContactSummary = require('../modules/csm/contact-summary');
 const {fetchContactMaterials,productsForContact,contractLabel,isDebtor,isApurar} = require('../modules/csm/contact-materials');
 const {buildJourney} = require('../modules/csm/program-journey');
-const {listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance}=require('../modules/metricasv2/services/comprobantes-contacto.service');
+const {listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance,collectionAlert}=require('../modules/metricasv2/services/comprobantes-contacto.service');
 const axios = require('axios');
 const {searchContacts}=require('../modules/csm/contact-search');
 const NodeCache = require('node-cache');
@@ -121,6 +121,7 @@ async function fetchContactByGhlId(ghlId) {
   contact.historicalOpeningBalance=historicalOpeningBalance;
   contact.comprobantes=comprobantesRows.map(r=>({...r,cash_without_iva_usd:cashWithoutIva(r),received_cash_ars:receivedCashArs(r),received_cash_usd:receivedCashUsd(r)}));
   contact.receiptTotals=receiptTotals;
+  contact.collectionAlert=collectionAlert(comprobantesRows,receiptTotals.saldo);
   contact.facturacionTotal=receiptTotals.facturacion;
   contact.cashCollectedTotal=receiptTotals.cobrado;
   contact.diagnosticUrl = diagnosticResponse.data?.length ? `/diagnostico/?ghl_id=${encodeURIComponent(ghlId)}&vista=rumbo` : null;

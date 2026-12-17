@@ -9,33 +9,34 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/css/styles.css?v=20261009-release-1" />
     <link rel="stylesheet" href="/css/pdi.css?v=20260924-pdi-1" />
-  <link rel="stylesheet" href="/css/recordings.css?v=20261009-call-filters-1"></head>
+  <link rel="stylesheet" href="/css/recordings.css?v=20261027-areas-1"></head>
   <body class="ranking-page workspace-brand-page premium-navy-background">
     <main class="container workspace-brand-layout">
       <section class="workspace-brand-hero">
         <div>
           <span class="workspace-brand-kicker">Biblioteca del equipo</span>
           <h1>Grabaciones</h1>
-          <p>Grabaciones de llamadas de los closers y comentarios del equipo.</p>
+          <p>Grabaciones de Closers y CSM, organizadas por área.</p>
         </div>
-        <span class="workspace-brand-chip">Llamadas comerciales</span>
+        <span class="workspace-brand-chip">Todas las áreas</span>
       </section>
 
       <section class="recordings-library">
         <div class="recording-tabs" role="group" aria-label="Lista de grabaciones"><button type="button" data-tab="all" aria-pressed="true">Todas</button><button type="button" data-tab="top" aria-pressed="false">★ Top</button></div>
         <div class="recording-filters">
           <label>Buscar por cliente<input id="recordingSearch" type="search" placeholder="Nombre del cliente…"></label>
-          <label>Closer<select id="recordingCloser"><option value="">Todos los closers</option></select></label>
+          <label>Área<select id="recordingArea"><option value="">Todas las áreas</option><option value="closers">Closers</option><option value="csm">CSM</option><option value="training">Capacitación</option></select></label>
+          <label id="recordingCloserLabel">Closer<select id="recordingCloser"><option value="">Todos los closers</option></select></label>
           <label>Desde<input id="recordingFrom" type="date"></label>
           <label>Hasta<input id="recordingTo" type="date"></label>
         </div>
         <button id="recordingClear" type="button">Limpiar filtros</button>
-        <p class="recording-metadata">Fecha y closer registrados en GHL para el contacto. Primero las llamadas más recientes.</p>
+        <p class="recording-metadata">Closers: llamadas comerciales y campo Closer. CSM: diagnóstico, onboarding y actividades. Las fechas corresponden al campo de origen; las actividades sin fecha se muestran al final.</p>
         <p id="recordingStatus" role="status" aria-live="polite">Cargando grabaciones…</p>
         <div id="recordingList"></div><button id="recordingMore" hidden>Mostrar más</button>
       </section>
     </main>
 
     <script src="/js/auth-shell.js?v=20261015-training-menu-1"></script>
-  <script src="/js/views/recordings.page.js?v=20261019-junior-library-1"></script></body>
+  <script src="/js/views/recordings.page.js?v=20261027-areas-1"></script></body>
 </html>

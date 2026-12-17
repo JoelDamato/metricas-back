@@ -3,7 +3,10 @@ const EXCLUDED_CLOSERS = ['nahuel', 'shirlet', 'shirley'];
 const ALL_CLOSERS_VALUE = '__ALL__';
 const CLOSER_ALIAS_MAP = {
   'pablo butera': 'Pablo Butera',
-  'pablo butera vie': 'Pablo Butera'
+  'pablo butera vie': 'Pablo Butera',
+  'carola damato': 'Carola Damato',
+  'ignacio joaquin irusta': 'Ignacio Joaquín Irusta',
+  'ignacio irusta': 'Ignacio Joaquín Irusta'
 };
 
 const MONTHS = [
@@ -461,7 +464,9 @@ function getDisplayRows(rows) {
 }
 
 function populateCloserFilter(rows, selectedCloser = ALL_CLOSERS_VALUE) {
-  const closers = [...new Set(getDisplayRows(rows).map((row) => String(row.closer || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  const names = getDisplayRows(rows).map(row => normalizeCloserName(row.closer)).filter(Boolean);
+  const closers = [...new Set([...names, 'Carola Damato', 'Ignacio Joaquín Irusta'])]
+    .sort((a, b) => a.localeCompare(b, 'es'));
   const options = [{ value: ALL_CLOSERS_VALUE, label: 'Todos' }, ...closers.map((closer) => ({ value: closer, label: closer }))];
   const currentValue = options.some((option) => option.value === selectedCloser) ? selectedCloser : ALL_CLOSERS_VALUE;
   setOptions('closer', options, currentValue);

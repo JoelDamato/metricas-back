@@ -1,5 +1,14 @@
 /* Scoped dashboard branding: preserves shared metric calculations and navigation. */
-.agenda-page .agenda-metric-new { display: inline-block; margin-left: 8px; padding: 2px 6px; border: 1px solid #3c806b; border-radius: 5px; background: #173f34; color: #b8f4d9; font-size: 9px; font-weight: 700; letter-spacing: .06em; vertical-align: middle; line-height: 1.4; }
+.agenda-profitability { margin: 0 0 26px; padding: clamp(14px, 2vw, 22px); border: 1px solid var(--agenda-border); border-radius: 16px; background: #0e1e34; }
+.agenda-profitability-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.agenda-profitability-heading h2 { margin: 0; font-size: 20px; }
+.agenda-profitability-heading p { margin: 0; color: var(--agenda-muted); font-size: 12px; }
+.agenda-profitability h3 { margin: 16px 0 8px; color: #bbcae0; font-size: 13px; }
+.agenda-profitability-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(6px,1vw,14px); }
+.agenda-profitability-card { min-width: 0; padding: clamp(8px,1.4vw,17px); border: 1px solid #344b67; border-radius: 10px; background: #142b49; }
+.agenda-profitability-card h4 { margin: 0 0 8px; color: #c2d7f3; font-size: 12px; line-height: 1.4; }
+.agenda-profitability-card p { margin: 0; color: #f1f6ff; font-size: clamp(13px,2vw,24px); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media(max-width:720px){.agenda-mobile-ready .agenda-closer-desktop-profitability{display:none}}
 :root body.agenda-page.agenda-modern { color: #e9f1ff; --agenda-border: #263c58; --agenda-muted: #a8bad1; color-scheme: dark; }
 :root body.agenda-page.agenda-modern .container { max-width: 1680px; padding-top: 32px; padding-bottom: 64px; }
 :root body.agenda-page.agenda-modern .nav { margin: 0 0 28px; }

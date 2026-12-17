@@ -1,14 +1,19 @@
-const TEAM=['Walter Alegre','Carlos Tu','Claudio Nicolini','Mauro Gaitan','Pablo Butera','Patricia Conti'];
+const TEAM=['Walter Alegre','Carlos Tu','Claudio Nicolini','Mauro Gaitan','Pablo Butera','Patricia Conti','Carola Damato','Ignacio Joaquín Irusta'];
 const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const name=s=>s==='Sin asignar'?s:TEAM.find(n=>normalize(n)===normalize(s).replace(/ vie$/,''));
+function name(value) {
+  if (value === 'Sin asignar') return value;
+  const key = normalize(value).replace(/ vie$/, '');
+  if (key === 'ignacio irusta') return 'Ignacio Joaquín Irusta';
+  return TEAM.find(closer => normalize(closer) === key);
+}
 const fields={agendas:'total_aplica',calls:'total_efectuadas',sales:'total_ventas',billing:'facturacion_f_agenda'};
 function monthKey(value){if(typeof value!=='string'||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value))throw Object.assign(new Error('Mes inválido (AAAA-MM).'),{statusCode:400});return value;}
 function validate(input){const out={};for(const k of [...Object.keys(fields),'attendance','closing']){const v=input[k];if(v===null||v===''||typeof v==='boolean'||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>1e12)throw Object.assign(new Error(`Objetivo inválido: ${k}`),{statusCode:400});out[k]=Number(v);if(['agendas','calls','sales'].includes(k)&&!Number.isInteger(out[k]))throw Object.assign(new Error('Las cantidades deben ser enteras.'),{statusCode:400});}if(out.attendance>100||out.closing>100)throw Object.assign(new Error('Las tasas deben estar entre 0 y 100.'),{statusCode:400});return out;}
 function aggregate(rows){const groups=new Map();for(const row of rows){const closer=name(row.closer);if(!closer)continue;const item=groups.get(closer)||{closer,agendas:0,calls:0,sales:0,billing:0};for(const [k,col] of Object.entries(fields)){if(row[col]===undefined||row[col]===null||!Number.isFinite(Number(row[col])))throw new Error(`El reporte no incluye un valor válido para ${col}.`);item[k]+=Number(row[col]);}groups.set(closer,item);}const derived=r=>({...r,attendance:r.agendas?r.calls/r.agendas*100:null,closing:r.calls?r.sales/r.calls*100:null,ticket:r.sales?r.billing/r.sales:null,fortnightAverage:r.agendas/2});const totals={agendas:0,calls:0,sales:0,billing:0};for(const r of groups.values())for(const k of Object.keys(fields))totals[k]+=r[k];return {actual:derived(totals),closers:[...groups.values()].map(derived).sort((a,b)=>a.closer.localeCompare(b.closer,'es'))};}
-module.exports={TEAM,fields,monthKey,validate,aggregate};
+module.exports={TEAM,fields,monthKey,validate,aggregate,closerName:name};
 function channelKey(value='evergreen'){if(!['evergreen','lanzamiento','total'].includes(value))throw Object.assign(new Error('Canal inválido.'),{statusCode:400});return value;}
 function channelRows(rows,channel){channelKey(channel);return rows.filter(r=>{if(r.origen===undefined)throw new Error('Falta el origen para clasificar el resultado.');if(channel==='total')return true;const launch=/webinar|lanzamiento/.test(normalize(r.origen));return channel==='lanzamiento'?launch:!launch;});}
-function leadDetails(rows,channel){return channelRows(rows,channel).filter(r=>name(r.closer)&&r.fecha_agenda).map(r=>{const call=normalize(r.llamada_meg);const status=call==='efectuada'?'Asistió':call==='no show'?'Ausente':call==='cancelado'?'Cancelada':normalize(r.agendo)==='agendo'&&normalize(r.aplica)==='aplica'&&['','pendiente'].includes(call)?'Pendiente':'Sin clasificar';return {name:r.nombre||'Sin nombre',closer:name(r.closer),agenda:r.fecha_agenda,callDate:r.fecha_llamada,status,applies:r.aplica||'Sin calificación',ghlid:r.ghlid||null};});}
+function leadDetails(rows,channel){return channelRows(rows,channel).filter(r=>name(r.closer)&&r.fecha_agenda).map(r=>{const call=normalize(r.llamada_meg);const status=r.call_result==='Sin resultado'?'Sin resultado':call==='efectuada'?'Asistió':call==='no show'?'Ausente':call==='cancelado'?'Cancelada':normalize(r.agendo)==='agendo'&&normalize(r.aplica)==='aplica'&&['','pendiente'].includes(call)?'Pendiente':'Sin clasificar';return {name:r.nombre||'Sin nombre',closer:name(r.closer),agenda:r.fecha_agenda,callDate:r.fecha_llamada,status,applies:r.aplica||'Sin calificación',ghlid:r.ghlid||null};});}
 Object.assign(module.exports,{channelKey,channelRows,leadDetails});
 
 const WEBINARS = [
@@ -33,7 +38,7 @@ function scope(input) {
 }
 Object.assign(module.exports, { WEBINARS, webinarKey, scope });
 
-const STAGES = ['agendas', 'calls', 'sales', 'billing'];
+const STAGES = ['agendas', 'calls', 'sales', 'billing', 'cashCollected'];
 function stageKey(value) {
   if (!STAGES.includes(value)) throw Object.assign(new Error('Etapa del embudo inválida.'), {statusCode:400});
   return value;
@@ -53,7 +58,7 @@ function funnelDetails(records, channel, stage) {
       id:r.id, name:sale?(r.cliente_format || 'Sin nombre'):(r.nombre || 'Sin nombre'),
       closer:sale?name(String(r.responsable_venta || '').trim() || r.creado_por):name(r.closer),
       ghlid:r.ghlid || null, agenda:sale?r.fecha_de_agendamiento:r.fecha_agenda,
-      date:sale?r.f_venta:r.fecha_llamada, status:sale?'Venta':(r.llamada_meg || 'Pendiente'),
+      date:sale?r.f_venta:r.fecha_llamada, status:sale?'Venta':(r.call_result || r.llamada_meg || 'Pendiente'),
       product:sale?(r.producto_format || '—'):null,
       amount:sale?Number(r.facturacion || 0):null,
       attribution:r.attribution_note || null,

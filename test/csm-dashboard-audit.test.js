@@ -344,6 +344,8 @@ test('NPS vacío no es cero; Club solo se excluye y soporte exige vigencia sin p
  assert.equal(api.hasCurrentSupport({...rows[0],support_active:'Vencido'}),false);
  assert.equal(api.isCsmProduct({productos_adquiridos:'Club'}),false);
  assert.equal(api.isCsmProduct({productos_adquiridos:'Club, MEG 2.1'}),true);
+ for (const nombre of ['Prueba Claude 2026-11-18 Upgrade','Nadia Prueba Limpia 0412','Walter Alegre EVE (prueba)','Prueba Séryio 30k+','test']) assert.equal(api.isCsmProduct({nombre,productos_adquiridos:'Meg 2.1'}),false,nombre);
+ for (const nombre of ['Nadia Cavallini','Prudencia Pérez','Testa Rossi']) assert.equal(api.isCsmProduct({nombre,productos_adquiridos:'Meg 2.1'}),true,nombre);
 });
 
 
@@ -356,4 +358,26 @@ test('NPS del mes incluye ingresados antes, usa fin del módulo y no imputa resp
  const page=api.buildSituationPageAudited(allRows.filter(r=>r.ghlid!=='a'),{allRows,filters:{year:'2026',month:'10'}});
  const unit=page.sections.find(s=>s.title==='NPS Promedio por Unidad').rows[0];
  assert.equal(unit[1],'5,0');assert.equal(unit[2],'2');
+});
+
+test('sesiones por mes apila tipos con total y porcentaje y conserva el detalle de cashflow', () => {
+  const api = loadInternals();
+  const rows = api.enrichRows([
+    { id: 'a', ghlid: 'a', nombre: 'Ana', f_cashflow: '2026-06-10', f_diagnostico: '2026-06-01' },
+    { id: 'b', ghlid: 'b', nombre: 'Beto', f_cashflow: '2026-07-10' },
+    { id: 'c', ghlid: 'c', nombre: 'Otro año', f_cashflow: '2025-06-10' }
+  ]);
+  const page = api.buildTimePageByEvent([], { allRows: rows, filters: { year: '2026', month: '6' } });
+  assert.equal(page.chart.type, 'bar');
+  assert.equal(page.chart.scales.x.stacked, true);
+  const datasets = page.chart.datasets;
+  assert.equal(datasets.reduce((sum, d) => sum + d.data[5], 0), 2);
+  assert.equal(datasets.reduce((sum, d) => sum + d.data[6], 0), 1);
+  const tooltipItems = datasets.map(dataset => ({ chart: { data: { datasets } }, dataset, dataIndex: 5, raw: dataset.data[5] }));
+  assert.match(page.chart.tooltip.callbacks.label(tooltipItems.find(item => item.raw === 1)), /1 \(50.0%\)/);
+  assert.equal(page.chart.tooltip.callbacks.footer(tooltipItems), 'Total: 2 sesiones');
+  const cashflow = metric(page, 'session_cashflow');
+  assert.equal(cashflow.info.detailRows.length, 1);
+  assert.match(JSON.stringify(cashflow.info.detailRows), /Ana/);
+  assert.doesNotMatch(JSON.stringify(cashflow.info.detailRows), /Beto|Otro año/);
 });

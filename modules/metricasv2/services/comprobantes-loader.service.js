@@ -45,10 +45,14 @@ const DEFAULT_TYPES = ['Venta', 'Cobranza', 'Devolución'];
 
 const CLUB_PRICE_DEFINITIONS = [
   { key: 'club1', propertyName: 'Precio club 1', label: 'Precio Club 1' },
-  { key: 'club2', propertyName: 'Precio club 2', label: 'Precio Club 2' }
+  { key: 'club2', propertyName: 'Precio club 2', label: 'Precio Club 2' },
+  // Nuevo precio de Club ($49.500, 16-12-2026, SOL-261216-42): se puede cambiar
+  // desde la propiedad «Precio club 3» del producto en Notion; si no está, rige este.
+  { key: 'club3', propertyName: 'Precio club 3', label: 'Precio Club 3', defaultAmountArs: 49500 }
 ];
 
 const RESPONSABLE_VENTA_BY_EMAIL = {
+  'brendacarolaalbornoz659@gmail.com': 'Carola Damato',
   'charliecarlostu@gmail.com': 'Carlos Tu',
   'meg.claudionicolini@gmail.com': 'Claudio Nicolini',
   'fran@romsconsultora.com': 'Fran',
@@ -164,7 +168,9 @@ function notionPropertyNumber(property) {
 
 function getClubPriceOptions(properties = {}) {
   return CLUB_PRICE_DEFINITIONS.flatMap((definition) => {
-    const amountArs = notionPropertyNumber(findNotionProperty(properties, definition.propertyName));
+    const amountArs = notionPropertyNumber(findNotionProperty(properties, definition.propertyName))
+      || definition.defaultAmountArs
+      || 0;
     return amountArs > 0
       ? [{ key: definition.key, label: definition.label, amountArs }]
       : [];
@@ -223,6 +229,7 @@ const COMPROBANTES_DELEGATED_UPLOADER_EMAILS = new Set([
 ]);
 
 const COMPROBANTES_SETTER_VIEWER_NAMES_BY_EMAIL = {
+  'brendacarolaalbornoz659@gmail.com': ['Brenda Damato', 'Carola Damato'],
   'nahuerandazzo@gmail.com': ['Nahue Randazzo', 'Nahue', 'Nahuel'],
   'iascinahuel@gmail.com': ['Nahuel Iasci', 'Nahuel']
 };

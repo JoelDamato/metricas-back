@@ -40,3 +40,14 @@ test('enlace a carta de rumbo depende de la carta existente y no de la fecha de 
  try{assert.equal((await controller._test.fetchContactByGhlId('client')).diagnosticUrl,'/diagnostico/?ghl_id=client&vista=rumbo');hasCard=false;assert.equal((await controller._test.fetchContactByGhlId('client')).diagnosticUrl,null);}
  finally{axios.get=get;if(oldUrl===undefined)delete process.env.SUPABASE_URL;else process.env.SUPABASE_URL=oldUrl;if(oldKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=oldKey;}
 });
+
+test('alerta sólo con saldo pendiente y más de 45 días desde el último comprobante',()=>{
+ const {collectionAlert}=require('../modules/metricasv2/services/comprobantes-contacto.service');
+ const now=new Date('2026-10-29T12:00:00Z');
+ assert.equal(collectionAlert([{f_acreditacion:'2026-09-14'}],100,now),null);
+ assert.equal(collectionAlert([{f_acreditacion:'2026-09-13'}],100,now).days,46);
+ assert.equal(collectionAlert([{f_acreditacion:'2026-09-01'},{fecha_creado:'2026-10-15'}],100,now),null);
+ assert.equal(collectionAlert([{f_acreditacion:'2026-09-01'}],0,now),null);
+ assert.equal(collectionAlert([{f_acreditacion:'2026-02-30'}],100,now),null);
+ assert.equal(collectionAlert([],100,now),null);
+});

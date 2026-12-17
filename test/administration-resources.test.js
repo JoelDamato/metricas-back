@@ -14,6 +14,9 @@ test('facturas emitidas conservan la condición autorizada y desconocidas no se 
 });
 test('valida fechas reales, períodos sin superposición y enlaces web seguros',()=>{
  assert.equal(validate('team',team).name,team.name);
+ assert.equal(validate('team',team).engagement,'team');
+ assert.equal(validate('team',{...team,engagement:'contractor'}).engagement,'contractor');
+ assert.throws(()=>validate('team',{...team,engagement:'invalid'}),/vínculo/);
  const bank=validate('team',{...team,bankAccount:'0000003 100000000000001',taxId:'20-11111111-2'});
  assert.equal(bank.bankAccount,'0000003100000000000001');assert.equal(bank.taxId,'20111111112');
  assert.throws(()=>validate('team',{...team,bankAccount:'123'}),/22 números/);

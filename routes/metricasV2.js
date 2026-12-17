@@ -6,6 +6,7 @@ const authController = require('../modules/metricasv2/controllers/auth.controlle
 const router = express.Router();
 router.use('/commercial-objectives', require('../modules/commercial-objectives/router').createRouter());
 router.use('/mati-world', require('../modules/mati-world/router').createRouter());
+router.use('/team-birthdays', require('../modules/administration/birthdays').createRouter());
 router.use('/administration', require('../modules/administration/router').createRouter());
 router.use('/settlements',require('../modules/settlements/router'));
 router.use('/training/meg', require('../modules/training/meg/router').createRouter());

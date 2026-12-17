@@ -1,9 +1,10 @@
 const {commissionAreaForUser} = require('../metricasv2/services/commission-area-identity');
 const PAGE_ROLE_ACCESS = {
   'objetivos-comerciales.html': ['total', 'comercial'],
+  'reporte-closers-periodo.html': ['total', 'comercial'],
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
-  'scalito.html': ['total'],
+  'scalito.html': ['total', 'comercial', 'csm'],
   'retargeting.html': ['total', 'comercial'],
   'dashboard.html': ['total', 'comercial', 'csm'],
   'metricas.html': ['total', 'comercial', 'csm'],
@@ -48,6 +49,8 @@ const PAGE_ROLE_ACCESS = {
   'csm-renovaciones.html': ['total', 'comercial'],
   'csm-deudores.html': ['total', 'csm'],
   'herramientas.html': ['total', 'comercial', 'csm'],
+  'presentacion.html': ['total', 'comercial', 'csm'],
+  'propuesta-meg.html': ['total', 'comercial', 'csm'],
   'generador-params.html': ['total', 'comercial', 'csm'],
   'area-comercial.html': ['total', 'comercial'],
   'entrenamiento.html': ['total', 'comercial', 'csm'],
@@ -500,18 +503,23 @@ function isTrainingOnlyUser(user) {
 }
 
 function canAccessPageForUser(user, pageName) {
-  if (pageName === 'objetivos-comerciales.html') return canAccessPageForUser(user, 'mag-sistema-agendas.html');
+  if (pageName === 'objetivos-comerciales.html' || pageName === 'reporte-closers-periodo.html') return canAccessPageForUser(user, 'mag-sistema-agendas.html');
+  if (['presentacion.html', 'propuesta-meg.html'].includes(pageName)) return canAccessPageForUser(user, 'herramientas.html');
   pageName = canonicalPageName(pageName);
   if (pageName === 'evaluacion-meg.html') return canAccessPageForUser(user, 'entrenamiento.html');
   if (pageName === 'evaluacion-meg-respuestas.html') return require('../training/router').canRead(user);
   if (pageName === 'mati-world.html') return user?.role === 'total' && ['agendas-totales.html','comprobantes.html','csm-cuadro.html'].every(page => canAccessPageForUser(user,page));
+  // Scalito (SOL-261204-24, Jota 07-12-2026): sólo la lista de personas del router, sin importar el rol.
+  if (pageName === 'scalito.html') return require('../scalito-chat/router').puedeUsar(user);
+  // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
+  if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
+  if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
-  if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
-  // Scalito (SOL-261204-24): todos los que tienen acceso admin (rol total), sin overrides.
-  if (pageName === 'scalito.html') return user?.role === 'total';
+  // Cargar y ver comprobantes propios: todos los usuarios con sesión (SOL-261216-42), sin importar rol ni override.
+  if (['carga-comprobantes.html', 'mis-comprobantes.html'].includes(pageName)) return ['total', 'comercial', 'csm'].includes(user?.role);
   // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
@@ -644,7 +652,9 @@ function canAccessFeatureForUser(user, featureName, options = {}) {
 function getUserPermissions(user) {
   const override = getUserAccessOverride(user);
   const allowedPages = override ? new Set(override.allowedPages) : null;
-  if (allowedPages && canAccessPageForUser(user, 'objetivos-comerciales.html')) allowedPages.add('objetivos-comerciales.html');
+  if (allowedPages && canAccessPageForUser(user, 'objetivos-comerciales.html')) { allowedPages.add('objetivos-comerciales.html'); allowedPages.add('reporte-closers-periodo.html'); }
+  if (allowedPages && canAccessPageForUser(user, 'presentacion.html')) allowedPages.add('presentacion.html');
+  if (allowedPages && canAccessPageForUser(user, 'propuesta-meg.html')) allowedPages.add('propuesta-meg.html');
   if (allowedPages && user && !isTrainingOnlyUser(user)) {
     allowedPages.add('tickets.html');
     allowedPages.add('estado-contacto-comisiones.html');
@@ -681,6 +691,8 @@ function getUserPermissions(user) {
     allowedResources: override ? Array.from(override.allowedResources) : null,
     allowedFeatures: override ? override.allowedFeatures : null,
     canAccessComisiones: canAccessPageForUser(user, 'comisiones.html'),
+    canAccessRetargeting: canAccessPageForUser(user, 'retargeting.html'),
+    canAccessScalito: canAccessPageForUser(user, 'scalito.html'),
     canAccessAdministration: canAccessAdministrationForUser(user),
     canAccessComprobantesLab: canAccessComprobantesLabForUser(user),
     canAccessLeadsBdd: canAccessPageForUser(user, 'leads-bdd.html'),

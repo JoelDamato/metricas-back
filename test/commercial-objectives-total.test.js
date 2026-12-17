@@ -6,6 +6,7 @@ const api = require('../modules/commercial-objectives/router');
 const service = require('../modules/metricasv2/services/supabase.service');
 const bookings = require('../modules/commercial-objectives/webinar-bookings');
 const webinarDoc = require('../modules/commercial-objectives/webinar-doc');
+const webinarLive = require('../modules/commercial-objectives/webinar-live');
 
 const owner = { role: 'total', email: 'matirandazzo@gmail.com' };
 const commercial = { role: 'comercial', email: 'commercial@example.test' };
@@ -66,6 +67,7 @@ function setup(t) {
     return { data: {} };
   });
   t.mock.method(bookings, 'getSnapshot', block('snapshot'));
+  t.mock.method(webinarLive, 'getSnapshot', block('live Webinar 2'));
   for (const method of ['agendas', 'sales', 'totals']) t.mock.method(webinarDoc, method, () => {
     external.push(`doc:${method}`);
     throw new Error('El total mensual no debe consultar el documento del evento');

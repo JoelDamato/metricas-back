@@ -46,13 +46,15 @@
     $('rtCuenta').textContent = `${lista.length} de ${filas.length}`;
     $('rtCuerpo').innerHTML = lista.slice(0, limite).map((f) => {
       const wa = solo(f.whatsapp || f.telefono);
+      const ghlId = String(f.ghlid || '').trim();
+      const ghlUrl = ghlId ? `https://app.gohighlevel.com/v2/location/WU2z8kl23Dr3IyBW1hv5/contacts/detail/${encodeURIComponent(ghlId)}` : '';
       const opcionesRes = Object.entries(resultados).map(([k, v]) => `<option value="${esc(k)}"${f.resultado === k ? ' selected' : ''}>${esc(v)}</option>`).join('');
       const asignar = admin ? `<select data-campo="setter" aria-label="Setter">${['<option value="">Sin asignar</option>'].concat(setters.map((s) => `<option${f.setter === s ? ' selected' : ''}>${esc(s)}</option>`)).join('')}</select>` : '';
       return `<tr data-id="${esc(f.id)}" class="${f.contactado === 'si' ? 'is-contactado' : ''}">
         <td class="rt-n">${f.orden}</td>
         <td><span class="rt-nombre">${esc(f.nombre)}</span>
           ${f.telefono ? `<span class="rt-sub">${esc(f.telefono)}</span>` : ''}${f.mail ? `<span class="rt-sub">${esc(f.mail)}</span>` : ''}${f.instagram ? `<span class="rt-sub">${esc(f.instagram)}</span>` : ''}
-          ${wa ? `<a class="rt-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${asignar ? `<div style="margin-top:6px">${asignar}</div>` : ''}</td>
+          <div class="rt-contacto-links">${wa ? `<a class="rt-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}${ghlUrl ? `<a class="rt-ghl" href="${esc(ghlUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${esc(f.nombre || 'contacto')} en GHL (nueva pestaña)">Abrir en GHL ↗</a>` : ''}</div>${asignar ? `<div style="margin-top:6px">${asignar}</div>` : ''}</td>
         <td class="rt-datos">${celdaDatos(f)}</td>
         <td><select data-campo="contactado" aria-label="Contactado"><option value=""${f.contactado === '' ? ' selected' : ''}>—</option><option value="si"${f.contactado === 'si' ? ' selected' : ''}>Sí</option><option value="no"${f.contactado === 'no' ? ' selected' : ''}>No</option></select></td>
         <td><select data-campo="resultado" aria-label="Resultado">${opcionesRes}</select></td>
@@ -90,8 +92,9 @@
     try {
       const r = await pedir();
       ({ filas, admin, setters, resultados, miSetter } = r); resumenSrv = r.resumen;
+      $('rtSetterBox').hidden = !admin;
+      $('rtSetter').disabled = !admin;
       if (admin) {
-        $('rtSetterBox').hidden = false;
         $('rtSetter').innerHTML = '<option value="">Todos</option><option value="__sin">Sin asignar</option>' + setters.map((s) => `<option>${esc(s)}</option>`).join('');
       }
       $('rtRubro').innerHTML = '<option value="">Todos</option>' + [...new Set(filas.map((f) => f.rubro).filter(Boolean))].map((x) => `<option>${esc(x)}</option>`).join('');

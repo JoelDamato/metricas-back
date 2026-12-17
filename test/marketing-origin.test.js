@@ -71,15 +71,14 @@ test('si hay duplicados de GHL usa el lead actualizado más recientemente', () =
   );
 });
 
-test('el frontend de Marketing excluye registros sin origen_actual', () => {
+test('el frontend de Marketing muestra los leads sin origen_actual como Sin origen (SOL-261216-56)', () => {
   const source = fs.readFileSync(
     path.join(__dirname, '../public/metricas-v2/js/views/marketing.page.js'),
     'utf8'
   );
 
-  assert.match(source, /return String\(row\?\.origen_actual \|\| ''\)\.trim\(\);/);
+  assert.match(source, /return String\(row\?\.origen_actual \|\| ''\)\.trim\(\) \|\| 'Sin origen';/);
   assert.doesNotMatch(source, /row\?\.origen_actual \|\| row\?\.origen/);
-  assert.match(source, /Boolean\(currentOrigin\)/);
 });
 
 test('la vista diaria usa exclusivamente origen_actual y descarta vacíos', () => {

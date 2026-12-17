@@ -40,6 +40,7 @@ function getInitials(name) {
 
 function getStatusTone(status) {
   const normalized = String(status || '').toLowerCase().trim();
+  if (normalized === 'apurar') return 'tone-warning';
   if (normalized.includes('club')) return 'tone-club';
   if (normalized.includes('meg')) return 'tone-meg';
   if (normalized.includes('venta') || normalized.includes('pago')) return 'tone-hot';
@@ -188,6 +189,7 @@ function renderContact(contact) {
         <span class="status-pill ${statusTone}">${safeStatus}</span>
       </div>
 
+      ${contact.collectionAlert ? `<p class="collection-alert" role="status"><strong>Revisar cobranza:</strong> quedan ${escapeHtml(formatAmount(contact.collectionAlert.balance))} USD de saldo y pasaron ${escapeHtml(contact.collectionAlert.days)} días desde el último comprobante (${escapeHtml(contact.collectionAlert.lastDate)}).</p>` : ''}
       <section class="metric-strip">
         <article class="metric-tile">
           <span>Facturación total</span>

@@ -7,24 +7,109 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/styles.css?v=20261009-release-1" />
+    <link rel="stylesheet" href="/css/styles.css?v=20261215-nieve" />
     <link rel="stylesheet" href="/css/dashboard-icons.css?v=20261202-mobile-icons" />
   </head>
   <body class="ranking-page dashboard-home-page dashboard-personal-page premium-navy-background">
+    <div class="dashboard-garland" aria-hidden="true"></div>
+    <script async src="/js/views/dashboard-holiday.js?v=20261215-nieve"></script>
     <div id="dashboardWelcomeLoader" class="dashboard-welcome-loader" role="status" aria-live="polite" aria-label="Preparando tu panel">
       <div class="dashboard-welcome-loader-backdrop"></div>
-      <section class="dashboard-welcome-loader-card" aria-labelledby="dashboardWelcomeLoaderTitle">
-        <div class="dashboard-welcome-loader-mark" aria-hidden="true"><span>M</span><b>R</b></div>
-        <span class="dashboard-welcome-loader-kicker">Tu espacio personalizado</span>
-        <h2 id="dashboardWelcomeLoaderTitle">Bienvenido a tu panel.</h2>
-        <p id="dashboardWelcomeLoaderMessage">Estamos cargando tus métricas, comprobantes y accesos.</p>
-        <button id="dashboardWelcomeSound" class="dashboard-welcome-sound" type="button">
-          <span aria-hidden="true">🔊</span>
-          <b>Escuchar bienvenida</b>
-        </button>
-        <div class="dashboard-welcome-loader-progress" aria-hidden="true"><span></span></div>
-        <small>Preparando la información más reciente…</small>
-      </section>
+      <section class="dashboard-welcome-loader-card" aria-labelledby="dashboardWelcomeLoaderTitle" aria-describedby="dashboardWelcomeLoaderMessage">
+      <div class="scene" aria-hidden="true">
+        <svg class="aurora" viewBox="0 0 840 330" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="aurora-spectrum">
+              <stop stop-color="#2389ff" stop-opacity="0"/>
+              <stop offset=".27" stop-color="#459aff"/>
+              <stop offset=".57" stop-color="#8bcfff"/>
+              <stop offset=".84" stop-color="#8142ff"/>
+              <stop offset="1" stop-color="#8142ff" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="aurora-glow" x="-.3" y="-.5" width="1.6" height="2">
+              <feGaussianBlur stdDeviation="19"/>
+            </filter>
+          </defs>
+          <g class="aurora-bands" fill="none" stroke="url(#aurora-spectrum)">
+            <path d="M-95 240C54 201 98 25 253 51s194 158 344 107C696 124 741-8 917 33"
+                  stroke-width="56" opacity=".56" filter="url(#aurora-glow)"/>
+            <path d="M-87 224C40 191 97 39 248 57s217 141 352 91C711 107 748-1 920 44"
+                  stroke-width="2" opacity=".73"/>
+            <path d="M-94 267C57 225 91 61 241 79s207 172 371 109C700 154 791 37 910 56"
+                  stroke-width="18" opacity=".32" filter="url(#aurora-glow)"/>
+            <path d="M-88 251C67 214 104 61 250 75s210 161 365 101C717 136 746 22 924 54"
+                  stroke-width="1" opacity=".32"/>
+          </g>
+        </svg>
+        <svg class="snowfield" viewBox="0 0 840 510" preserveAspectRatio="none">
+          <defs>
+            <path id="aurora-ember" d="M0-7Q1-1 6 0 1 1 0 7-1 1-6 0-1-1 0-7Z" fill="currentColor"/>
+            <path id="aurora-flake" d="M-7 0H7M-3.5-6l7 12m-7 0 7-12" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+          </defs>
+          <g class="snow-far" fill="#a0cfff" opacity=".38">
+            <circle cx="40" cy="59" r="1.9"/><circle cx="85" cy="202" r="1.8"/><circle cx="187" cy="101" r="1.4"/>
+            <circle cx="268" cy="58" r="1.7"/><circle cx="536" cy="50" r="1.5"/><circle cx="624" cy="84" r="2"/>
+            <circle cx="715" cy="192" r="2"/><circle cx="791" cy="139" r="1.7"/><circle cx="803" cy="332" r="2"/>
+            <circle cx="50" cy="398" r="1.8"/><circle cx="669" cy="439" r="2"/><circle cx="143" cy="446" r="2"/>
+            <circle cx="61" cy="147" r="1.1"/><circle cx="228" cy="155" r="1"/>
+            <circle cx="633" cy="128" r="1.2"/><circle cx="773" cy="237" r="1.4"/>
+            <circle cx="76" cy="457" r="1.2"/><circle cx="797" cy="454" r="1.1"/>
+          </g>
+          <g class="snow-mid" color="#9ad4ff" opacity=".62">
+            <use href="#aurora-flake" transform="translate(102 118) scale(.65)"/>
+            <use href="#aurora-flake" transform="translate(220 43) scale(.48)"/>
+            <use href="#aurora-flake" transform="translate(754 99) scale(.75)"/>
+            <use href="#aurora-flake" transform="translate(786 410) scale(.5)"/>
+            <use href="#aurora-flake" transform="translate(61 347) scale(.62)"/>
+            <use href="#aurora-flake" transform="translate(115 477) scale(.52)"/>
+          </g>
+          <g class="snow-near" color="#def1ff" opacity=".72">
+            <use href="#aurora-flake" transform="translate(143 169)"/>
+            <use href="#aurora-flake" transform="translate(682 129) scale(.85)"/>
+            <use href="#aurora-flake" transform="translate(808 252)"/>
+            <use href="#aurora-flake" transform="translate(29 283) scale(.85)"/>
+            <use href="#aurora-flake" transform="translate(727 391)"/>
+          </g>
+          <g class="aurora-embers">
+            <use href="#aurora-ember" transform="translate(62 254) scale(.82)"/>
+            <use href="#aurora-ember" transform="translate(776 180) scale(.7)"/>
+            <use href="#aurora-ember" transform="translate(753 436) scale(.6)"/>
+          </g>
+        </svg>
+      </div>
+      <div class="emblem" aria-hidden="true">
+        <div class="dashboard-welcome-loader-mark"><span>M</span><b>R</b></div>
+        <svg class="santa-hat" viewBox="0 0 104 80">
+          <defs>
+            <linearGradient id="santa-violet" x2=".45" y2="1">
+              <stop stop-color="#bda2ff"/><stop offset=".52" stop-color="#7552df"/><stop offset="1" stop-color="#302068"/>
+            </linearGradient>
+            <linearGradient id="santa-fur" x2=".25" y2="1">
+              <stop stop-color="#fff"/><stop offset="1" stop-color="#bad6f8"/>
+            </linearGradient>
+          </defs>
+          <path d="M15 65C9 40 22 16 46 8c14-5 29 4 46 19L40 56l-6-15c-7 8-10 16-11 24z" fill="url(#santa-violet)"/>
+          <path d="M20 65c3-16 9-27 20-34l-5 11 4 13z" fill="#35267e" opacity=".62"/>
+          <path d="M34 48c18-15 37-24 57-28 7 0 13 10 11 17-23 6-44 16-60 28-7 2-14-12-8-17z" fill="url(#santa-fur)"/>
+          <circle cx="16" cy="66" r="12" fill="url(#santa-fur)"/>
+        </svg>
+        <svg class="aurora-star" viewBox="0 0 40 40" fill="currentColor">
+          <path d="m20 1 3.9 13.2L37 20l-13.1 4.9L20 39l-4.1-14.1L3 20l12.9-5.8z"/>
+          <path d="m20 10 2.9 7.1L30 20l-7.1 2.7L20 30l-2.7-7.3L10 20l7.3-2.9z" fill="#fff1ca"/>
+        </svg>
+      </div>
+      <span class="dashboard-welcome-loader-kicker">Tu espacio personalizado</span>
+      <h2 id="dashboardWelcomeLoaderTitle">Bienvenido a tu panel.</h2>
+      <p id="dashboardWelcomeLoaderMessage">Estamos cargando tus módulos, componentes y acciones.</p>
+      <button id="dashboardWelcomeSound" class="dashboard-welcome-sound" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 9v6h4l5 4V5l-5 4zM16 9a4 4 0 0 1 0 6m2.7-8.5a7.4 7.4 0 0 1 0 11"/>
+          </svg>
+        <b>Escuchar bienvenida</b>
+      </button>
+      <div class="dashboard-welcome-loader-progress" role="progressbar" aria-label="Cargando tu panel"><span></span></div>
+      <small role="status">Preparando tu experiencia. Solo un momento…</small>
+    </section>
     </div>
 
     <main class="container dashboard-personal-layout">
@@ -33,6 +118,7 @@
           <span id="dashboardWelcome">Tu panel personalizado</span>
           <h1 id="dashboardGreeting">Bienvenido</h1>
           <p id="dashboardHeadlineSummary" class="dashboard-headline-summary">Estamos preparando el resumen de tu mes.</p>
+          <button id="dashboardWelcomeReplay" class="dashboard-welcome-sound" type="button"><b>Escuchar bienvenida</b></button>
         </div>
       </section>
 
@@ -81,6 +167,6 @@
     <script src="/js/api/http.js"></script>
     <script src="/js/api/metricas.api.js"></script>
     <script src="/js/auth-shell.js?v=20261013-contact-access-1"></script>
-    <script src="/js/views/dashboard.page.js?v=20261202-speed"></script>
+    <script src="/js/views/dashboard.page.js?v=20261214-identidad-setting-voz"></script>
   </body>
 </html>

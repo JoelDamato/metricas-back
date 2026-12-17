@@ -361,8 +361,8 @@
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/contacto-estado/')}" href="/contacto-estado/"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Estado de contacto</span></a>
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/entrenamiento.html')}" href="/views/entrenamiento.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('training')}</span><span class="auth-sidebar-label">Centro de entrenamiento</span></a>
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/tickets.html')}" href="/views/tickets.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('ticket')}</span><span class="auth-sidebar-label">Central de tickets</span></a>
-          ${user.role === 'total' && canNavigatePage('scalito.html') ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/scalito.html')}" href="/views/scalito.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('chat')}</span><span class="auth-sidebar-label">Scalito</span></a>` : ''}
-          ${(allowedPages ? allowedPages.includes('retargeting.html') : String(user.email || '').toLowerCase() === 'leonardoalaniz19@gmail.com') && canNavigatePage('retargeting.html') ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/retargeting.html')}" href="/views/retargeting.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Retargeting webinar</span></a>` : ''}
+          ${permissions.canAccessScalito === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/scalito.html')}" href="/views/scalito.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('chat')}</span><span class="auth-sidebar-label">Scalito</span></a>` : ''}
+          ${permissions.canAccessRetargeting === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/retargeting.html')}" href="/views/retargeting.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Retargeting webinar</span></a>` : ''}
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass(splitToggleHref)}" href="${splitToggleHref}">
             <span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('split')}</span>
             <span class="auth-sidebar-label">${splitToggleLabel}</span>
@@ -399,7 +399,8 @@
       shell.querySelector('#metricasSidebarNav').innerHTML = `
         <span class="auth-sidebar-section-label">Tu formación</span>
         <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/entrenamiento.html')}" href="/views/entrenamiento.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('training')}</span><span class="auth-sidebar-label">Capacitaciones</span></a>
-        <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/grabaciones.html')}" href="/views/grabaciones.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('recordings')}</span><span class="auth-sidebar-label">Grabaciones</span></a>`;
+        <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/grabaciones.html')}" href="/views/grabaciones.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('recordings')}</span><span class="auth-sidebar-label">Grabaciones</span></a>
+        ${permissions.canAccessRetargeting === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/retargeting.html')}" href="/views/retargeting.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Retargeting webinar</span></a>` : ''}`;
     }
     document.body.prepend(shell);
     document.body.classList.add('auth-sidebar-layout');

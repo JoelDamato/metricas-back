@@ -59,6 +59,17 @@ body.scalito-page{background:radial-gradient(ellipse at 85% 5%,#193a704d,transpa
 .scalito-form button{border:1px solid #738aff;border-radius:12px;background:linear-gradient(110deg,#286de9,#7141da);color:#fff;font-weight:600;padding:0 20px}
 .scalito-form button:disabled{opacity:.6;cursor:wait}
 .scalito-aviso{margin:0;padding:0 16px 10px;font-size:12px;color:#ffb0c1;min-height:0}
+.scalito-page .scalito-general{margin:0 0 10px;border:1px solid #35577c;border-radius:9px;background:transparent;color:#d7eaff;padding:8px 10px;text-align:left;font-size:13px;font-weight:600}
+.scalito-general.is-activo,.scalito-tarea.is-activo{background:#1f4f8666;box-shadow:inset 3px 0 0 #80d5ff}
+.scalito-tarea-hilo{display:inline-block;width:7px;height:7px;border-radius:50%;background:#80d5ff;margin-right:6px;vertical-align:middle}
+.scalito-hilo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #29425f}
+.scalito-hilo-info{display:flex;align-items:center;gap:10px;min-width:0}
+.scalito-hilo-info strong{display:block;font-size:15px;color:#eaf3ff}
+.scalito-hilo-info small{display:block;font-size:12px;color:#8ea8c9;margin-top:2px}
+.scalito-hilo-volver{border:1px solid #35577c;border-radius:9px;background:transparent;color:#d7eaff;padding:4px 10px;font-size:15px}
+.scalito-hilo-volver[hidden],.scalito-terminar[hidden]{display:none}
+.scalito-terminar{border:1px solid #3f8f73;border-radius:10px;background:#1f5a4a40;color:#8fe3c3;padding:7px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.scalito-terminar:disabled{opacity:.6;cursor:wait}
 @media (max-width:860px){
   .scalito-layout{grid-template-columns:1fr;height:auto}
   .scalito-tareas{max-height:55vh}

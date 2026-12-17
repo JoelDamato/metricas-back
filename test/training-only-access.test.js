@@ -36,5 +36,7 @@ test('regalos requieren sesión y permiso de capacitación',()=>{
  let status,data;const res={status(n){status=n;return this;},set(){return this;},json(value){data=value;}};
  handler({},res);assert.equal(status,401);
  handler({authUser:user},res);assert.equal(data.gifts.length,3);assert.deepEqual(data.gifts.map(g=>g.day),[4,7,9]);assert.equal(data.uses,7);
- handler({authUser:{...user,access_config:{...user.access_config,allowedPages:['grabaciones.html']}}},res);assert.equal(status,403);
+ status=undefined;data=undefined;
+ handler({authUser:{...user,access_config:{...user.access_config,allowedPages:['grabaciones.html']}}},res);
+ assert.equal(status,undefined);assert.equal(data.gifts.length,3);
 });
