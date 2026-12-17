@@ -122,3 +122,35 @@ test('panel: rol total también gestiona', async () => {
   const s = await levantar(storeMemoria(), { email: 'joel@x.com', role: 'total' });
   try { assert.equal((await post(`${s.url}/sesiones`, { nombre: 'A', meet_url: 'https://meet.google.com/a' })).status, 201); } finally { s.cerrar(); }
 });
+
+test('deuda (Nadia 17/12): Estado de pago Deudor o Apurar no pasa aunque figure activo', () => {
+  assert.equal(esActivo({ ...base, estado_pago: 'Deudor' }), false);
+  assert.equal(esActivo({ ...base, estado_pago: 'Apurar' }), false);
+  assert.equal(esActivo({ ...base, estado_pago: 'Situacion normal' }), true);
+});
+test('deuda: etiquetas de GHL deudor, moroso, apurar o moroso de módulo bloquean; las de prueba no', async () => {
+  const fichas = {
+    'normal@mail.com': [{ ...base, ghlid: 'g1' }],
+    'etiqueta@mail.com': [{ ...base, ghlid: 'g2' }],
+    'modulo@mail.com': [{ ...base, ghlid: 'g3' }],
+    'prueba@mail.com': [{ ...base, ghlid: 'g4' }],
+    'singhl@mail.com': [{ ...base, ghlid: 'g5' }],
+    'deudor@mail.com': [{ ...base, ghlid: 'g1', estado_pago: 'Deudor' }],
+    'doble@mail.com': [{ ...base, ghlid: 'g1' }, { ...base, ghlid: 'g6', estado_pago: 'Apurar', acceso: 'Sin acceso' }]
+  };
+  const tags = { g1: ['meg 2.1'], g2: ['Moroso'], g3: ['moroso de modulo'], g4: ['prueba-estado-deudor'], g5: null, g6: [] };
+  const store = { ...storeMemoria([martes]), buscarPorMail: async (m) => fichas[m] || [], etiquetasGhl: async (id) => tags[id] };
+  const app = await levantar(store, null, crearFreno({ max: 100 }));
+  try {
+    const v = (email) => post(`${app.url}/verificar`, { slug: 'martes-17', email }).then((r) => r.body);
+    assert.equal((await v('normal@mail.com')).activo, true);
+    assert.equal((await v('prueba@mail.com')).activo, true);
+    assert.equal((await v('singhl@mail.com')).activo, true); // GHL no respondió: queda el control por Estado de pago
+    for (const m of ['etiqueta@mail.com', 'modulo@mail.com', 'deudor@mail.com', 'doble@mail.com']) {
+      const r = await v(m);
+      assert.equal(r.activo, false, m);
+      assert.match(r.message, /suspendido/);
+      assert.equal(r.destino, undefined);
+    }
+  } finally { app.cerrar(); }
+});

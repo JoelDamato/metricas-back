@@ -22,10 +22,18 @@ function tieneProducto(row) {
   return /\bmeg\b/.test(texto) || /costos? rentables?/.test(texto);
 }
 
+// Deuda (pedido de Nadia, 17/12): aunque figure activo, no pasa si el Estado de pago es Deudor o
+// Apurar (moroso) o si en GHL tiene alguna de estas etiquetas.
+const ESTADOS_DEUDA = new Set(['deudor', 'apurar']);
+const ETIQUETAS_DEUDA = new Set(['deudor', 'moroso', 'apurar', 'moroso de modulo']);
+const esDeudor = (row) => ESTADOS_DEUDA.has(plegar(row.estado_pago));
+const tieneEtiquetaDeuda = (tags) => (tags || []).some((t) => ETIQUETAS_DEUDA.has(plegar(t)));
+
 // Mismas puertas que «Acceso y soporte vigentes» de la central: con acceso, sin pausa,
 // abandono ni despedida, y con fecha final todavía vigente (si no tiene fecha, no se descarta).
 function esActivo(row, hoy = hoyArgentina()) {
   if (plegar(row.acceso) !== 'acceso') return false;
+  if (esDeudor(row)) return false;
   if (plegar(row.pausa) === 'en pausa') return false;
   if (plegar(row.abandono).includes('abandono')) return false;
   if (plegar(row.despedida).includes('despedid')) return false;
@@ -62,9 +70,24 @@ function crearStore() {
     async buscarPorMail(email) {
       const { data } = await axios.get(`${url()}/csm`, {
         headers: headers(), timeout: 15000,
-        params: { select: 'mail,acceso,pausa,abandono,despedida,fecha_final,productos_adquiridos,ultimo_producto_adquirido', mail: `ilike.${email.replace(/_/g, '\\_')}`, limit: 50 }
+        params: { select: 'mail,ghlid,estado_pago,acceso,pausa,abandono,despedida,fecha_final,productos_adquiridos,ultimo_producto_adquirido', mail: `ilike.${email.replace(/_/g, '\\_')}`, limit: 50 }
       });
       return (data || []).filter((r) => String(r.mail || '').trim().toLowerCase() === email);
+    },
+    // Etiquetas del contacto en GHL (null si no se pudo leer).
+    async etiquetasGhl(ghlid) {
+      const key = process.env.GHL_API_KEY;
+      const locationId = process.env.GHL_LOCATION_ID || 'WU2z8kl23Dr3IyBW1hv5';
+      if (!key || !ghlid) return null;
+      const base = (process.env.GHL_BASE_URL || process.env.GHL_API_BASE || 'https://services.leadconnectorhq.com').replace(/\/$/, '');
+      try {
+        const { data } = await axios.get(`${base}/contacts/${encodeURIComponent(ghlid)}`, { headers: { Authorization: `Bearer ${key}`, Version: '2021-07-28' }, timeout: 8000 });
+        if (!data?.contact || data.contact.locationId !== locationId) return null;
+        return Array.isArray(data.contact.tags) ? data.contact.tags : [];
+      } catch (e) {
+        console.warn('[consultoria] no se pudieron leer las etiquetas de GHL', ghlid, e.response?.status || e.message);
+        return null;
+      }
     },
     async leerSesion(slug) {
       const { data } = await axios.get(`${url()}/consultoria_sesiones`, { headers: headers(), timeout: 15000, params: { select: CAMPOS, slug: `eq.${slug}` } });
@@ -127,9 +150,17 @@ function createRouter(store = crearStore(), freno = crearFreno()) {
       const email = String(req.body?.email || '').trim().toLowerCase();
       if (!EMAIL.test(email)) return res.status(400).json({ ok: false, message: 'Escribí un mail válido.' });
       const filas = await store.buscarPorMail(email);
-      if (!filas.some((f) => esActivo(f))) {
+      const deuda = { ok: true, activo: false, message: 'Tu acceso a la consultoría está suspendido. Escribinos por WhatsApp para regularizarlo.' };
+      // Si cualquier ficha con ese mail está marcada como deudora, no pasa (aunque otra figure activa).
+      if (filas.some(esDeudor)) return res.json(deuda);
+      const activas = filas.filter((f) => esActivo(f));
+      if (!activas.length) {
         return res.json({ ok: true, activo: false, message: 'No encontramos un acceso activo con ese mail. Revisá que sea el mismo con el que compraste, o escribinos por WhatsApp.' });
       }
+      // Etiquetas de GHL: si no responde, queda el control por Estado de pago de la ficha.
+      const ids = [...new Set(filas.map((f) => f.ghlid).filter(Boolean))].slice(0, 5);
+      const etiquetas = await Promise.all(ids.map((id) => (store.etiquetasGhl ? store.etiquetasGhl(id) : null)));
+      if (etiquetas.some(tieneEtiquetaDeuda)) return res.json(deuda);
       res.json({ ok: true, activo: true, destino: sesion.meet_url });
     } catch (e) { next(e); }
   });
@@ -181,4 +212,4 @@ function createRouter(store = crearStore(), freno = crearFreno()) {
   return router;
 }
 
-module.exports = { createRouter, crearStore, crearFreno, esActivo, tieneProducto, urlValida, normalizarSlug, slugValido, puedeEditar };
+module.exports = { createRouter, crearStore, crearFreno, esActivo, esDeudor, tieneEtiquetaDeuda, tieneProducto, urlValida, normalizarSlug, slugValido, puedeEditar };
