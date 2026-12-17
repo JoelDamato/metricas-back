@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Consultorías | Matías Randazzo</title>
+  <link rel="icon" type="image/svg+xml" href="/metricas-assets/favicon-m.svg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:32px 20px;font-family:'DM Sans',system-ui,sans-serif;color:#e8f1ff;background:linear-gradient(180deg,#07101e 0%,#050a14 55%,#03070d 100%)}
+    main{max-width:860px;margin:0 auto}
+    h1{font-size:26px;margin:0 0 6px}
+    .sub{color:#9fb8d8;margin:0 0 24px;line-height:1.5}
+    .card{padding:22px;border:1px solid #31445e;border-radius:18px;background:linear-gradient(125deg,#102b4b,#0b192c);margin-bottom:22px}
+    h2{font-size:16px;margin:0 0 14px}
+    .fila{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{display:block;font-size:12px;font-weight:700;margin-bottom:5px;color:#b9cde8}
+    input{width:100%;padding:11px;border:1px solid #365b85;border-radius:10px;background:#081b2e;color:#d7e9ff;font:inherit;font-size:15px}
+    .pref{font-size:12px;color:#7fa8dd;margin-top:4px}
+    button{padding:10px 16px;border:1px solid #528ff8;border-radius:10px;background:linear-gradient(115deg,#2467da,#2354b0);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+    button.sec{background:#1b2f4a;border-color:#4a678c}
+    .msg{margin:12px 0 0;padding:10px;border-radius:10px;font-size:14px}
+    .msg.error{background:#3a1d24;border:1px solid #8a3b4a;color:#ffd2d9}
+    .msg.ok{background:#12351f;border:1px solid #2f7a4a;color:#c9f5d8}
+    [hidden]{display:none!important}
+    .sesion{padding:16px;border:1px solid #2b3f5a;border-radius:14px;background:#0a1626;margin-bottom:12px}
+    .sesion.pausada{opacity:.6}
+    .cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    .cab strong{font-size:16px}
+    .link{font-size:13px;color:#8fc0ff;word-break:break-all}
+    .acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .estado{font-size:11px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:99px;background:#12351f;color:#c9f5d8}
+    .pausada .estado{background:#3a2d12;color:#ffe2a8}
+    @media (max-width:640px){.fila{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Consultorías</h1>
+    <p class="sub">Cada sesión tiene su propio link para compartir. El cliente escribe su mail y, si es cliente activo de MEG o Costos Rentables, entra directo al Meet de esa sesión.</p>
+
+    <section class="card">
+      <h2>Nueva sesión</h2>
+      <form id="nueva">
+        <div class="fila">
+          <div><label for="nombre">Nombre de la sesión</label><input id="nombre" placeholder="Consultoría martes 17" required></div>
+          <div><label for="slug">Slug (link)</label><input id="slug" placeholder="consultoria-martes-17"><div class="pref" id="previa"></div></div>
+        </div>
+        <div style="margin-top:12px"><label for="meet">Link de Meet</label><input id="meet" type="url" placeholder="https://meet.google.com/..." required></div>
+        <div class="acciones"><button type="submit">Crear sesión</button></div>
+        <div class="msg" id="nuevaMsg" hidden></div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Sesiones</h2>
+      <div id="lista"><p class="sub">Cargando…</p></div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const mostrar = (el, texto, tipo) => { el.textContent = texto; el.className = 'msg ' + tipo; el.hidden = false; };
+    const aSlug = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+    const linkDe = (slug) => location.origin + '/consultoria/' + slug;
+    const api = async (url, opts = {}) => {
+      const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) location.href = '/login.html';
+      return { r, d };
+    };
+    let slugTocado = false;
+    const previa = () => { const s = aSlug($('slug').value || $('nombre').value); $('previa').textContent = s ? linkDe(s) : ''; };
+    $('nombre').addEventListener('input', () => { if (!slugTocado) $('slug').value = aSlug($('nombre').value); previa(); });
+    $('slug').addEventListener('input', () => { slugTocado = true; previa(); });
+
+    $('nueva').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const { r, d } = await api('/api/consultoria/sesiones', { method: 'POST', body: JSON.stringify({ nombre: $('nombre').value, slug: $('slug').value, meet_url: $('meet').value }) });
+      if (!r.ok) return mostrar($('nuevaMsg'), d.message || 'No se pudo crear.', 'error');
+      mostrar($('nuevaMsg'), 'Sesión creada. Link para compartir: ' + linkDe(d.sesion.slug), 'ok');
+      $('nueva').reset(); slugTocado = false; previa(); cargar();
+    });
+
+    function tarjeta(s) {
+      const el = document.createElement('div');
+      el.className = 'sesion' + (s.activa ? '' : ' pausada');
+      el.innerHTML = `
+        <div class="cab"><strong></strong><span class="estado">${s.activa ? 'ACTIVA' : 'PAUSADA'}</span></div>
+        <div class="link"></div>
+        <div style="margin-top:10px"><label>Link de Meet</label><input class="m" type="url"></div>
+        <div class="acciones">
+          <button class="guardar" type="button">Guardar Meet</button>
+          <button class="copiar sec" type="button">Copiar link</button>
+          <button class="pausar sec" type="button">${s.activa ? 'Pausar' : 'Reactivar'}</button>
+        </div>
+        <div class="msg" hidden></div>`;
+      el.querySelector('strong').textContent = s.nombre;
+      el.querySelector('.link').textContent = linkDe(s.slug);
+      el.querySelector('.m').value = s.meet_url;
+      const msg = el.querySelector('.msg');
+      const put = async (cambios, ok) => {
+        const { r, d } = await api('/api/consultoria/sesiones/' + encodeURIComponent(s.slug), { method: 'PUT', body: JSON.stringify(cambios) });
+        if (!r.ok) return mostrar(msg, d.message || 'No se pudo guardar.', 'error');
+        if (ok) mostrar(msg, ok, 'ok'); else cargar();
+      };
+      el.querySelector('.guardar').onclick = () => put({ meet_url: el.querySelector('.m').value }, 'Link de Meet guardado. Vale al instante.');
+      el.querySelector('.pausar').onclick = () => put({ activa: !s.activa });
+      el.querySelector('.copiar').onclick = async () => {
+        try { await navigator.clipboard.writeText(linkDe(s.slug)); mostrar(msg, 'Link copiado.', 'ok'); }
+        catch { mostrar(msg, linkDe(s.slug), 'ok'); }
+      };
+      return el;
+    }
+
+    async function cargar() {
+      const { r, d } = await api('/api/consultoria/sesiones');
+      const lista = $('lista'); lista.innerHTML = '';
+      if (!r.ok) { lista.innerHTML = '<p class="sub"></p>'; lista.firstChild.textContent = d.message || 'No se pudieron cargar las sesiones.'; return; }
+      if (!d.sesiones.length) { lista.innerHTML = '<p class="sub">Todavía no hay sesiones. Creá la primera arriba.</p>'; return; }
+      d.sesiones.forEach((s) => lista.appendChild(tarjeta(s)));
+    }
+    cargar();
+  </script>
+</body>
+</html>
