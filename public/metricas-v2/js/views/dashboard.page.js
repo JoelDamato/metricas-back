@@ -152,6 +152,13 @@
     const decoration = document.createElement('div');
     decoration.className = 'birthday-balloons'; decoration.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 3; i++) {const balloon = document.createElement('span'); balloon.className = 'birthday-balloon'; decoration.append(balloon);}
+    const rise = document.createElement('div'); rise.className = 'birthday-rise'; rise.setAttribute('aria-hidden', 'true');
+    const riseColors = ['#e5af58', '#669ae5', '#ba88d6', '#f08aa0', '#6fcf9f'];
+    for (let i = 0; i < 12; i++) {
+      const b = document.createElement('span');
+      b.setAttribute('style', `--x:${6 + i * 8 + (i % 3) * 2}%;--c:${riseColors[i % riseColors.length]};--d:${(i % 6) * 0.14}s;--s:${0.7 + (i % 4) * 0.12}`);
+      rise.append(b);
+    }
     const eyebrow = document.createElement('p'); eyebrow.className = 'birthday-eyebrow'; eyebrow.textContent = self ? 'HOY ES TU DÍA' : 'CELEBRAMOS EN EQUIPO';
     const title = document.createElement('h2'); title.textContent = self ? '¡Feliz cumpleaños!' : colleagues.length === 1 ? 'Hoy es el cumpleaños de' : 'Hoy cumplen años';
     const names = document.createElement('p'); names.className = 'birthday-names'; names.textContent = self ? self.name : colleagues.map(person => person.name).join(' · ');
@@ -163,7 +170,7 @@
     const close = document.createElement('button'); close.type = 'button'; close.textContent = self ? '¡Gracias! Vamos al panel' : 'Continuar al panel';
     close.onclick = () => dialog.close();
     dialog.addEventListener('close', () => dialog.remove());
-    dialog.append(decoration, eyebrow, title, names, greeting);
+    dialog.append(decoration, rise, eyebrow, title, names, greeting);
     if (others.textContent) dialog.append(others);
     dialog.append(close); document.body.append(dialog); dialog.showModal();
     try {window.sessionStorage.setItem(key, 'shown');} catch {}

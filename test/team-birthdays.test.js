@@ -20,3 +20,10 @@ test('identifica a quien cumple por el email de su sesión sin publicarlo',()=>{
  const result=todayBirthdays([{data:{name:'Ana',email:' Ana@example.com ',birthday:'1990-10-29'}},{data:{name:'Otra persona',email:'other@example.com',birthday:'1990-10-29'}}],new Date('2026-10-29T12:00:00Z'),'ana@example.com');
  assert.deepEqual(result.people,[{name:'Ana',isSelf:true},{name:'Otra persona',isSelf:false}]);
 });
+
+test('quien nació un 29 de febrero saluda el 28 en años no bisiestos y el 29 en bisiestos',()=>{
+ const rows=[{data:{name:'Bisiesto',birthday:'1992-02-29'}}];
+ assert.deepEqual(todayBirthdays(rows,new Date('2027-02-28T15:00:00Z')).people.map(p=>p.name),['Bisiesto']);
+ assert.deepEqual(todayBirthdays(rows,new Date('2028-02-28T15:00:00Z')).people,[]);
+ assert.deepEqual(todayBirthdays(rows,new Date('2028-02-29T15:00:00Z')).people.map(p=>p.name),['Bisiesto']);
+});

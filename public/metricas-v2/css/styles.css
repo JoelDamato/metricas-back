@@ -11819,5 +11819,10 @@ body .auth-sidebar .auth-sidebar-toggle-arrow{display:none}
 .birthday-balloon:first-child {left:22px;top:30px;width:59px;height:73px;background:radial-gradient(circle at 30% 25%,#c0dfff,#669ae5 60%,#4568b8);transform:rotate(-17deg);animation-delay:-1s;}
 .birthday-balloon:last-child {left:131px;top:28px;width:59px;height:73px;background:radial-gradient(circle at 30% 25%,#f7d4ff,#ba88d6 60%,#8559ae);transform:rotate(18deg);animation-delay:-2s;}
 @keyframes birthdayFloat {0%,100% {translate:0 0;}50% {translate:0 -7px;}}
-@media(prefers-reduced-motion:reduce){.birthday-balloon {animation:none;}}
+.birthday-rise {position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;}
+.birthday-rise span {position:absolute;bottom:-70px;left:var(--x);width:26px;height:33px;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 30% 25%,#fff8,var(--c) 62%);opacity:0;transform:translate3d(0,0,0) scale(var(--s));animation:birthdayRise 2.1s cubic-bezier(.2,.6,.3,1) var(--d) 1 both;will-change:transform,opacity;}
+.birthday-rise span::after {content:'';position:absolute;top:100%;left:50%;height:22px;border-left:1px solid #e5eaff80;}
+.dashboard-birthday-dialog > :not(.birthday-rise) {position:relative;}
+@keyframes birthdayRise {0% {opacity:0;transform:translate3d(0,0,0) scale(var(--s));}12% {opacity:.9;}80% {opacity:.9;}100% {opacity:0;transform:translate3d(0,-520px,0) scale(var(--s));}}
+@media(prefers-reduced-motion:reduce){.birthday-balloon {animation:none;}.birthday-rise {display:none;}}
 @media(max-width:520px){.dashboard-birthday-dialog{padding:24px 24px 28px;}.dashboard-birthday-dialog h2{font-size:28px;}.birthday-balloons{height:137px;}}
