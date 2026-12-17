@@ -174,7 +174,12 @@ test('Navegación no repite las páginas que ya están dentro de la Central', ()
   assert.match(html, /<h2>Navegación<\/h2>/);
   assert.doesNotMatch(html, /Accesos rápidos/);
   assert.match(script, /const CENTRAL_LINKED_PAGES = new Set/);
-  assert.match(script, /item\.page === 'metricas\.html' \|\| !CENTRAL_LINKED_PAGES\.has\(item\.page\)/);
+  assert.match(script, /const SIDEBAR_PAGES = new Set/);
+  assert.match(script, /!SIDEBAR_PAGES\.has\(item\.page\)/);
+  assert.match(script, /!CENTRAL_LINKED_PAGES\.has\(item\.page\)/);
+  const sidebarPages = script.match(/const SIDEBAR_PAGES = new Set\(\[[\s\S]*?\]\);/)?.[0] || '';
+  ['metricas.html', 'estado-contacto-comisiones.html', 'entrenamiento.html', 'tickets.html']
+    .forEach((page) => assert.match(sidebarPages, new RegExp(`'${page.replace('.', '\\.')}'`)));
   [
     'ranking.html', 'mag-sistema-agendas.html', 'reportes.html', 'alertas-operativas.html',
     'setting.html', 'marketing.html', 'herramientas.html', 'csm-tiempo.html', 'csm-situacion.html'

@@ -57,6 +57,19 @@ ul{margin-top:8px;padding-left:20px}
 .manual-table th{background:#eef2f7}
 .footer{color:var(--muted);font-size:12px;text-align:center;padding:24px}
 @media(max-width:760px){.tabs{flex-wrap:wrap;position:static}.tab{flex:1 1 90px;font-size:12px;padding:12px 8px}.checkitem{grid-template-columns:1fr}.wrap,.card,.manual-content{min-width:0}.tablewrap{max-width:100%}.manual-content{overflow-wrap:anywhere}}
+/* Modo oscuro: las variables de esta pantalla ganan sobre las globales y las superficies fijas se oscurecen */
+:root[data-theme='dark']{--bg:#0b1424; --card:#111d33; --text:#e8eefc; --muted:#9db0d1; --line:#26385a; --soft:#16264a; }
+:root[data-theme='dark'] .tabs,
+:root[data-theme='dark'] .options label,
+:root[data-theme='dark'] button.secondary,
+:root[data-theme='dark'] .manual-table{background:#111d33;color:var(--text)}
+:root[data-theme='dark'] .tab.active{background:var(--accent);color:#fff}
+:root[data-theme='dark'] .listen{background:#0e1a30}
+:root[data-theme='dark'] .branch{background:#2b2110}
+:root[data-theme='dark'] .gate{background:#0f2a1e}
+:root[data-theme='dark'] .pill{background:#1b2a47;color:#cfe0ff}
+:root[data-theme='dark'] .manual-table th{background:#1b2a47}
+:root[data-theme='dark'] textarea{background:#0e1a30;color:var(--text)}
 </style>
 </head>
 <body>

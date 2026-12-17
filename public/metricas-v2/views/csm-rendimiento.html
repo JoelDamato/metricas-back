@@ -97,6 +97,25 @@
       .btn { width: 100%; }
       .money-grid { grid-template-columns: 1fr 1fr 1fr; }
     }
+    /* Modo claro (el oscuro es el diseño base de esta pantalla) */
+    :root[data-theme='light'] {
+      --bg: #edf5ff; --panel: #ffffff; --panel-2: #f4f8ff; --line: #cfdcf0;
+      --text: #14304f; --muted: #5a7494; --blue: #2b6fdc; --green: #0f9a73; --red: #d64545; --amber: #c98512;
+    }
+    :root[data-theme='light'] body { background: radial-gradient(circle at top right, rgba(75,142,245,.16), transparent 32rem), linear-gradient(180deg, #dcebff 0%, #edf5ff 40%); }
+    :root[data-theme='light'] .back, :root[data-theme='light'] .total-cell { color: #1d5fc4; }
+    :root[data-theme='light'] .field select, :root[data-theme='light'] .field input, :root[data-theme='light'] .field textarea { background: #fff; }
+    :root[data-theme='light'] .btn.secondary { background: #e3eeff; color: #1d4f9c; border-color: #b4cdf0; }
+    :root[data-theme='light'] .btn.danger { background: rgba(214,69,69,.08); color: #b53535; border-color: rgba(214,69,69,.35); }
+    :root[data-theme='light'] .panel { background: rgba(255,255,255,.96); box-shadow: 0 14px 40px rgba(30,70,130,.1); }
+    :root[data-theme='light'] .card { background: linear-gradient(180deg, rgba(255,255,255,.6), transparent), var(--panel-2); }
+    :root[data-theme='light'] .alert.clear { color: #0b7a5a; background: rgba(15,154,115,.08); border-color: rgba(15,154,115,.28); }
+    :root[data-theme='light'] .alert.warning { color: #8a5a06; background: rgba(201,133,18,.1); border-color: rgba(201,133,18,.35); }
+    :root[data-theme='light'] .score.neutral { color: #5a7494; }
+    :root[data-theme='light'] .check { background: rgba(15,154,115,.12); color: #0b7a5a; }
+    :root[data-theme='light'] .strike { background: rgba(214,69,69,.1); color: #b53535; }
+    :root[data-theme='light'] .table th { background: rgba(43,111,220,.06); }
+    :root[data-theme='light'] .detail-text { color: #2a4468; }
   </style>
 </head>
 <body>

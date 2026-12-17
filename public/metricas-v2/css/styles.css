@@ -11825,3 +11825,42 @@ body .auth-sidebar .auth-sidebar-toggle-arrow{display:none}
 @keyframes birthdayFall {0% {opacity:0;transform:translate3d(0,0,0) scale(var(--s)) rotate(-6deg);}8% {opacity:1;}50% {transform:translate3d(var(--w),55vh,0) scale(var(--s)) rotate(7deg);}90% {opacity:1;}100% {opacity:0;transform:translate3d(0,112vh,0) scale(var(--s)) rotate(-4deg);}}
 @media(prefers-reduced-motion:reduce){.birthday-balloon {animation:none;}.birthday-fall {display:none;}}
 @media(max-width:520px){.dashboard-birthday-dialog{padding:24px 24px 28px;}.dashboard-birthday-dialog h2{font-size:28px;}.birthday-balloons{height:137px;}}
+
+/* Modo claro para las pantallas navy (Dashboard, Central, Tickets, etc.):
+   se invierte la luminosidad conservando los matices y se restauran las imágenes. */
+:root[data-navy-light] {
+  filter: invert(.93) hue-rotate(180deg);
+  background: #fff;
+}
+:root[data-navy-light] :is(img, video, canvas, picture, iframe, #metricasFreshness, [class*="avatar"], [class*="icon"]):not(.auth-sidebar *) {
+  filter: invert(1) hue-rotate(180deg);
+}
+:root[data-navy-light] :is([class*="icon"]):not(.auth-sidebar *) :is(svg, img) {
+  filter: none;
+}
+
+/* El sidebar es oscuro en ambos temas: el ítem actual conserva ícono y texto claros. */
+body .auth-sidebar .auth-sidebar-item.is-current,
+body .auth-sidebar .auth-sidebar-item.is-current .auth-shell-link-icon {
+  color: #d7ebff;
+}
+
+/* El ícono de Inicio del sidebar usaba el color "muted" del tema claro (casi negro) sobre fondo oscuro. */
+body .auth-sidebar .auth-shell-link-home,
+body .auth-sidebar .auth-shell-link-home .auth-shell-link-icon {
+  color: var(--shell-chip-text-strong, #fff);
+}
+
+@media print { :root[data-navy-light] { filter: none; background: transparent; } }
+
+/* Modo oscuro para pantallas de base clara (Ventas Club, Objetivos comerciales, etc.):
+   se invierte la luminosidad; el sidebar, que ya es oscuro, y las imágenes se restauran. */
+:root[data-light-invert] {
+  filter: invert(.92) hue-rotate(180deg);
+  background: #0b0f17;
+}
+:root[data-light-invert] :is(img, video, canvas, picture, iframe, .auth-sidebar, #metricasSidebarTooltip, .auth-shell-backdrop) {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+:root[data-theme='dark'] .chart-panel h3 { color: #dbe9ff; }
