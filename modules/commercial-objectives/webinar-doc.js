@@ -40,4 +40,38 @@ function totals() {
   };
 }
 
-module.exports = { WEBINAR, doc, agendas, sales, totals, inDoc };
+// Columna «Compra» de la pestaña Agendas del webinar: una de las cuatro etiquetas
+// que pidió Martín (16/12/2026). Fuente: «Producto Adquirido» de GHL en el doc (corte)
+// y, si responde, las ventas vivas del CRM por ghlid (no incluyen Club).
+const NO_COMPRO = 'No compró';
+function purchaseLabels(products = [], club = false) {
+  const labels = new Set();
+  if (club) labels.add('Compró Club');
+  for (const product of products) {
+    const text = String(product || '').toLowerCase();
+    if (/club/.test(text)) labels.add('Compró Club');
+    else if (/costos?\s+rentables?/.test(text)) labels.add('Compró Costos Rentables');
+    else if (/\bmeg\b/.test(text)) labels.add('Compró MEG');
+    else if (text.trim()) labels.add('Compró ' + String(product).trim());
+  }
+  return labels.size ? [...labels] : [NO_COMPRO];
+}
+
+function agendaTable(liveSales = null) {
+  const live = new Map();
+  for (const sale of liveSales || []) {
+    if (!sale?.ghlid) continue;
+    if (!live.has(sale.ghlid)) live.set(sale.ghlid, []);
+    live.get(sale.ghlid).push(sale.producto_format);
+  }
+  return doc.rows.map(row => {
+    const products = [...(row.productos || []), ...(live.get(row.ghlid) || [])];
+    return {
+      ghlid:row.ghlid, nombre:row.nombre, inicio:row.inicio, duracion:row.duracion,
+      closer:row.closer, setter:row.setter, estado:row.estado,
+      compra:purchaseLabels(products, row.club), otras_reservas:row.otras_reservas || []
+    };
+  });
+}
+
+module.exports = { WEBINAR, doc, agendas, sales, totals, inDoc, purchaseLabels, agendaTable };

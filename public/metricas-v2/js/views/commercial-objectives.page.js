@@ -169,6 +169,8 @@ async function load(options = {}) {
     render(data);
     $('co-edit').hidden = !data.canEdit;
     $('co-lead-panel').hidden = data.canViewLeads !== true;
+    $('co-agendas-tab').hidden = data.canViewLeads !== true;
+    if (selection.get('view') === 'agendas' && !state.agendasAsked && data.canViewLeads === true) { state.agendasAsked = true; showAgendas(); }
     $('co-status').textContent = freshnessStatus(data);
   } catch (e) {
     if (id !== state.loadId) return;
@@ -200,7 +202,7 @@ $('co-history-button').onclick=async()=>{
     for(const button of $('co-history-content').querySelectorAll('[data-month]'))button.onclick=()=>{if(state.saving)return;selectPeriod(button.dataset.month);load();};
   }catch(e){if(id===state.historyId)$('co-history-content').textContent=e.message||'No se pudo consultar el historial.';}
 };
-for(const button of document.querySelectorAll('[data-channel]'))button.onclick=()=>{if(state.saving||button.dataset.channel===state.channel)return;state.channel=button.dataset.channel;load();};
+for(const button of document.querySelectorAll('[data-channel]'))button.onclick=()=>{if(state.saving)return;if(state.agendasOn){hideAgendas();if(button.dataset.channel===state.channel){syncSelection();load();return;}}else if(button.dataset.channel===state.channel)return;state.channel=button.dataset.channel;load();};
 const date=value=>value?new Date(String(value).length===10?value+'T12:00:00':value).toLocaleDateString('es-AR',{timeZone:'UTC'}):'—';
 function renderLeads(){const closer=$('co-lead-closer').value,status=$('co-lead-status').value,search=$('co-lead-search').value.toLocaleLowerCase('es');const rows=state.leads.filter(r=>(!closer||r.closer===closer)&&(!status||r.status===status)&&r.name.toLocaleLowerCase('es').includes(search));const summary=['Asistió','Ausente','Cancelada','Pendiente','Sin resultado','Sin clasificar'].map(s=>s+': '+rows.filter(r=>r.status===s).length).join(' · ');const note=state.data?.liveTotals?'Una fila por persona, con el resultado actual de su cita en GoHighLevel. Se conservan las personas del corte original y se agregan las nuevas atribuidas al Webinar 2.':`Incluye agendas que no aplican, por eso puede diferir de «Agendas aplicables» del embudo. ${state.data?.bookingTotals?'Una fila por persona. El detalle incluye contactos que solo tuvieron reservas canceladas.':'Incluye canceladas. Son registros de agenda del CRM, no un conteo de reservas confirmadas del vivo.'}`;$('co-lead-content').innerHTML=`<p class="co-meta">${rows.length} ${state.data?.liveTotals?'personas':'agendas'} · ${summary}</p><p class="co-meta">${note} ${state.data?.event?'Se muestran todas las fechas del lanzamiento seleccionado.':''}</p><div class="co-scroll"><table><thead><tr><th>Prospecto</th><th>Closer</th><th>Agenda</th><th>Llamada</th><th>Estado</th><th>Calificación</th><th>Contacto</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.closer)}</td><td>${date(r.agenda)}</td><td>${date(r.callDate)}</td><td>${esc(r.status)}</td><td>${esc(r.applies)}</td><td>${r.ghlid?personLinks(r):'—'}</td></tr>`).join('')||'<tr><td colspan="7">Sin leads para estos filtros.</td></tr>'}</tbody></table></div>`;}
 const detailDialog=$('co-detail-dialog');
@@ -242,6 +244,48 @@ $('co-results').addEventListener('click',async event=>{
 });
 for(const id of ['co-lead-closer','co-lead-status','co-lead-search'])$(id).addEventListener('input',renderLeads);
 $('co-leads-button').onclick=async()=>{if(state.data?.canViewLeads!==true)return;const id=++state.leadId;$('co-leads').hidden=false;$('co-lead-content').textContent='Consultando leads y asistencia…';try{const data=await window.http.getJson('/api/metricas/commercial-objectives/leads?month='+encodeURIComponent(selectedPeriod())+'&channel='+state.channel+scopeQuery());if(id!==state.leadId)return;state.leads=data.leads;$('co-lead-closer').innerHTML='<option value="">Todos</option>'+[...new Set(data.leads.map(r=>r.closer))].sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');renderLeads();}catch(e){if(id===state.leadId)$('co-lead-content').textContent=e.message||'No se pudieron consultar los leads.';}};
+
+// Pestaña «Agendas del webinar»: una fila por persona con la columna de compra (SOL-261216-27).
+const agendasHidden=['co-channel-description','co-status','co-results'];
+const agendasToolbar=$('co-period').parentElement;
+const timeFmt=new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const dayFmt=new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'2-digit',month:'2-digit',year:'numeric'});
+function setAgendasVisible(on){
+  state.agendasOn=on;
+  $('co-agendas').hidden=!on;
+  $('co-agendas-tab').setAttribute('aria-pressed',String(on));
+  agendasToolbar.hidden=on;
+  for(const id of agendasHidden)$(id).hidden=on;
+  for(const id of ['co-lead-panel','co-editor','co-history'])if(on)$(id).hidden=true;
+  if(on)for(const tab of document.querySelectorAll('[data-channel]'))tab.setAttribute('aria-pressed','false');
+}
+function hideAgendas(){state.agendasId++;setAgendasVisible(false);const url=new URL(window.location.href);url.searchParams.delete('view');window.history.replaceState(null,'',url);}
+function renderAgendas(){
+  const buy=$('co-agendas-buy').value,closer=$('co-agendas-closer').value,search=$('co-agendas-search').value.toLocaleLowerCase('es');
+  const rows=state.agendasRows.filter(r=>(!buy||r.compra.includes(buy))&&(!closer||r.closer===closer)&&(!search||r.nombre.toLocaleLowerCase('es').includes(search)));
+  const bought=rows.filter(r=>!r.compra.includes('No compró')).length;
+  $('co-agendas-count').textContent=`${rows.length} personas · ${bought} compraron · ${rows.length-bought} no compraron`;
+  $('co-agendas-content').innerHTML=`<div class="co-scroll"><table><thead><tr><th>Contacto en GHL</th><th>Fecha</th><th>Hora</th><th>Duración</th><th>Closer</th><th>Setter webinar</th><th>Estado</th><th>Compra</th><th>Otras reservas</th></tr></thead><tbody>${rows.map(r=>{const d=new Date(r.inicio);return `<tr><td><strong>${esc(r.nombre)}</strong><br>${personLinks(r)}</td><td>${dayFmt.format(d)}</td><td>${timeFmt.format(d)}</td><td>${r.duracion==null?'—':r.duracion+' min'}</td><td>${esc(r.closer)}</td><td>${esc(r.setter||'—')}</td><td>${esc(r.estado)}</td><td>${r.compra.map(c=>`<span class="co-buy ${c==='No compró'?'co-buy-no':'co-buy-yes'}">${esc(c)}</span>`).join(' ')}</td><td>${r.otras_reservas.length?esc(r.otras_reservas.join(' · ')):'—'}</td></tr>`;}).join('')||'<tr><td colspan="9">Sin personas para estos filtros.</td></tr>'}</tbody></table></div>`;
+}
+async function showAgendas(){
+  if(state.saving)return;
+  activeSummary?.controller.abort();activeSummary=null;state.loadId++;
+  setAgendasVisible(true);
+  const url=new URL(window.location.href);url.searchParams.set('view','agendas');window.history.replaceState(null,'',url);
+  const id=++state.agendasId;
+  $('co-agendas-content').textContent='Consultando agendas…';
+  try{
+    const data=await window.http.getJson('/api/metricas/commercial-objectives/webinar-agendas');
+    if(id!==state.agendasId)return;
+    state.agendasRows=data.rows;
+    $('co-agendas-note').textContent=`${data.label} · una fila por persona con cita confirmada o realizada desde el 25/11 (las canceladas no figuran). Compra: según «Producto Adquirido» de GoHighLevel al corte ${bookingTime(data.cutoff)}${data.liveSales?', más las ventas registradas después en el CRM (no incluyen Club)':'; las ventas posteriores no se pudieron consultar ahora'}. «No compró» incluye a quienes todavía tienen la llamada pendiente.`;
+    $('co-agendas-closer').innerHTML='<option value="">Todos</option>'+[...new Set(data.rows.map(r=>r.closer))].sort().map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    renderAgendas();
+  }catch(e){if(id===state.agendasId)$('co-agendas-content').textContent=e.message||'No se pudieron consultar las agendas.';}
+}
+state.agendasId=0;state.agendasRows=[];
+$('co-agendas-tab').onclick=()=>{if(!state.agendasOn)showAgendas();};
+for(const id of ['co-agendas-buy','co-agendas-closer','co-agendas-search'])$(id).addEventListener('input',renderAgendas);
 
 load();
 })();
