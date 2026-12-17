@@ -2082,6 +2082,15 @@ function normalizeMarketingOriginGroup(value) {
   return require('../../../public/metricas-v2/js/marketing-cohort').label(value);
 }
 
+// SOL-261216-56: las agendas sin origen_actual se muestran en Marketing como 'Sin origen' (igual que
+// Agendas Totales); los comprobantes sin origen siguen afuera, así cash, facturación y ventas no cambian.
+const MARKETING_SIN_ORIGEN = 'Sin origen';
+
+function matchesMarketingLeadOrigin(row, leadByGhlId, selectedOrigin) {
+  const currentOrigin = resolveMarketingOrigin(row, leadByGhlId) || MARKETING_SIN_ORIGEN;
+  return matchesCurrentMarketingOrigin({ ...row, origen_actual: currentOrigin }, leadByGhlId, selectedOrigin);
+}
+
 function matchesCurrentMarketingOrigin(row, leadByGhlId, selectedOrigin) {
   const currentOrigin = resolveMarketingOrigin(row, leadByGhlId);
   if (require('../../../public/metricas-v2/js/marketing-cohort').isClientSession(currentOrigin)) return false;
@@ -2862,7 +2871,9 @@ const MARKETING_LEAD_SELECT = MARKETING_LEAD_COLUMNS.join(',');
 function listMarketingAgendaLeads(from, to) {
   // Keep the same query options for campaign totals and dashboard detail so
   // they share the paginated result within a request.
-  return listAllRows('leads_raw', {
+  // SOL-261216-56: agenda_metricas_leads es la base de Agendas Totales (completa con fecha_llamada
+  // la fecha de los agendados de webinar), así el detalle cuenta las mismas agendas.
+  return listAllRows('agenda_metricas_leads', {
     limit: 1000,
     from,
     to,
@@ -2893,7 +2904,7 @@ async function getMarketingCampaignTotals({ from, to, origen }) {
   const leadByGhlId = buildMarketingLeadByGhlId([...leadRows, ...linkedLeadRows]);
 
   leadRows.forEach((row) => {
-    if (!matchesCurrentMarketingOrigin(row, leadByGhlId, origen)) return;
+    if (!matchesMarketingLeadOrigin(row, leadByGhlId, origen)) return;
 
     const current = getMarketingCampaignTotal(byCampaign, row.campaign);
     if (!current) return;
@@ -3273,7 +3284,7 @@ let marketingOriginsCache=null;
 async function getMarketingOrigins(){
   if(marketingOriginsCache && marketingOriginsCache.until>Date.now())return marketingOriginsCache.value;
   const {data}=await axios.post(`${env.supabaseUrl}/rest/v1/rpc/marketing_origin_options`,{}, {headers:buildHeaders(),timeout:30000});
-  const value={origins:[...new Set((data||[]).filter(row=>!isClientSession(row.origen_actual)).map(row=>normalizeMarketingOriginGroup(row.origen_actual)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))};
+  const value={origins:[...new Set([...(data||[]).filter(row=>!isClientSession(row.origen_actual)).map(row=>normalizeMarketingOriginGroup(row.origen_actual)).filter(Boolean),MARKETING_SIN_ORIGEN])].sort((a,b)=>a.localeCompare(b,'es'))};
   marketingOriginsCache={value,until:Date.now()+60000};return value;
 }
 async function getMarketingDashboard(filters){

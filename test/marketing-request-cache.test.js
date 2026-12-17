@@ -29,8 +29,9 @@ test('Marketing comparte la lectura de agendas y conserva el detalle y la export
   };
   const trace = {...agenda, id: 'traza-1', fecha_venta: '2026-11-12', calidad_lead: 'Calificado'};
   t.mock.method(axios, 'get', async (url, {params}) => {
-    if (!url.endsWith('/leads_raw')) return {data: []};
-    requests.push(params);
+    // SOL-261216-56: el detalle de agendas sale de agenda_metricas_leads (base de Agendas Totales).
+    if (!url.endsWith('/leads_raw') && !url.endsWith('/agenda_metricas_leads')) return {data: []};
+    requests.push({...params, source: url.split('/').pop()});
     const source = params.and.includes('created_time.gte.') ? trace : agenda;
     const rows = [source, {...source, id: 'csm-1', origen_actual: 'Sesión de cliente'}];
     return {data: rows.map(row => Object.fromEntries(
@@ -43,6 +44,7 @@ test('Marketing comparte la lectura de agendas y conserva el detalle y la export
 
   assert.equal(requests.length, 2);
   assert.equal(requests.filter(params => params.and.includes('fecha_agenda.gte.')).length, 1);
+  assert.equal(requests.find(params => params.and.includes('fecha_agenda.gte.')).source, 'agenda_metricas_leads');
   assert.equal(requests[0].select, requests[1].select);
   assert(!requests[0].select.includes('*'));
   assert(!requests[0].select.split(',').includes('extra'));
