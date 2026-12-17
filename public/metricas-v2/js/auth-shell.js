@@ -97,11 +97,28 @@
     return resolveTheme(storedTheme);
   }
 
+  // Las pantallas con fondo navy conservan su diseño oscuro como base (data-theme='dark')
+  // y el modo claro se logra con data-navy-light, que invierte la luminosidad por CSS.
+  function isNavyPage() {
+    return document.body?.classList.contains('premium-navy-background') === true
+      || document.body?.hasAttribute('data-dark-base') === true;
+  }
+
+  let userTheme = 'light';
+
   function applyTheme(theme) {
     const resolvedTheme = resolveTheme(theme);
-    const isDark = resolvedTheme === 'dark';
-    document.documentElement.dataset.theme = resolvedTheme;
-    document.body?.setAttribute('data-theme', resolvedTheme);
+    userTheme = resolvedTheme;
+    const navyLight = isNavyPage() && resolvedTheme === 'light';
+    if (navyLight) document.documentElement.dataset.navyLight = '1';
+    else delete document.documentElement.dataset.navyLight;
+    // Pantallas de base clara sin variante oscura propia: el modo oscuro se logra invirtiendo por CSS.
+    const lightInvert = document.body?.hasAttribute('data-light-base') === true && resolvedTheme === 'dark';
+    if (lightInvert) document.documentElement.dataset.lightInvert = '1';
+    else delete document.documentElement.dataset.lightInvert;
+    const isDark = (resolvedTheme === 'dark' && !lightInvert) || navyLight;
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    document.body?.setAttribute('data-theme', isDark ? 'dark' : 'light');
     document.body?.classList.toggle('theme-dark', isDark);
     document.body?.classList.toggle('mag-theme-dark', isDark && document.body.classList.contains('mag-view'));
     window.dispatchEvent(new CustomEvent('metricas:themechange', {
@@ -117,7 +134,7 @@
   }
 
   function getThemeToggleState() {
-    const currentTheme = resolveTheme(document.documentElement.dataset.theme);
+    const currentTheme = userTheme;
     const isDark = currentTheme === 'dark';
     return {
       currentTheme,

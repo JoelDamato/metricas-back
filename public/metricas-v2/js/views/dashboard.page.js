@@ -58,6 +58,16 @@
     { page: 'admin-usuarios.html', href: '/views/admin-usuarios.html', label: 'Usuarios y Permisos', description: 'Roles y accesos del sistema.', icon: 'users', roles: ['total'], permission: 'canManageUsers' }
   ];
 
+  // Accesos que ya están en el sidebar: no se repiten en las tarjetas de Navegación.
+  const SIDEBAR_PAGES = new Set([
+    'metricas.html',
+    'estado-contacto-comisiones.html',
+    'entrenamiento.html',
+    'tickets.html',
+    'herramientas.html',
+    'admin-usuarios.html'
+  ]);
+
   const CENTRAL_LINKED_PAGES = new Set([
     'agendas-totales.html',
     'agendas-ultimo-origen.html',
@@ -367,7 +377,8 @@
     const owner = String(user.email||'').toLowerCase()==='matirandazzo@gmail.com';
     const visible = QUICK_LINKS.map(item=>owner&&item.page==='area-comercial.html'?{...item,label:'Visión del negocio',description:'Todas las ventas y radar de ingresos.'}:item).filter((item) => (
       canOpen(item, user)
-      && (item.page === 'metricas.html' || !CENTRAL_LINKED_PAGES.has(item.page))
+      && !SIDEBAR_PAGES.has(item.page)
+      && !CENTRAL_LINKED_PAGES.has(item.page)
     ));
     const featuredPages = new Set(['metricas.html', 'carga-comprobantes.html', 'instructivos-externos', 'tickets.html']);
     const featured = visible.filter((item) => featuredPages.has(item.page));
