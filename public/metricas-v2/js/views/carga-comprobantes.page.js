@@ -1118,7 +1118,7 @@
     if (payload.tipo === 'Venta') {
       if (!payload.productName) warnings.push('Falta elegir el producto adquirido.');
       if (isClubSale && !payload.clubPriceKey) warnings.push('Falta elegir el precio de Club.');
-      if (!isPositiveNumber(payload.facturacionUsd)) warnings.push('La facturación USD debe ser mayor a cero.');
+      if (!isClubSale && !isPositiveNumber(payload.facturacionUsd)) warnings.push('La facturación USD debe ser mayor a cero.');
       if (!payload.cantidadPagos) warnings.push('Falta la cantidad de pagos.');
     }
 
