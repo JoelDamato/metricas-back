@@ -1316,8 +1316,32 @@ function buildRows({ normalized, config, lead, relatedSale, user, idFactory = ()
   };
 }
 
+let referenceRateCache = { value: 0, at: 0 };
+
+// El Club se carga en pesos: la persona no completa tasa de cambio. Para los
+// equivalentes en USD se usa el dólar blue venta del día (dolarapi).
+async function clubReferenceRate(options = {}) {
+  if (Number(options.clubReferenceRate) > 0) return Number(options.clubReferenceRate);
+  if (referenceRateCache.value > 0 && Date.now() - referenceRateCache.at < 10 * 60 * 1000) return referenceRateCache.value;
+  try {
+    const response = await axios.get('https://dolarapi.com/v1/dolares/blue', { timeout: 8000 });
+    const value = Number(response.data?.venta);
+    if (value > 0) {
+      referenceRateCache = { value, at: Date.now() };
+      return value;
+    }
+  } catch (_error) { /* cae al error de abajo o al último valor guardado */ }
+  if (referenceRateCache.value > 0) return referenceRateCache.value;
+  const error = new Error('No pude obtener la cotización del día para el Club. Probá de nuevo en un minuto.');
+  error.statusCode = 503;
+  throw error;
+}
+
 async function prepare(payload, user, options = {}) {
   assertOperationalAccess(user, options);
+  if (payload && payload.tipo === 'Venta' && normalizeText(payload.productName) === 'club') {
+    payload = { ...payload, tc: await clubReferenceRate(options) };
+  }
   const repository = options.repository || httpRepository;
   const configResult = options.config
     ? { ...validateConfig(options.config), migrationReady: true, source: 'test' }
