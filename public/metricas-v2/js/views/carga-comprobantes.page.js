@@ -597,7 +597,7 @@
     const baseReady = clientReady
       && Boolean(tipo)
       && Boolean(refs.medioPago.value)
-      && (isClubSale || isPositiveNumber(refs.tc.value))
+      && (isVenta || isPositiveNumber(refs.tc.value))
       && Boolean(refs.responsableVenta.value);
     const ventaReady = isVenta
       ? (
@@ -606,7 +606,8 @@
           && (isClubSale || Boolean(refs.cantidadPagos.value))
         )
       : true;
-    const cashReady = baseReady && (isClubSale
+    const tcReady = isClubSale || isPositiveNumber(refs.tc.value);
+    const cashReady = baseReady && tcReady && (isClubSale
       ? Number(selectedClubPrice?.amountArs) > 0
       : isPositiveNumber(refs.cashCollectedArs.value));
     const chequeCount = getChequeCount();
