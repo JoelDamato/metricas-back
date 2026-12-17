@@ -17,6 +17,7 @@ function webUrl(value,required=false){
 }
 function validate(kind,body){
   if(!body||typeof body!=='object'||Array.isArray(body))fail('Datos inválidos');
+  if(kind.startsWith('payment_'))return require('../payment-methods/validate').validate(kind,body);
   if(kind==='tutorials')return {title:text(body.title,'Título',160,true),area:text(body.area,'Área',100,true),description:text(body.description,'Descripción',4000),url:webUrl(body.url,true)};
   if(kind!=='team')fail('Sección no encontrada',404);
   const engagement=body.engagement||'team';
