@@ -219,6 +219,43 @@
  .slide[data-slide='acompanamiento'] .pillar p{margin-top:0}
 }
 
+
+/* SOL-261216-30 · ajustes de la reunión del 16/12 */
+@media(min-width:761px){body:not(.presenting) #slides{min-height:780px}body:not(.presenting) .slide{min-height:780px;height:780px}}
+.controls{position:sticky;bottom:0;z-index:30;background:var(--deep);padding:10px 14px;border-top:1px solid var(--line);margin-top:auto}
+.route{height:190px;margin:2px 0 46px}
+.slide[data-slide='destino'] .slide-inner{padding-top:30px;padding-bottom:24px}
+.slide[data-slide='destino'] h2{font-size:clamp(34px,3.4vw,54px)}
+.slide[data-slide='destino'] .lead{margin:4px 0 6px;font-size:1.02rem}
+.slide[data-slide='destino'] .hint{margin:0 0 6px}
+.slide[data-slide='destino'] .doors{margin-top:6px}
+.slide[data-slide='destino'] .small-note{margin:8px 0 0}
+.flow .node{font-size:1.02rem}
+.flow .node.mini{background:transparent;color:#cfe0ff;border:1px dashed #9ce8f566;font-weight:600;font-size:.8rem;padding:8px 8px}
+.flow .node.mini small{color:#9ce8f5;border-color:#9ce8f533;font-size:.66rem}
+.slide[data-slide='beneficio'] .slide-inner{display:flex;align-items:center;justify-content:center;text-align:center;min-height:540px}
+.slide[data-slide='beneficio'] h2{max-width:1000px;margin:0 auto;text-align:center;text-transform:none;font-size:clamp(46px,5.8vw,96px);line-height:1.08}
+.slide[data-slide='beneficio'] h2:after{display:none}
+.slide[data-slide='bono'] .commercial{color:#fff}
+.slide[data-slide='bono'] .commercial h2{color:#fff}
+.slide[data-slide='bono'] .commercial h2:after{display:block;margin:13px auto 0}
+.slide[data-slide='bono'] .commercial-subtitle,.slide[data-slide='bono'] .bonus-detail{color:#e5f4fa}
+.slide[data-slide='bono'] .bonus-months b{color:var(--cyan)}
+.slide[data-slide='bono'] .bonus-months p{color:#fff}
+.slide[data-slide='bono'] .offer-note{color:var(--muted)}
+.slide[data-slide='bono'] .original-signature{color:#fff}
+.cases-top{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+.cases-top button{all:unset;cursor:pointer;border:1px solid #9ce8f555;color:#dff6fb;border-radius:999px;padding:6px 14px;font-size:.82rem}
+.cases-top button.on{background:var(--cyan);color:#071426;font-weight:800;border-color:var(--cyan)}
+.cases-top button:focus-visible{outline:2px solid #fff}
+.cases-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,380px));gap:16px;margin-top:6px}
+.case-card{background:#0b1a30;border:1px solid #ffffff1c;border-top:4px solid var(--cyan);border-radius:12px;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.case-card img{display:block;width:100%;height:150px;object-fit:cover}
+.case-card .cc-b{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.case-card h3{margin:0;font-size:1.15rem;color:#fff}
+.case-card .cc-tags{display:flex;flex-wrap:wrap;gap:6px}.case-card .cc-tags span{font-size:.7rem;border:1px solid #9ce8f555;color:var(--cyan);border-radius:999px;padding:2px 10px}
+.case-card p{margin:0;color:#c5d3e6;font-size:.92rem;line-height:1.45}.case-card p b{display:block;color:var(--cyan);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.case-card .case-link{margin-top:auto;align-self:flex-start}
 </style><style id="tools-integration">
 .tools-return{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;color:var(--muted);font-size:.8rem;text-decoration:none}
 .tools-return:hover{color:var(--cyan)}
@@ -266,8 +303,8 @@ function closeCaseVideo(){
  caseVideoPlayer.replaceChildren();
  caseVideoDialog.close();
 }
-function openCaseVideo(){
- const url=sectors[cfg.sector].video?.trim();
+function openCaseVideo(src){
+ const url=(src||sectors[cfg.sector].video||'').trim();
  if(!url||caseVideoDialog.open)return;
  const youtube=url.startsWith('https://www.youtube-nocookie.com/embed/')||url.startsWith('https://www.youtube.com/embed/');
  const player=document.createElement(youtube?'iframe':'video');
@@ -297,12 +334,12 @@ document.addEventListener('click',e=>{
 });
 function render(){
  closeCaseVideo();
- const s=sectors[cfg.sector],priority=priorities[cfg.priority],company=cfg.company||'Tu negocio',full=cfg.program==='meg',old=slides[index]?.id;
+ const s=sectors[cfg.sector],full=cfg.program==='meg',priority=priorities[full?cfg.priority:'costos'],company=cfg.company||'Tu negocio',old=slides[index]?.id;
  const heading=full?'<span class="cover-method">MÉTODO</span>ACELERADOR<br><span class="cover-bottom">DE <strong>GANANCIAS</strong></span>':'Un sistema de costos.<br><strong>Precios rentables.</strong>';
  slides=[slide('inicio','El punto de partida',`<div class="hero-copy"><p class="eyebrow">${full?'MÉTODO ACELERADOR DE GANANCIAS':'SISTEMA DE COSTOS RENTABLES'}</p><span class="pill">${esc(s.label)} · ${esc(company)}</span><h1>${full?`<span>${heading}</span><img src="${coverLogoSrc}" alt="Método Acelerador de Ganancias" hidden onload="this.previousElementSibling.hidden=true;this.hidden=false">`:heading}</h1><p class="lead">${full?'Profesionalizar las finanzas de tu empresa y hacerla entre un 5% y un 15% más rentable':'Conocé tus costos y construí precios que dejen rentabilidad en '+esc(s.short)+'.'}</p><div class="hero-signature">Una propuesta para <strong>${esc(company)}</strong><br>Por Matías Randazzo</div></div><div class="hero-visual">${photo(s,'hero-image')}<div class="photo-caption"><span>PENSADO PARA TU ACTIVIDAD</span><p>${esc(s.caption)}</p></div></div>`,'hero'),
- slide('diagnostico','Tu negocio, hoy',`<div class="slide-inner"><p class="eyebrow">TU NEGOCIO, HOY</p><div class="split"><div><h2>¿Dónde está parada tu empresa hoy?</h2><p class="lead">Antes de hablar del programa, hablemos de ${esc(company)}.</p><p class="context-detail">${esc(cfg.description||s.focus)}</p>${photo(s,'photo')}</div><div>${s.questions.map((q,i)=>`<div class="question ${i===priority.question?'priority-question':''}"><small>${i===priority.question?'PRIORIDAD · ':''}${['COSTOS Y PRECIOS','RESULTADO ECONÓMICO','RESULTADO FINANCIERO'][i]}</small>${esc(q)}</div>`).join('')}</div></div></div>`),
+ slide('diagnostico','Tu negocio, hoy',`<div class="slide-inner"><p class="eyebrow">TU NEGOCIO, HOY</p><div class="split"><div><h2>¿Dónde está parada tu empresa hoy?</h2><p class="lead">Antes de hablar del programa, hablemos de ${esc(company)}.</p><p class="context-detail">${esc(cfg.description||(full?s.focus:'Costos claros y precios rentables para '+s.short+'.'))}</p>${photo(s,'photo')}</div><div>${s.questions.filter((q,i)=>full||i===0).map((q,i)=>`<div class="question ${i===priority.question?'priority-question':''}"><small>${i===priority.question?'PRIORIDAD · ':''}${['COSTOS Y PRECIOS','RESULTADO ECONÓMICO','RESULTADO FINANCIERO'][i]}</small>${esc(q)}</div>`).join('')}</div></div></div>`),
  slide('matias','Quién te acompaña',`<div class="slide-inner"><div class="split"><div><p class="eyebrow">QUIÉN TE ACOMPAÑA</p><h2>Matías Randazzo</h2><p class="lead">Licenciado en Administración. Especialista en Costos y Gestión Empresarial. Consultor y asesor de emprendedores.</p>${list(['Exdocente de UBA y UCES.','Fundador del Club del Costo y del Método MEG.','Capacitación y consultoría aplicadas al negocio.'],true)}<p class="lead"><strong>Más de 500 pymes</strong></p></div><img class="photo portrait" src="${coverLogoSrc.replace('meg-logo-oficial.png','meg-matias-escenario.jpg')}" alt="Matías Randazzo en un evento" loading="lazy"></div></div>`),
- slide('pilares',full?'Los tres pilares':'El foco del programa',`<div class="slide-inner"><p class="eyebrow">${full?'UN MISMO NEGOCIO. TRES MIRADAS.':'EL PRIMER PASO PARA PROFESIONALIZARTE'}</p><h2>${full?'VAMOS A TRABAJAR EN<br><em>3 PILARES FUNDAMENTALES</em>':'Costos claros.<br><em>Precios con fundamento.</em>'}</h2><p class="lead">${esc(s.focus)}</p><div class="focus-line"><span>POR DÓNDE EMPEZAR EN ${esc(cfg.company?company.toUpperCase():'TU NEGOCIO')}</span>${esc(priority.action)}</div><div class="three">${(full?[['$','Costos y precios','Saber cuánto cuesta lo que vendés y qué margen deja.'],['%','Resultado económico','Entender cuánto gana realmente tu empresa.'],['≈','Resultado financiero','Ver dónde está la plata y anticipar lo que viene.']]:[['$','Estructura de costos',s.costs.join(', ')+'.'],['%','Precios rentables','Evaluar precios, comisiones, descuentos y contribución.'],['✓','Aplicación','Llevar la metodología a los números de tu empresa.']]).map(x=>`<article class="pillar"><span class="symbol" aria-hidden="true">${x[0]}</span><h3>${x[1]}</h3><p>${esc(x[2])}</p></article>`).join('')}</div></div>`),
+ slide('pilares',full?'Los tres pilares':'El foco del programa',`<div class="slide-inner"><p class="eyebrow">${full?'UN MISMO NEGOCIO. TRES MIRADAS.':'EL PRIMER PASO PARA PROFESIONALIZARTE'}</p><h2>${full?'VAMOS A TRABAJAR EN<br><em>3 PILARES FUNDAMENTALES</em>':'Costos claros.<br><em>Precios con fundamento.</em>'}</h2><p class="lead">${esc(full?s.focus:'Costos claros y precios rentables para '+s.short+'.')}</p><div class="focus-line"><span>POR DÓNDE EMPEZAR EN ${esc(cfg.company?company.toUpperCase():'TU NEGOCIO')}</span>${esc(priority.action)}</div><div class="three">${(full?[['$','Costos y precios','Saber cuánto cuesta lo que vendés y qué margen deja.'],['%','Resultado económico','Entender cuánto gana realmente tu empresa.'],['≈','Resultado financiero','Ver dónde está la plata y anticipar lo que viene.']]:[['$','Estructura de costos',s.costs.join(', ')+'.'],['%','Precios rentables','Evaluar precios, comisiones, descuentos y contribución.'],['✓','Aplicación','Llevar la metodología a los números de tu empresa.']]).map(x=>`<article class="pillar"><span class="symbol" aria-hidden="true">${x[0]}</span><h3>${x[1]}</h3><p>${esc(x[2])}</p></article>`).join('')}</div></div>`),
   slide('costos','Costos y precios',`<div class="slide-inner"><div class="pdf-l"><h2>Estructura de costos y precios</h2><p class="q">${esc(s.costQuestion||'¿Conocés la rentabilidad de cada uno de tus productos al detalle?')}</p>${list(full?['Costos de cada producto / servicio','Precios que sean rentables','Correcto tratamiento de IVA','Comisiones, costos financieros','Matriz de rentabilidad','Semáforo de precios']:s.costs)}</div></div>`)];
  if(full)slides.push(
   slide('economia','Resultado económico',`<div class="slide-inner"><div class="pdf-l"><h2>Resultados económicos</h2><p class="q">¿Conocés la rentabilidad real de tu empresa?</p>${list(['Rentabilidad real','Indicadores de gestión','Punto de equilibrio','Toma de decisiones para incremento de rentabilidad'])}<p class="small-note">Es un objetivo de trabajo: el resultado depende de la situación y de la implementación de cada negocio.</p></div></div>`),
@@ -312,22 +349,22 @@ function render(){
    <p class="eyebrow">MÉTODO DE TRABAJO · FORMATO HÍBRIDO DE CAPACITACIÓN Y CONSULTORÍA</p>
    <h2>Tu camino, <em>de punta a punta</em></h2>
    <div class="flow">
-    <div class="node diag">Diagnóstico inicial<small>Sesión 1 a 1</small></div><span class="arrow">→</span>
+    <div class="node mini">Diagnóstico inicial<small>Sesión 1 a 1</small></div><span class="arrow">→</span>
     <div class="node">Productividad</div><span class="arrow">→</span>
     <div class="node">Costos y precios<small>Auditoría de costos · 1 a 1</small></div><span class="arrow">→</span>
     <div class="node">EERR económico<small>Gestión económica · 1 a 1</small></div><span class="arrow">→</span>
-    <div class="node diag">Diagnóstico intermedio<small>Sesión 1 a 1</small></div>
+    <div class="node mini">Diagnóstico intermedio<small>Sesión 1 a 1</small></div>
    </div>
    <div class="flow">
     <div class="node">EERR económico · parte 2</div><span class="arrow">→</span>
     <div class="node">Presupuesto económico</div><span class="arrow">→</span>
     <div class="node">Análisis financieros<small>Sesión financiera · 1 a 1</small></div><span class="arrow">→</span>
     <div class="node">A puro cashflow<small>Sesión cashflow · 1 a 1</small></div><span class="arrow">→</span>
-    <div class="node diag">Diagnóstico final<small>Sesión 1 a 1</small></div>
+    <div class="node mini">Diagnóstico final<small>Sesión 1 a 1</small></div>
    </div>
    <div class="flow-row"><span class="label">COMPLEMENTOS</span><span class="tag">El equipo de tus sueños</span><span class="tag">Plan de marketing y embudos</span><span class="tag">Herramientas de ventas</span></div>
-   <div class="flow-row"><span class="label">TE ACOMPAÑAMOS</span><span class="tag">APP MEG</span><span class="tag">Grupo diario y correo electrónico diario</span><span class="tag">WhatsApp: comunidad (abierto) y canal de avisos (cerrado)</span></div>
-   <p class="small-note">Total: 4 sesiones 1 a 1 de consultoría en pilares clave y 3 diagnósticos (inicial, intermedio y final), también 1 a 1.</p>
+   <div class="flow-row"><span class="label">TE ACOMPAÑAMOS</span><span class="tag">APP MEG</span><span class="tag">Acompañamiento diario</span></div>
+   <p class="small-note">Total: 4 sesiones 1 a 1 de consultoría en pilares clave, más 3 diagnósticos 1 a 1.</p>
   </div>`),
   slide('diagnostico-inicial','Diagnóstico inicial 1 a 1',`<div class="slide-inner">
    <p class="eyebrow">Método de trabajo · Primer paso</p>
@@ -367,7 +404,6 @@ function render(){
    <span style="--c:#5fd4f4">Acompañamiento como consultores durante 6 meses</span>
    <span style="--c:#ff8a3d">Bonus extras de acción rápida</span>
    <span style="--c:#2ad07f">Garantía del 200% por contrato</span>
-   <span style="--c:#a78bfa">Comunidad de WhatsApp (abierto) y canal de avisos (cerrado)</span>
   </div>
  </div>`));
  if(full)slides.push(slide('consultorias','Consultorías',`<div class="slide-inner">
@@ -381,26 +417,30 @@ function render(){
   </div>
   <p class="focus-line"><span>VIERNES POR MEDIO · 14 A 15:30 HS</span>Estrategia digital con Nahuel Randazzo (experto en marketing y procesos comerciales) y coaching empresarial con Enzo Chiapello.</p>
  </div>`));
- if(cfg.showCase&&s.caseDesc)slides.push(slide('caso','Un caso cercano',`<div class="slide-inner">
-  <p class="eyebrow">TESTIMONIO · ${esc(s.label)}</p>
-  <div class="split"><div>
-   <h2>Un caso de tu rubro</h2>
-   <h3>${esc(s.caseName)}</h3>
-   <p class="lead">${esc(s.caseDesc)}</p>
-   ${s.video?.trim()?'<button type="button" id="open-case-video" class="case-link">Ver testimonio</button>':'<p class="small-note">Testimonio en video próximamente.</p>'}
-  </div><img class="case-image" src="${embeddedImages[s.caseImage]}" alt="${esc(s.caseName)} en conversación con Matías Randazzo"></div>
+ if(full&&cfg.showCase){
+  const rubros=Object.entries(sectors).filter(([k])=>k!=='otro');
+  const caseList=x=>(x.cases&&x.cases.length?x.cases:(x.caseDesc?[{name:x.caseName,desc:x.caseDesc,image:x.caseImage,video:x.video}]:[]));
+  const list_=caseList(s);
+  const card_=c=>`<article class="case-card">${c.image&&embeddedImages[c.image]?`<img src="${embeddedImages[c.image]}" alt="${esc(c.name)}" loading="lazy">`:''}<div class="cc-b"><h3>${esc(c.name)}</h3><div class="cc-tags"><span>${esc(s.label)}</span>${c.size?`<span>${esc(c.size)}</span>`:''}${c.mode?`<span>${esc(c.mode)}</span>`:''}</div>${c.before?`<p><b>Situación inicial</b>${esc(c.before)}</p>`:''}${c.help?`<p><b>¿En qué lo ayudamos?</b>${esc(c.help)}</p>`:''}${c.results?`<p><b>¿Qué resultados obtuvo?</b>${esc(c.results)}</p>`:''}${!c.before&&!c.help&&!c.results&&c.desc?`<p>${esc(c.desc)}</p>`:''}${c.video&&c.video.trim()?`<button type="button" class="case-link" data-case-video="${esc(c.video)}">Ver video (opcional)</button>`:''}</div></article>`;
+  if(list_.length)slides.push(slide('caso','Casos de éxito',`<div class="slide-inner">
+  <p class="eyebrow">CASOS DE ÉXITO · ELEGÍ EL MÁS CERCANO</p>
+  <h2>Casos de tu rubro</h2>
+  <div class="cases-top" role="group" aria-label="Rubro de los casos">${rubros.map(([k,v])=>`<button type="button" data-case-sector="${k}" class="${k===cfg.sector||(cfg.sector==='otro'&&k==='servicios')?'on':''}">${esc(v.label)}</button>`).join('')}</div>
+  <div class="cases-grid">${list_.map(card_).join('')}</div>
  </div>`));
+ }
  if(full&&cfg.guarantee)slides.push(slide('garantia','Compromiso y garantía',`<div class="slide-inner guarantee"><p class="eyebrow">Garantía por contrato</p><div class="metric">200%</div><h2>Si aplicás y no tenés resultados,<br><em>te devuelvo el total de la inversión x 2</em></h2><p class="lead">Nuestro compromiso con vos: si trabajás el método, el riesgo lo asumimos nosotros.</p><p class="g-cond">Siempre y cuando se comprueben avances semanales mediante la presentación de progresos vía correo electrónico.</p><button type="button" class="cta" data-go-slide="inversion">Quiero sumarme →</button></div>`));
  const proposalQuery=new URLSearchParams({company:cfg.company||'',base:String(full?cfg.megPrice:cfg.costPrice),program:cfg.program});
  slides.push(
   slide('beneficio','Beneficio para tu empresa',`<div class="slide-inner closing">
-   <h2>¿En qué creés que este programa te podría beneficiar?</h2>
-   <p class="lead">Contanos qué te gustaría lograr: lo armamos juntos, paso a paso.</p>
+   <h2>¿En qué creés que el programa te puede beneficiar?</h2>
   </div>`),
   slide('inversion','Inversión y cierre',`<div class="closing-quote"><iframe id="closing-quote" title="Propuesta comercial y cierre" src="/views/propuesta-meg.html?${esc(proposalQuery.toString())}" allow="clipboard-write"></iframe></div>`));
- if(full&&cfg.bonus)slides.push(slide('bono','Bono adicional',`<div class="slide-inner commercial"><h2>BONO DE ACCIÓN RÁPIDA</h2><p class="commercial-subtitle">Más tiempo para aplicar el método.</p><div class="bonus-months"><div><b>2</b><p>meses más<br>de programa.</p></div><div><b>2</b><p>meses más<br>de APP MEG.</p></div></div><p class="bonus-detail">Se suman a los 6 meses de la propuesta MEG.</p><p class="offer-note">Beneficio por acción rápida, sujeto a las condiciones de la propuesta.</p><div class="original-signature">Matías<br><span>Randazzo</span></div></div>`,'light original-offer'));
+ if(full&&cfg.bonus)slides.push(slide('bono','Bono adicional',`<div class="slide-inner commercial"><h2>BONO DE ACCIÓN RÁPIDA</h2><p class="commercial-subtitle">Más tiempo para aplicar el método.</p><div class="bonus-months"><div><b>2</b><p>meses más<br>de programa.</p></div><div><b>2</b><p>meses más<br>de APP MEG.</p></div></div><p class="bonus-detail">Se suman a los 6 meses de la propuesta MEG.</p><p class="offer-note">Beneficio por acción rápida, sujeto a las condiciones de la propuesta.</p><div class="original-signature">Matías<br><span>Randazzo</span></div></div>`,'original-offer'));
  slides.push(
  slide('cierre','La conversación sigue',`<div class="slide-inner closing"><img class="closing-photo" src="${embeddedImages.matias}" alt="Matías Randazzo"><p class="eyebrow">${esc(company)}</p><h2>¿Qué cambiaría si<br><em>decidieras con claridad?</em></h2><p class="lead">${esc(s.focus)}</p><div class="note-box"><strong>El primer foco: ${esc(priority.label.toLowerCase())}.</strong><br>${esc(priority.action)}<br>Conversemos sobre cómo aplicarlo en ${esc(company)}.</div><button type="button" class="cta" data-go-slide="inversion">Sumate al MEG →</button><div class="hero-signature">Método MEG · <strong>Matías Randazzo</strong></div></div>`));
+ slides=slides.filter(x=>x.id!=='cierre');
+ if(!full){const a=slides.findIndex(x=>x.id==='diagnostico'),b=slides.findIndex(x=>x.id==='matias');if(a>-1&&b>a)[slides[a],slides[b]]=[slides[b],slides[a]];slides=slides.filter(x=>!['mapa','acompanamiento','caso'].includes(x.id));}
  slides.forEach(s=>{if(s.id==='pilares'||s.id==='garantia'||s.id==='compromiso')s.html=s.html.replace('class="slide ','class="slide blue ');});
 if(full){const stops=[['costos','Costos y precios','Primeras 2 semanas','costos'],['economia','Resultado económico','Alrededor de 4 semanas','economia'],['caja','Resultado financiero','Alrededor de 7 semanas','finanzas']];
   const doorItems={costos:s.costs,economia:['Rentabilidad real del negocio','Indicadores de gestión','Punto de equilibrio','Decisiones para mejorar la rentabilidad'],caja:['Cobros pendientes, acreditaciones y pagos','Separación entre finanzas personales y del negocio','Fondo de seguridad y cash flow proyectado']};
@@ -446,7 +486,7 @@ function animateSlide(){const active=document.querySelector('.slide.active');act
 function notify(t){$('toast').textContent=t;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
 function persist(){try{localStorage.setItem(key,JSON.stringify(cfg));$('saved').textContent='Configuración guardada en este navegador';}catch{$('saved').textContent='Cambios guardados solo para esta sesión';}}
 const opts=Object.entries(sectors).map(([k,s])=>`<option value="${k}">${s.label}</option>`).join('');$('quick-sector').innerHTML=opts;$('sector').innerHTML=opts;
-$('slides').onclick=e=>{if(e.target.id==='open-case-video')openCaseVideo();};
+$('slides').onclick=e=>{const v=e.target.closest('[data-case-video]');if(v){openCaseVideo(v.dataset.caseVideo);return;}const b=e.target.closest('[data-case-sector]');if(b){cfg.sector=b.dataset.caseSector;persist();render();}};
 $('close-case-video').onclick=closeCaseVideo;
 caseVideoDialog.oncancel=e=>{e.preventDefault();closeCaseVideo();};
 $('nav').onclick=e=>{const b=e.target.closest('[data-index]');if(b)show(Number(b.dataset.index));};$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);

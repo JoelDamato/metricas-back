@@ -64,5 +64,6 @@ body.commercial-objectives{margin:0;background:#f6f8fc;color:#071730;font-family
  #co-detail-dialog .co-scroll{overflow-x:auto}
 }
 
+.co-buy{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}.co-buy-yes{background:#e3f6e8;color:#12663a}.co-buy-no{background:#eef1f5;color:#4a5b70}
 .co-rates .co-cash-card{border-top-color:#0b8564;background:#f3fbf8}.co-cash-card .co-label,.co-cash-card .co-number{color:#09644d}.co-cash-card .co-meta{color:#466b60}
 @media(max-width:600px){.co-rates .co-cash-card{grid-column:1/-1}}
