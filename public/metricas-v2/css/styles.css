@@ -6648,6 +6648,28 @@ body.dashboard-personal-page.dashboard-effects-ready .dashboard-personal-hero {
   font-size: 0.72rem;
 }
 
+.comisiones-sheet-table th:nth-child(1),
+.comisiones-sheet-table td:nth-child(1) {
+  width: 230px;
+  min-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.comisiones-sheet-table td:nth-child(1) .comisiones-sheet-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.comisiones-sheet-table th:nth-child(2),
+.comisiones-sheet-table td:nth-child(2) {
+  width: 72px;
+  text-align: center;
+}
+
 .comisiones-sheet-table th:nth-child(3),
 .comisiones-sheet-table td:nth-child(3),
 .comisiones-sheet-table th:nth-child(4),
