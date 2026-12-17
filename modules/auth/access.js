@@ -518,12 +518,16 @@ function canAccessPageForUser(user, pageName) {
   // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
+  // Los setters operan comprobantes aunque conserven el perfil de capacitación.
+  if (['carga-comprobantes.html', 'mis-comprobantes.html'].includes(pageName)) {
+    return ['total', 'comercial', 'csm'].includes(user?.role)
+      && (!isTrainingOnlyUser(user) || Boolean(require('../retargeting/router').setterDe(user)));
+  }
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
-  // Cargar y ver comprobantes propios: todos los usuarios con sesión (SOL-261216-42), sin importar rol ni override.
-  if (['carga-comprobantes.html', 'mis-comprobantes.html', 'medios-de-pago.html'].includes(pageName)) return ['total', 'comercial', 'csm'].includes(user?.role);
+  if (pageName === 'medios-de-pago.html') return ['total', 'comercial', 'csm'].includes(user?.role);
   // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
@@ -656,6 +660,9 @@ function canAccessFeatureForUser(user, featureName, options = {}) {
 function getUserPermissions(user) {
   const override = getUserAccessOverride(user);
   const allowedPages = override ? new Set(override.allowedPages) : null;
+  for (const page of ['carga-comprobantes.html', 'mis-comprobantes.html']) {
+    if (allowedPages && canAccessPageForUser(user, page)) allowedPages.add(page);
+  }
   if (allowedPages && canAccessPageForUser(user, 'objetivos-comerciales.html')) { allowedPages.add('objetivos-comerciales.html'); allowedPages.add('reporte-closers-periodo.html'); }
   if (allowedPages && canAccessPageForUser(user, 'presentacion.html')) allowedPages.add('presentacion.html');
   if (allowedPages && canAccessPageForUser(user, 'propuesta-meg.html')) allowedPages.add('propuesta-meg.html');
