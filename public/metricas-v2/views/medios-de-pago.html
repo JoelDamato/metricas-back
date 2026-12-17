@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medios de pago | Métricas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/styles.css?v=20261009-release-1" />
+    <link rel="stylesheet" href="/css/medios-de-pago.css?v=20261217-1" />
+    <script defer src="/js/auth-shell.js?v=20261009-release-1"></script>
+    <script defer src="/js/views/medios-de-pago.page.js?v=20261217-1"></script>
+  </head>
+  <body class="premium-navy-background">
+    <main class="container">
+      <div class="pm" id="pm">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Recursos · Closers</div>
+            <h1>Medios de pago</h1>
+            <p>Cuentas propias, financieras, links de pago y el Club del Costo en un solo lugar. Buscá, copiá los datos y resolvé dudas sin salir de la venta.</p>
+          </div>
+          <div class="admin-only"><button class="btn" id="bNew" type="button">+ Agregar cuenta o link de pago</button><div class="admin-note">Solo administración</div></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="s1">0</b><span>Cuentas propias</span></div>
+          <div class="stat"><b id="s2">0</b><span>Financieras activas</span></div>
+          <div class="stat"><b id="s3">0</b><span>Links de pago</span></div>
+          <div class="stat"><b id="s4">—</b><span>Último cambio</span></div>
+        </div>
+        <div class="search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9db4d6" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" placeholder="Buscar: alias, CBU, financiera, link, cuotas, factura, eCheq…" autocomplete="off">
+          <kbd>/</kbd>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="status" id="status" role="status"></div>
+
+        <section data-k="req"><h2 class="sec">Todo comprobante debe tener</h2>
+          <div class="req"><div><b>📅</b>Fecha</div><div><b>$</b>Importe</div><div><b>#</b>Número de operación</div><div><b>👤</b>Nombre de origen / CUIT</div><div><b>🏦</b>Cuenta destino o beneficiario</div></div>
+          <div class="warn">⚠ Si el CUIT o el nombre de quien transfiere no figura en el comprobante, pedíselo al cliente. Todo pago con factura suma 21% de IVA: avisale antes.</div>
+        </section>
+        <section data-k="own"><h2 class="sec">Cuentas propias</h2><div class="grid" id="own"></div></section>
+        <section data-k="fin"><h2 class="sec">Financieras</h2><div class="grid" id="fin"></div></section>
+        <section data-k="link"><h2 class="sec">Links de pago</h2><div class="grid" id="link"></div></section>
+        <section data-k="club"><h2 class="sec">Club del Costo</h2>
+          <div class="club">
+            <span class="badge b-club">Sección aparte</span>
+            <h3>Suscripción mensual al Club</h3>
+            <div class="sub">El pago se debita automáticamente cada mes. Requisitos y pasos distintos a los programas.</div>
+            <div class="club-grid" id="clubGrid"></div>
+            <h2 class="sec" style="margin-top:22px">Si el cliente no recibió el mail de bienvenida</h2>
+            <ol class="steps"><li>Que ingrese a la página de registro del Club.</li><li>Que cargue el <b>mail de Mercado Pago</b> con el que pagó.</li><li>Que complete sus datos y elija el mail con el que quiere entrar.</li><li>Le llega el mail de bienvenida con los accesos.</li></ol>
+            <div class="warn">⚠ Si crea el usuario a mano, queda sin vincular al pago y no se activa. En ese caso pasale a administración el comprobante con N° de operación y el mail elegido.</div>
+          </div>
+        </section>
+        <section data-k="faq"><h2 class="sec">Dudas frecuentes</h2>
+          <div class="secbar admin-only flex" style="margin:-4px 0 12px"><span style="color:var(--mut);font-size:.82rem">Cargá las dudas nuevas del equipo con su respuesta y quitá las que ya no valen.</span><button class="btn" id="bFaq" type="button">+ Agregar duda</button></div>
+          <div class="faq" id="faq"></div></section>
+        <div class="empty" id="empty"><b>No encontramos nada con esa búsqueda.</b><br>Probá con otra palabra o escribile a administración.</div>
+
+        <div class="modal" id="mChange"><div class="mbox alert">
+          <div class="ic">🚨</div><div class="imp">⚠ IMPORTANTE</div>
+          <h2 id="chTitle"></h2>
+          <p>Ya está <b>actualizado en el sistema</b>. Usá solo los datos nuevos. <b style="color:#fff">Los fondos que ingresen a la cuenta dada de baja no se pueden recuperar.</b></p>
+          <div class="diff" id="chDiff"></div>
+          <div class="warn" style="margin:0 0 16px">Si algún cliente tiene un pago pendiente, avisale del cambio antes de que transfiera.</div>
+          <div class="acts"><button class="btn ghost" id="mCl2" type="button">Ver la cuenta nueva</button><button class="btn" id="mCl" type="button">Entendido</button></div>
+        </div></div>
+
+        <div class="modal" id="mItem"><div class="mbox" style="border-color:var(--line)">
+          <div class="ic">✏️</div><h2 id="itT">Editar cuenta</h2>
+          <form id="itForm">
+            <label class="field">Tipo<select name="section"><option value="own">Cuenta propia</option><option value="fin">Financiera</option><option value="link">Link de pago</option><option value="club">Club del Costo (enlace)</option></select></label>
+            <label class="field">Nombre<input type="text" name="name" required maxlength="160"></label>
+            <label class="field">Subtítulo (opcional)<input type="text" name="sub" maxlength="200" placeholder="Ej: Solo transferencias"></label>
+            <label class="field">Datos (uno por línea: Titular: Nombre)<textarea name="rows" required placeholder="Titular: …&#10;CBU: …&#10;Alias: …&#10;CUIT: …"></textarea></label>
+            <label class="field">Etiquetas (separadas por coma, ej: SOLO TRANSFERENCIAS, CHEQUES)<input type="text" name="tags" maxlength="200"></label>
+            <label class="field">Quiénes la usan (opcional)<input type="text" name="who" maxlength="200"></label>
+            <label class="field">Texto aclaratorio (opcional)<textarea name="note" maxlength="1500" style="min-height:70px"></textarea></label>
+            <label class="field">Advertencia (opcional)<textarea name="warn" maxlength="1500" style="min-height:70px"></textarea></label>
+            <label class="field">% que se descuenta de la comisión (solo links, opcional)<input type="number" name="pct" min="0" max="100" step="0.1"></label>
+            <label class="field">Iniciales del logo<input type="text" name="logo" maxlength="3"></label>
+            <label class="field">Color<input type="text" name="color" maxlength="7" placeholder="#3589ff"></label>
+            <label class="field inline"><input type="checkbox" name="priority"> Marcar como PRIORIDAD</label>
+            <label class="field inline"><input type="checkbox" name="baja"> Dada de baja</label>
+            <label class="field">Fecha de baja<input type="date" name="bajaDate"></label>
+            <label class="field inline"><input type="checkbox" name="notice"> Mostrar cartel “Cambió la cuenta” a los closers (aparece al entrar)</label>
+            <label class="field">Mensaje extra del cartel (opcional)<input type="text" name="noticeMsg" maxlength="600"></label>
+            <div class="status" id="itStatus" role="alert"></div>
+            <div class="acts"><button class="btn ghost" id="itCl" type="button">Cancelar</button><button class="btn" id="itOk" type="submit">Guardar</button></div>
+          </form>
+        </div></div>
+
+        <div class="modal" id="mFaq"><div class="mbox" style="border-color:var(--line)">
+          <div class="ic">💬</div><h2 id="faqT">Agregar duda</h2>
+          <p>Escribí la pregunta como la haría el closer y la respuesta lista para usar. Queda buscable al instante.</p>
+          <label class="field">Pregunta<input type="text" id="faqQ" maxlength="300"></label>
+          <label class="field">Respuesta<textarea id="faqA" maxlength="4000"></textarea></label>
+          <div class="status" id="faqStatus" role="alert"></div>
+          <div class="acts"><button class="btn ghost" id="faqCl" type="button">Cancelar</button><button class="btn" id="faqOk" type="button">Guardar duda</button></div>
+        </div></div>
+      </div>
+    </main>
+  </body>
+</html>

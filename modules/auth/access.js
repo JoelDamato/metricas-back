@@ -40,6 +40,7 @@ const PAGE_ROLE_ACCESS = {
   'comprobantes.html': ['total', 'comercial', 'csm'],
   'carga-comprobantes.html': ['total', 'comercial', 'csm'],
   'mis-comprobantes.html': ['total', 'comercial', 'csm'],
+  'medios-de-pago.html': ['total', 'comercial', 'csm'],
   'estado-contacto-comisiones.html': ['total', 'comercial', 'csm'],
   'csm-tiempo.html': ['total', 'csm'],
   'csm-situacion.html': ['total', 'csm'],
@@ -199,6 +200,7 @@ const USER_ACCESS_OVERRIDES = {
       'comprobantes.html',
       'carga-comprobantes.html',
       'mis-comprobantes.html',
+      'medios-de-pago.html',
       'estado-contacto-comisiones.html',
       'area-comercial.html'
     ]),
@@ -231,7 +233,8 @@ const USER_ACCESS_OVERRIDES = {
       'csm-renovaciones.html',
       'comprobantes.html',
       'carga-comprobantes.html',
-      'mis-comprobantes.html'
+      'mis-comprobantes.html',
+      'medios-de-pago.html'
     ]),
     allowedResources: new Set([
       'csm',
@@ -271,6 +274,7 @@ const USER_ACCESS_OVERRIDES = {
       'comprobantes.html',
       'carga-comprobantes.html',
       'mis-comprobantes.html',
+      'medios-de-pago.html',
       'area-comercial.html',
       'herramientas.html',
       'generador-params.html'
@@ -519,7 +523,7 @@ function canAccessPageForUser(user, pageName) {
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
   // Cargar y ver comprobantes propios: todos los usuarios con sesión (SOL-261216-42), sin importar rol ni override.
-  if (['carga-comprobantes.html', 'mis-comprobantes.html'].includes(pageName)) return ['total', 'comercial', 'csm'].includes(user?.role);
+  if (['carga-comprobantes.html', 'mis-comprobantes.html', 'medios-de-pago.html'].includes(pageName)) return ['total', 'comercial', 'csm'].includes(user?.role);
   // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
