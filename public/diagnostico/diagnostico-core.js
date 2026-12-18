@@ -427,31 +427,47 @@
 
   const ROUTE_METRICS = [
     {key:'margenContribucion',label:'Margen de Contribución',area:'resultados',highlight:true},
-    {key:'netProfitPercent',label:'Porcentaje de rentabilidad',calculated:true},
+    {key:'netProfitPercent',label:'Porcentaje de rentabilidad',calculated:true,hint:'Sobre el margen neto: si no traslada al precio los costos financieros o los impuestos variables, se descuentan del margen de contribución.'},
+    {key:'sameContextProfitPercent',label:'Rentabilidad a igual contexto',calculated:true,sameContext:true,hint:'Cuánto ganarías hoy con tus ventas y tus costos fijos del inicio. Muestra lo que mejoró tu negocio por lo que cambiaste vos, sin contar si vendiste más o menos.'},
     {key:'margenMarcacion',label:'Margen de Marcación',area:'resultados'},
     {key:'facturacionPromedio',label:'Facturación promedio',area:'resultados'},
     {key:'costosFijos',label:'Costos fijos',area:'resultados'},
     {key:'margenContribucionProducto',label:'Margen del producto más vendido',area:'costos'}
   ];
+  // Rentabilidad a igual contexto: margen neto de la etapa aplicado a la facturación
+  // y los costos fijos del diagnóstico inicial. En el inicial coincide con su rentabilidad.
+  function sameContextProfitPercent(data, stage) {
+    const base = calculateStage(data.checkpoints.inicial);
+    const { netMargin } = calculateStage(data.checkpoints[stage]);
+    if (netMargin === null || !Number.isFinite(base.sales) || base.sales === 0 || !Number.isFinite(base.fixedCosts)) return null;
+    return ((base.sales * (netMargin / 100) - base.fixedCosts) / base.sales) * 100;
+  }
+
+  function calculatedRouteValue(data, stage, metric) {
+    return metric.sameContext ? sameContextProfitPercent(data, stage) : calculateStage(data.checkpoints[stage])[metric.key];
+  }
+
   function routeMetricValue(data, stage, metric) {
     return metric.calculated
-      ? formatPercent(calculateStage(data.checkpoints[stage])[metric.key])
-      : formatField(metric.key, data.checkpoints[stage].areas[metric.area].nums[metric.key]) || '—';
+      ? formatPercent(calculatedRouteValue(data, stage, metric))
+      : formatDisplay(metric.key, data.checkpoints[stage].areas[metric.area].nums[metric.key]);
   }
 
   function routeMetricChanges(data, metric) {
     const percent = metric.calculated || PERCENT_FIELDS.has(metric.key);
     const values = STAGES.map(stage => {
       const cp = data.checkpoints[stage];
-      const value = metric.calculated ? calculateStage(cp)[metric.key]
+      const value = metric.calculated ? calculatedRouteValue(data, stage, metric)
         : (percent ? parsePercent : parseMoney)(cp.areas[metric.area].nums[metric.key]);
       return value !== null && value !== undefined && Number.isFinite(value) ? value : null;
     });
     return [[0, 1, 'Inicial → Intermedio'], [1, 2, 'Intermedio → Final'], [0, 2, 'Inicial → Final']].map(([from, to, label]) => {
-      const delta = values[from] === null || values[to] === null ? null : values[to] - values[from];
-      const rounded = delta === null ? null : Number(delta.toFixed(2));
+      // En porcentajes se resta lo que se ve en pantalla (1 decimal), así la diferencia cierra a ojo.
+      const shown = (v) => percent ? Number(v.toFixed(1)) : v;
+      const delta = values[from] === null || values[to] === null ? null : shown(values[to]) - shown(values[from]);
+      const rounded = delta === null ? null : Number(delta.toFixed(percent ? 1 : 0)) || 0;
       const value = rounded === null ? 'Pendiente' : percent
-        ? `${rounded > 0 ? '+' : ''}${rounded.toLocaleString('es-AR', {maximumFractionDigits: 2})} pp`
+        ? `${rounded > 0 ? '+' : ''}${rounded.toLocaleString('es-AR', {maximumFractionDigits: 1})} pp`
         : `${rounded > 0 ? '+' : ''}${formatMoney(rounded)}`;
       return {label, delta, value};
     });
@@ -490,18 +506,32 @@
   function formatMoney(value) {
     return value === null || value === undefined || !Number.isFinite(Number(value))
       ? '—'
-      : `$ ${Math.round(Number(value)).toLocaleString('es-AR')}`;
+      : `${Number(value) < 0 ? '-' : ''}$ ${Math.abs(Math.round(Number(value))).toLocaleString('es-AR')}`;
   }
 
   function formatPercent(value) {
-    return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : `${Number(value).toFixed(1)}%`;
+    return value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
+      ? '—'
+      : `${Number(value).toLocaleString('es-AR', {minimumFractionDigits: 1, maximumFractionDigits: 1})} %`;
+  }
+
+  // Para mostrar (no para los campos editables): porcentajes con coma y montos con $.
+  function formatDisplay(key, value) {
+    if (value === null || value === undefined || value === '') return '—';
+    if (TEXT_FIELDS.has(key)) return String(value);
+    const parsed = PERCENT_FIELDS.has(key) ? parsePercent(value) : parseMoney(value);
+    if (!Number.isFinite(parsed)) return String(value);
+    // Lo que cargó la persona se muestra sin redondear (6,45 % y no 6,5 %).
+    return PERCENT_FIELDS.has(key)
+      ? `${parsed.toLocaleString('es-AR', {minimumFractionDigits: 1, maximumFractionDigits: 2})} %`
+      : formatMoney(parsed);
   }
 
   return {
-    STAGES, STAGE_ITEMS, PATTERNS, PERCENT_FIELDS, TEXT_FIELDS, CSM_OPTIONS, ROUTE_METRICS, routeMetricValue, routeMetricChanges, compareDiagnostics, diagnosticComparisonCsv,
+    STAGES, STAGE_ITEMS, PATTERNS, PERCENT_FIELDS, TEXT_FIELDS, CSM_OPTIONS, ROUTE_METRICS, routeMetricValue, routeMetricChanges, sameContextProfitPercent, compareDiagnostics, diagnosticComparisonCsv,
     emptyData, normalizeData, computeAutoScore, applyAutoScores, getPatternScore,
     computeSummary, band, bandLabel, parseMoney, parsePercent, formatMoneyInput,
-    formatPercentInput, formatField, marginContributionFromMarkup, autofillDerivedMargins,
+    formatPercentInput, formatField, formatDisplay, marginContributionFromMarkup, autofillDerivedMargins,
     effectiveCost, calculateStage, formatMoney, formatPercent, normalizeCsmName
   };
 }));

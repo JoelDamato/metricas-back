@@ -252,9 +252,9 @@ test('comparativa incluye rentabilidad calculada en cada etapa sin confundirla c
  for(const [stage,fixed] of [['inicial','100.000'],['medio','300.000'],['final','500.000']]){
   data.checkpoints[stage].areas.resultados.nums={margenContribucion:'30%',facturacionPromedio:'1.000.000',costosFijos:fixed};
  }
- assert.equal(core.routeMetricValue(data,'inicial',metric),'20.0%');
- assert.equal(core.routeMetricValue(data,'medio',metric),'0.0%');
- assert.equal(core.routeMetricValue(data,'final',metric),'-20.0%');
+ assert.equal(core.routeMetricValue(data,'inicial',metric),'20,0 %');
+ assert.equal(core.routeMetricValue(data,'medio',metric),'0,0 %');
+ assert.equal(core.routeMetricValue(data,'final',metric),'-20,0 %');
  data.checkpoints.final.areas.resultados.nums.facturacionPromedio='0';
  assert.equal(core.routeMetricValue(data,'final',metric),'—');
  assert.equal(core.routeMetricValue(core.emptyData(),'final',metric),'—');
