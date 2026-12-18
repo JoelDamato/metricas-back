@@ -427,15 +427,29 @@
 
   const ROUTE_METRICS = [
     {key:'margenContribucion',label:'Margen de Contribución',area:'resultados',highlight:true},
-    {key:'netProfitPercent',label:'Porcentaje de rentabilidad',calculated:true},
+    {key:'netProfitPercent',label:'Porcentaje de rentabilidad',calculated:true,hint:'Sobre el margen neto: si no traslada al precio los costos financieros o los impuestos variables, se descuentan del margen de contribución.'},
+    {key:'sameContextProfitPercent',label:'Rentabilidad a igual contexto',calculated:true,sameContext:true,hint:'Margen neto de cada etapa con la facturación y los costos fijos del diagnóstico inicial: mide lo que mejoró por el método, sin que influya si ese mes vendió más o menos.'},
     {key:'margenMarcacion',label:'Margen de Marcación',area:'resultados'},
     {key:'facturacionPromedio',label:'Facturación promedio',area:'resultados'},
     {key:'costosFijos',label:'Costos fijos',area:'resultados'},
     {key:'margenContribucionProducto',label:'Margen del producto más vendido',area:'costos'}
   ];
+  // Rentabilidad a igual contexto: margen neto de la etapa aplicado a la facturación
+  // y los costos fijos del diagnóstico inicial. En el inicial coincide con su rentabilidad.
+  function sameContextProfitPercent(data, stage) {
+    const base = calculateStage(data.checkpoints.inicial);
+    const { netMargin } = calculateStage(data.checkpoints[stage]);
+    if (netMargin === null || !Number.isFinite(base.sales) || base.sales === 0 || !Number.isFinite(base.fixedCosts)) return null;
+    return ((base.sales * (netMargin / 100) - base.fixedCosts) / base.sales) * 100;
+  }
+
+  function calculatedRouteValue(data, stage, metric) {
+    return metric.sameContext ? sameContextProfitPercent(data, stage) : calculateStage(data.checkpoints[stage])[metric.key];
+  }
+
   function routeMetricValue(data, stage, metric) {
     return metric.calculated
-      ? formatPercent(calculateStage(data.checkpoints[stage])[metric.key])
+      ? formatPercent(calculatedRouteValue(data, stage, metric))
       : formatField(metric.key, data.checkpoints[stage].areas[metric.area].nums[metric.key]) || '—';
   }
 
@@ -443,7 +457,7 @@
     const percent = metric.calculated || PERCENT_FIELDS.has(metric.key);
     const values = STAGES.map(stage => {
       const cp = data.checkpoints[stage];
-      const value = metric.calculated ? calculateStage(cp)[metric.key]
+      const value = metric.calculated ? calculatedRouteValue(data, stage, metric)
         : (percent ? parsePercent : parseMoney)(cp.areas[metric.area].nums[metric.key]);
       return value !== null && value !== undefined && Number.isFinite(value) ? value : null;
     });
@@ -498,7 +512,7 @@
   }
 
   return {
-    STAGES, STAGE_ITEMS, PATTERNS, PERCENT_FIELDS, TEXT_FIELDS, CSM_OPTIONS, ROUTE_METRICS, routeMetricValue, routeMetricChanges, compareDiagnostics, diagnosticComparisonCsv,
+    STAGES, STAGE_ITEMS, PATTERNS, PERCENT_FIELDS, TEXT_FIELDS, CSM_OPTIONS, ROUTE_METRICS, routeMetricValue, routeMetricChanges, sameContextProfitPercent, compareDiagnostics, diagnosticComparisonCsv,
     emptyData, normalizeData, computeAutoScore, applyAutoScores, getPatternScore,
     computeSummary, band, bandLabel, parseMoney, parsePercent, formatMoneyInput,
     formatPercentInput, formatField, marginContributionFromMarkup, autofillDerivedMargins,
