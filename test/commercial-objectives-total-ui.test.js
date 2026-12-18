@@ -335,7 +335,7 @@ test('los leads distinguen citas pendientes de las quince pasadas sin resultado 
   assert.match(app.elements['co-lead-content'].innerHTML, /Pasada 15/); assert.doesNotMatch(app.elements['co-lead-content'].innerHTML, /Futura/);
   assert.match(html, /<option>Sin resultado<\/option>/);
   assert.match(html, /sus citas y compras se actualizan desde GoHighLevel/);
-  assert.match(html, /commercial-objectives\.page\.js\?v=20261217-agendas-1/);
+  assert.match(html, /commercial-objectives\.page\.js\?v=20261221-closer-cita-1/);
 });
 
 

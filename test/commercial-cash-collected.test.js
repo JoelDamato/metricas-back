@@ -245,7 +245,8 @@ test('detalle de cash exige permiso antes de consultar datos y Evergreen conserv
   assert.equal(Object.hasOwn(evergreen.actual, 'cashCollected'), false);
   assert.equal(Object.hasOwn(evergreen, 'cashAvailable'), false);
   assert.equal(Object.hasOwn(evergreen.canViewStages, 'cashCollected'), false);
-  assert.equal(monthly.mock.callCount(), 1);
+  // SOL-261221-06: el mensual se arma por agenda y por venta (closer de la cita): leads + ventas.
+  assert.equal(monthly.mock.callCount(), 2);
   assert(calls.every(call => call.url.includes('/storage/')));
   await assert.rejects(request(router, '/details?channel=evergreen&month=2026-11&stage=cashCollected'), error => error.statusCode === 400);
 });
