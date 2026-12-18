@@ -221,9 +221,12 @@ test('el resumen de la pantalla mantiene pendientes separados del puntaje', () =
 
 test('mantiene los movimientos de CSM separados de los de agendas', async () => {
   const objects = new Map();
-  axios.get = async (url) => {
-    if (!objects.has(url)) throw axiosError(404, 'not found');
-    return { data: objects.get(url) };
+  const seenGets = [];
+  axios.get = async (url, config = {}) => {
+    seenGets.push({ url, config });
+    const key = url.split('?')[0];
+    if (!objects.has(key)) throw axiosError(404, 'not found');
+    return { data: objects.get(key) };
   };
   axios.post = async (url, body) => {
     if (url.endsWith('/storage/v1/bucket')) throw axiosError(409, 'already exists');
@@ -247,6 +250,7 @@ test('mantiene los movimientos de CSM separados de los de agendas', async () => 
   const agendas = await supabaseService.getAgendaCheckpoints({ anio: 2026, mes: 7, area: 'agendas' });
   const csm = await supabaseService.getAgendaCheckpoints({ anio: 2026, mes: 7, area: 'csm' });
 
+  assert.ok(seenGets.every(({ url }) => /\?v=\d+/.test(url)), 'la lectura no debe usar copia cacheada');
   assert.equal(agendas.area, 'agendas');
   assert.deepEqual(agendas.entries.map((entry) => entry.tipo), ['check']);
   assert.equal(csm.area, 'csm');
