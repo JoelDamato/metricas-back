@@ -30,13 +30,26 @@ test('rentabilidad a igual contexto: margen neto de cada etapa sobre facturació
  const real=core.ROUTE_METRICS.find(m=>m.key==='netProfitPercent');
  const metric=core.ROUTE_METRICS.find(m=>m.key==='sameContextProfitPercent');
  // La inicial descuenta 1,2 + 6,45 pp no trasladados al precio: −16,2 %, no −8,6 %.
- assert.equal(core.routeMetricValue(data,'inicial',real),'-16.2%');
- assert.equal(core.routeMetricValue(data,'medio',real),'24.9%');
- assert.equal(core.routeMetricValue(data,'inicial',metric),'-16.2%');
- assert.equal(core.routeMetricValue(data,'medio',metric),'15.7%');
+ assert.equal(core.routeMetricValue(data,'inicial',real),'-16,2 %');
+ assert.equal(core.routeMetricValue(data,'medio',real),'24,9 %');
+ assert.equal(core.routeMetricValue(data,'inicial',metric),'-16,2 %');
+ assert.equal(core.routeMetricValue(data,'medio',metric),'15,7 %');
  assert.equal(core.routeMetricValue(data,'final',metric),'—');
- assert.deepEqual(core.routeMetricChanges(data,metric).map(x=>x.value),['+31,95 pp','Pendiente','Pendiente']);
+ assert.deepEqual(core.routeMetricChanges(data,metric).map(x=>x.value),['+31,9 pp','Pendiente','Pendiente']);
  // Sin facturación inicial no se inventa el valor.
  ini.resultados.nums.facturacionPromedio='';
  assert.equal(core.routeMetricValue(data,'medio',metric),'—');
+});
+test('la carta muestra porcentajes con coma y montos con $ (pedido de Belu, SOL-261218-17)', () => {
+ assert.equal(core.formatDisplay('margenContribucion','49.5'),'49,5 %');
+ assert.equal(core.formatDisplay('margenMarcacion','98'),'98,0 %');
+ assert.equal(core.formatDisplay('facturacionPromedio','34.800.000'),'$ 34.800.000');
+ assert.equal(core.formatDisplay('costosFijos',''),'—');
+ assert.equal(core.formatDisplay('impuestosVariables','6.45'),'6,45 %');
+ assert.equal(core.formatMoney(-5644200),'-$ 5.644.200');
+ const data=core.emptyData();
+ data.checkpoints.inicial.areas.resultados.nums.margenContribucion='49.5';
+ assert.equal(core.routeMetricValue(data,'inicial',core.ROUTE_METRICS[0]),'49,5 %');
+ data.checkpoints.inicial.areas.resultados.nums.costosFijos='20.208.000';
+ assert.equal(core.routeMetricValue(data,'inicial',core.ROUTE_METRICS.find(m=>m.key==='costosFijos')),'$ 20.208.000');
 });

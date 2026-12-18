@@ -428,7 +428,7 @@
   const ROUTE_METRICS = [
     {key:'margenContribucion',label:'Margen de Contribución',area:'resultados',highlight:true},
     {key:'netProfitPercent',label:'Porcentaje de rentabilidad',calculated:true,hint:'Sobre el margen neto: si no traslada al precio los costos financieros o los impuestos variables, se descuentan del margen de contribución.'},
-    {key:'sameContextProfitPercent',label:'Rentabilidad a igual contexto',calculated:true,sameContext:true,hint:'Margen neto de cada etapa con la facturación y los costos fijos del diagnóstico inicial: mide lo que mejoró por el método, sin que influya si ese mes vendió más o menos.'},
+    {key:'sameContextProfitPercent',label:'Rentabilidad a igual contexto',calculated:true,sameContext:true,hint:'Cuánto ganarías hoy con tus ventas y tus costos fijos del inicio. Muestra lo que mejoró tu negocio por lo que cambiaste vos, sin contar si vendiste más o menos.'},
     {key:'margenMarcacion',label:'Margen de Marcación',area:'resultados'},
     {key:'facturacionPromedio',label:'Facturación promedio',area:'resultados'},
     {key:'costosFijos',label:'Costos fijos',area:'resultados'},
@@ -450,7 +450,7 @@
   function routeMetricValue(data, stage, metric) {
     return metric.calculated
       ? formatPercent(calculatedRouteValue(data, stage, metric))
-      : formatField(metric.key, data.checkpoints[stage].areas[metric.area].nums[metric.key]) || '—';
+      : formatDisplay(metric.key, data.checkpoints[stage].areas[metric.area].nums[metric.key]);
   }
 
   function routeMetricChanges(data, metric) {
@@ -462,10 +462,12 @@
       return value !== null && value !== undefined && Number.isFinite(value) ? value : null;
     });
     return [[0, 1, 'Inicial → Intermedio'], [1, 2, 'Intermedio → Final'], [0, 2, 'Inicial → Final']].map(([from, to, label]) => {
-      const delta = values[from] === null || values[to] === null ? null : values[to] - values[from];
-      const rounded = delta === null ? null : Number(delta.toFixed(2));
+      // En porcentajes se resta lo que se ve en pantalla (1 decimal), así la diferencia cierra a ojo.
+      const shown = (v) => percent ? Number(v.toFixed(1)) : v;
+      const delta = values[from] === null || values[to] === null ? null : shown(values[to]) - shown(values[from]);
+      const rounded = delta === null ? null : Number(delta.toFixed(percent ? 1 : 0)) || 0;
       const value = rounded === null ? 'Pendiente' : percent
-        ? `${rounded > 0 ? '+' : ''}${rounded.toLocaleString('es-AR', {maximumFractionDigits: 2})} pp`
+        ? `${rounded > 0 ? '+' : ''}${rounded.toLocaleString('es-AR', {maximumFractionDigits: 1})} pp`
         : `${rounded > 0 ? '+' : ''}${formatMoney(rounded)}`;
       return {label, delta, value};
     });
@@ -504,18 +506,32 @@
   function formatMoney(value) {
     return value === null || value === undefined || !Number.isFinite(Number(value))
       ? '—'
-      : `$ ${Math.round(Number(value)).toLocaleString('es-AR')}`;
+      : `${Number(value) < 0 ? '-' : ''}$ ${Math.abs(Math.round(Number(value))).toLocaleString('es-AR')}`;
   }
 
   function formatPercent(value) {
-    return value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : `${Number(value).toFixed(1)}%`;
+    return value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
+      ? '—'
+      : `${Number(value).toLocaleString('es-AR', {minimumFractionDigits: 1, maximumFractionDigits: 1})} %`;
+  }
+
+  // Para mostrar (no para los campos editables): porcentajes con coma y montos con $.
+  function formatDisplay(key, value) {
+    if (value === null || value === undefined || value === '') return '—';
+    if (TEXT_FIELDS.has(key)) return String(value);
+    const parsed = PERCENT_FIELDS.has(key) ? parsePercent(value) : parseMoney(value);
+    if (!Number.isFinite(parsed)) return String(value);
+    // Lo que cargó la persona se muestra sin redondear (6,45 % y no 6,5 %).
+    return PERCENT_FIELDS.has(key)
+      ? `${parsed.toLocaleString('es-AR', {minimumFractionDigits: 1, maximumFractionDigits: 2})} %`
+      : formatMoney(parsed);
   }
 
   return {
     STAGES, STAGE_ITEMS, PATTERNS, PERCENT_FIELDS, TEXT_FIELDS, CSM_OPTIONS, ROUTE_METRICS, routeMetricValue, routeMetricChanges, sameContextProfitPercent, compareDiagnostics, diagnosticComparisonCsv,
     emptyData, normalizeData, computeAutoScore, applyAutoScores, getPatternScore,
     computeSummary, band, bandLabel, parseMoney, parsePercent, formatMoneyInput,
-    formatPercentInput, formatField, marginContributionFromMarkup, autofillDerivedMargins,
+    formatPercentInput, formatField, formatDisplay, marginContributionFromMarkup, autofillDerivedMargins,
     effectiveCost, calculateStage, formatMoney, formatPercent, normalizeCsmName
   };
 }));
