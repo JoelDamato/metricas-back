@@ -155,7 +155,7 @@ function createRouter(store = crearStore(), freno = crearFreno()) {
       if (filas.some(esDeudor)) return res.json(deuda);
       const activas = filas.filter((f) => esActivo(f));
       if (!activas.length) {
-        return res.json({ ok: true, activo: false, message: 'No encontramos un acceso activo con ese mail. Revisá que sea el mismo con el que compraste, o escribinos por WhatsApp.' });
+        return res.json({ ok: true, activo: false, message: 'No encontramos un acceso activo con ese mail. Verificá que sea el mismo con el que ingresás a la plataforma o contactanos desde tu número de WhatsApp registrado para soporte.' });
       }
       // Etiquetas de GHL: si no responde, queda el control por Estado de pago de la ficha.
       const ids = [...new Set(filas.map((f) => f.ghlid).filter(Boolean))].slice(0, 5);
