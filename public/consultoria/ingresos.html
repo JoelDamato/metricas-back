@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Ingresos a consultorías | Matías Randazzo</title>
+  <link rel="icon" type="image/svg+xml" href="/metricas-assets/favicon-m.svg">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:32px 20px 60px;font-family:'DM Sans',system-ui,sans-serif;color:#e8f1ff;background:linear-gradient(180deg,#07101e 0%,#050a14 55%,#03070d 100%)}
+    main{max-width:1150px;margin:0 auto}
+    h1{font-size:26px;margin:0 0 6px}
+    h3{font-size:12px;margin:20px 0 8px;color:#7fa8dd;text-transform:uppercase;letter-spacing:.06em}
+    .sub{color:#9fb8d8;margin:0 0 18px;line-height:1.5}
+    .nav a{color:#8fc0ff;font-size:14px;text-decoration:none}
+    .card{padding:18px;border:1px solid #31445e;border-radius:18px;background:linear-gradient(125deg,#102b4b,#0b192c);margin-bottom:18px}
+    .filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+    label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:#b9cde8;gap:5px}
+    input,select{min-width:150px;padding:9px 10px;border:1px solid #365b85;border-radius:10px;background:#081b2e;color:#d7e9ff;font:inherit;font-size:14px}
+    button{padding:10px 16px;border:1px solid #528ff8;border-radius:10px;background:linear-gradient(115deg,#2467da,#2354b0);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+    button.sec{background:#1b2f4a;border-color:#4a678c}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+    .kpi{padding:16px;border:1px solid #31445e;border-radius:14px;background:#0a1626}
+    .kpi b{display:block;font-size:28px}
+    .kpi span{font-size:12px;color:#9fb8d8}
+    .kpi.mal b{color:#ff9aa8}
+    .tabs{display:flex;gap:4px;border-bottom:1px solid #2b3f5a;margin-bottom:14px;flex-wrap:wrap}
+    .tab{padding:9px 14px;border:none;border-bottom:2px solid transparent;border-radius:0;background:none;color:#9fb8d8;font-weight:500}
+    .tab.on{color:#8fc0ff;border-bottom-color:#528ff8;font-weight:700}
+    .pane{display:none}.pane.on{display:block}
+    .tbl{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{text-align:left;color:#7fa8dd;font-size:12px;padding:8px;border-bottom:1px solid #2b3f5a;white-space:nowrap}
+    td{padding:9px 8px;border-bottom:1px solid #1f3149;vertical-align:top}
+    .num{text-align:right;font-variant-numeric:tabular-nums}
+    .link{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#8fc0ff}
+    .pill{display:inline-block;background:#12294a;color:#8fc0ff;border-radius:99px;padding:1px 9px;font-size:12px;margin:1px 3px 1px 0;white-space:nowrap}
+    .badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+    .b-ok{background:#12351f;color:#c9f5d8}.b-bad{background:#3a1d24;color:#ffd2d9}.b-neu{background:#2a3444;color:#cbd5e1}
+    tr.denegado td{background:#1a1118}
+    .note{color:#7fa8dd;font-size:12px;margin-top:10px}
+    .error{padding:12px;border-radius:10px;background:#3a1d24;border:1px solid #8a3b4a;color:#ffd2d9;margin-bottom:14px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<main>
+  <p class="nav"><a href="/consultoria/panel">← Sesiones y links</a></p>
+  <h1>Ingresos a consultorías</h1>
+  <p class="sub">Quién intentó entrar, a qué consultoría, cuándo y con qué estado de cliente. Cada intento queda guardado, tenga o no acceso.</p>
+  <div class="error" id="error" hidden></div>
+
+  <section class="card">
+    <div class="filtros">
+      <label>Consultoría <select id="fCons"><option value="">Todas</option></select></label>
+      <label>Estado del cliente
+        <select id="fEstado"><option value="">Todos</option><option>Activo</option><option>Moroso</option><option>Deudor</option><option>Inactivo</option><option>No registrado</option></select>
+      </label>
+      <label>Resultado <select id="fRes"><option value="">Todos</option><option>Accedió</option><option>Sin acceso</option></select></label>
+      <label>Desde <input type="date" id="fDesde"></label>
+      <label>Hasta <input type="date" id="fHasta"></label>
+      <label>Buscar mail <input type="text" id="fMail" placeholder="ej: ana@"></label>
+      <button id="aplicar" type="button">Aplicar</button>
+      <button id="limpiar" class="sec" type="button">Limpiar</button>
+      <button id="excel" class="sec" type="button">Exportar a Excel</button>
+    </div>
+  </section>
+
+  <div class="kpis">
+    <div class="kpi"><b id="k1">0</b><span>Personas distintas que accedieron (mails distintos)</span></div>
+    <div class="kpi mal"><b id="k2">0</b><span>Intentos sin acceso</span></div>
+    <div class="kpi"><b id="k3">0</b><span>Consultorías con ingresos</span></div>
+  </div>
+
+  <section class="card">
+    <div class="tabs">
+      <button class="tab on" data-p="p1" type="button">Por consultoría</button>
+      <button class="tab" data-p="p2" type="button">Por mail</button>
+      <button class="tab" data-p="p3" type="button">Registro completo</button>
+    </div>
+    <div class="pane on" id="p1">
+      <div class="tbl"><table><thead><tr><th>Consultoría</th><th>Enlace</th><th class="num">Personas que accedieron</th><th class="num">Intentos sin acceso</th><th>Primer ingreso</th><th>Último ingreso</th></tr></thead><tbody id="t1"></tbody></table></div>
+      <p class="note">Cada fila es un enlace sumando todas las semanas. «Personas que accedieron» cuenta mails distintos que pasaron al Meet.</p>
+      <h3>Detalle por fecha</h3>
+      <div class="tbl"><table><thead><tr><th>Consultoría</th><th>Fecha</th><th class="num">Personas que accedieron</th><th class="num">Intentos sin acceso</th></tr></thead><tbody id="t1b"></tbody></table></div>
+      <p class="note">Como el enlace es siempre el mismo, acá se ve cada fecha por separado.</p>
+    </div>
+    <div class="pane" id="p2">
+      <div class="tbl"><table><thead><tr><th>Mail</th><th>Estado del cliente</th><th class="num">Veces que accedió</th><th class="num">Intentos sin acceso</th><th>Consultorías y fechas</th><th>Último intento</th></tr></thead><tbody id="t2"></tbody></table></div>
+      <p class="note">Cada fila es una persona. Entre paréntesis, la cantidad de veces ese día.</p>
+    </div>
+    <div class="pane" id="p3">
+      <div class="tbl"><table><thead><tr><th>Fecha y hora</th><th>Mail</th><th>Consultoría</th><th>Enlace</th><th>Estado del cliente</th><th>Resultado</th></tr></thead><tbody id="t3"></tbody></table></div>
+      <p class="note">Una fila por cada intento, de lo más reciente a lo más antiguo. Horario de Argentina.</p>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TZ = 'America/Argentina/Buenos_Aires';
+const fmtF = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
+const fmtH = new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+const fechaDe = (iso) => fmtF.format(new Date(iso));               // AAAA-MM-DD
+const bonita = (f) => f.split('-').reverse().join('/');            // DD/MM/AAAA
+const cuando = (iso) => `${bonita(fechaDe(iso))} ${fmtH.format(new Date(iso))}`;
+const accedio = (r) => r.resultado === 'Accedió';
+const badgeEstado = (e) => `<span class="badge ${e === 'Activo' ? 'b-ok' : e === 'No registrado' ? 'b-neu' : 'b-bad'}">${esc(e)}</span>`;
+const badgeRes = (r) => accedio(r) ? '<span class="badge b-ok">Accedió</span>' : '<span class="badge b-bad">Sin acceso</span>';
+const enlace = (slug) => '/consultoria/' + slug;
+let datos = [];
+
+async function cargar() {
+  $('error').hidden = true;
+  const q = new URLSearchParams();
+  if ($('fDesde').value) q.set('desde', $('fDesde').value);
+  if ($('fHasta').value) q.set('hasta', $('fHasta').value);
+  try {
+    const r = await fetch('/api/consultoria/ingresos?' + q, { credentials: 'same-origin' });
+    if (r.status === 401) { location.href = '/login.html'; return; }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || 'No se pudo cargar el registro.');
+    $('fDesde').value = d.desde; $('fHasta').value = d.hasta;
+    datos = d.ingresos;
+    const actual = $('fCons').value;
+    const sesiones = new Map(datos.map((x) => [x.slug, x.sesion_nombre]));
+    $('fCons').innerHTML = '<option value="">Todas</option>' + [...sesiones].sort((a, b) => a[1].localeCompare(b[1])).map(([s, n]) => `<option value="${esc(s)}">${esc(n)}</option>`).join('');
+    $('fCons').value = sesiones.has(actual) ? actual : '';
+    render();
+  } catch (e) { $('error').textContent = e.message; $('error').hidden = false; }
+}
+
+function filtrados() {
+  const cons = $('fCons').value, est = $('fEstado').value, res = $('fRes').value, q = $('fMail').value.trim().toLowerCase();
+  return datos.filter((r) => (!cons || r.slug === cons) && (!est || r.estado_cliente === est) && (!res || r.resultado === res) && (!q || r.email.includes(q)));
+}
+
+function render() {
+  const d = filtrados(), ok = d.filter(accedio), no = d.filter((r) => !accedio(r));
+  $('k1').textContent = new Set(ok.map((r) => r.email)).size;
+  $('k2').textContent = no.length;
+  $('k3').textContent = new Set(ok.map((r) => r.slug)).size;
+
+  const porCons = new Map();
+  d.forEach((r) => { if (!porCons.has(r.slug)) porCons.set(r.slug, []); porCons.get(r.slug).push(r); });
+  $('t1').innerHTML = [...porCons].map(([slug, rows]) => {
+    const f = rows.map((r) => r.created_at).sort();
+    return `<tr><td>${esc(rows[0].sesion_nombre)}</td><td class="link">${esc(enlace(slug))}</td><td class="num">${new Set(rows.filter(accedio).map((r) => r.email)).size}</td><td class="num">${rows.filter((r) => !accedio(r)).length}</td><td>${cuando(f[0])}</td><td>${cuando(f[f.length - 1])}</td></tr>`;
+  }).join('') || '<tr><td colspan="6">Sin resultados</td></tr>';
+
+  const porFecha = new Map();
+  d.forEach((r) => { const k = fechaDe(r.created_at) + '|' + r.slug; if (!porFecha.has(k)) porFecha.set(k, []); porFecha.get(k).push(r); });
+  $('t1b').innerHTML = [...porFecha].sort((a, b) => b[0].localeCompare(a[0])).map(([k, rows]) =>
+    `<tr><td>${esc(rows[0].sesion_nombre)}</td><td>${bonita(k.split('|')[0])}</td><td class="num">${new Set(rows.filter(accedio).map((r) => r.email)).size}</td><td class="num">${rows.filter((r) => !accedio(r)).length}</td></tr>`
+  ).join('') || '<tr><td colspan="4">Sin resultados</td></tr>';
+
+  const porMail = new Map();
+  d.forEach((r) => { if (!porMail.has(r.email)) porMail.set(r.email, []); porMail.get(r.email).push(r); });
+  $('t2').innerHTML = [...porMail].sort((a, b) => a[0].localeCompare(b[0])).map(([mail, rows]) => {
+    const cnt = new Map();
+    rows.forEach((r) => { const k = `${r.sesion_nombre} ${bonita(fechaDe(r.created_at))}`; cnt.set(k, (cnt.get(k) || 0) + 1); });
+    const ultimo = rows.reduce((a, r) => (r.created_at > a.created_at ? r : a));
+    return `<tr><td>${esc(mail)}</td><td>${badgeEstado(ultimo.estado_cliente)}</td><td class="num">${rows.filter(accedio).length}</td><td class="num">${rows.filter((r) => !accedio(r)).length}</td><td>${[...cnt].map(([k, n]) => `<span class="pill">${esc(k)} (${n})</span>`).join('')}</td><td>${cuando(ultimo.created_at)}</td></tr>`;
+  }).join('') || '<tr><td colspan="6">Sin resultados</td></tr>';
+
+  $('t3').innerHTML = d.map((r) =>
+    `<tr class="${accedio(r) ? '' : 'denegado'}"><td>${cuando(r.created_at)}</td><td>${esc(r.email)}</td><td>${esc(r.sesion_nombre)}</td><td class="link">${esc(enlace(r.slug))}</td><td>${badgeEstado(r.estado_cliente)}</td><td>${badgeRes(r)}</td></tr>`
+  ).join('') || '<tr><td colspan="6">Sin resultados</td></tr>';
+}
+
+// Excel: CSV con separador «;» y UTF-8 con BOM, que Excel en español abre en columnas con tildes bien.
+function exportar() {
+  const celda = (v) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const filas = [['Fecha', 'Hora', 'Mail', 'Consultoría', 'Enlace', 'Estado del cliente', 'Resultado']]
+    .concat(filtrados().map((r) => [bonita(fechaDe(r.created_at)), fmtH.format(new Date(r.created_at)), r.email, r.sesion_nombre, enlace(r.slug), r.estado_cliente, r.resultado]));
+  const blob = new Blob(['﻿' + filas.map((f) => f.map(celda).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ingresos-consultorias-${$('fDesde').value}_a_${$('fHasta').value}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach((x) => x.classList.remove('on'));
+  b.classList.add('on'); $(b.dataset.p).classList.add('on');
+});
+$('aplicar').onclick = cargar;
+$('limpiar').onclick = () => { ['fCons', 'fEstado', 'fRes', 'fMail', 'fDesde', 'fHasta'].forEach((i) => { $(i).value = ''; }); cargar(); };
+['fCons', 'fEstado', 'fRes'].forEach((i) => $(i).addEventListener('change', render));
+$('fMail').addEventListener('input', render);
+$('excel').onclick = exportar;
+cargar();
+</script>
+</body>
+</html>

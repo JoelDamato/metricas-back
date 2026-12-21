@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { createRouter, crearFreno, esActivo, urlValida, normalizarSlug, slugValido } = require('../modules/consultoria/router');
+const { createRouter, crearFreno, esActivo, estadoCliente, urlValida, normalizarSlug, slugValido } = require('../modules/consultoria/router');
 
 const base = { acceso: 'Acceso', pausa: null, abandono: null, despedida: null, fecha_final: '2099-01-01T00:00:00+00:00', productos_adquiridos: 'Meg 2.1' };
 
@@ -153,4 +153,66 @@ test('deuda: etiquetas de GHL deudor, moroso, apurar o moroso de módulo bloquea
       assert.equal(r.destino, undefined);
     }
   } finally { app.cerrar(); }
+});
+
+test('estadoCliente: Activo, Moroso, Deudor, Inactivo y No registrado', () => {
+  const act = { ...base };
+  assert.equal(estadoCliente([], []), 'No registrado');
+  assert.equal(estadoCliente([act], [act]), 'Activo');
+  assert.equal(estadoCliente([{ ...base, acceso: 'Sin acceso' }], []), 'Inactivo');
+  assert.equal(estadoCliente([{ ...base, estado_pago: 'Deudor' }], []), 'Deudor');
+  assert.equal(estadoCliente([{ ...base, estado_pago: 'Apurar' }], []), 'Moroso');
+  assert.equal(estadoCliente([act], [act], [['Moroso']]), 'Moroso');
+  assert.equal(estadoCliente([act], [act], [['moroso de modulo']]), 'Moroso');
+  assert.equal(estadoCliente([act], [act], [['Deudor']]), 'Deudor');
+  assert.equal(estadoCliente([act], [act], [['meg 2.1'], null]), 'Activo');
+});
+
+test('ingresos: cada intento queda registrado con su estado y resultado, y un fallo del registro no frena el acceso', async () => {
+  const fichas = {
+    'ana@mail.com': [{ ...base, ghlid: 'g1' }],
+    'inactivo@mail.com': [{ ...base, acceso: 'Sin acceso' }],
+    'deudor@mail.com': [{ ...base, estado_pago: 'Deudor' }],
+    'moroso@mail.com': [{ ...base, estado_pago: 'Apurar' }],
+    'tag@mail.com': [{ ...base, ghlid: 'g2' }]
+  };
+  const registro = [];
+  const store = { ...storeMemoria([martes]), buscarPorMail: async (m) => fichas[m] || [], etiquetasGhl: async (id) => (id === 'g2' ? ['Moroso'] : []), registrarIngreso: async (f) => { registro.push(f); } };
+  const app = await levantar(store, null, crearFreno({ max: 100 }));
+  try {
+    const v = (email) => post(`${app.url}/verificar`, { slug: 'martes-17', email }).then((r) => r.body);
+    assert.equal((await v('ana@mail.com')).activo, true);
+    for (const m of ['inactivo@mail.com', 'deudor@mail.com', 'moroso@mail.com', 'tag@mail.com', 'nadie@mail.com']) assert.equal((await v(m)).activo, false, m);
+    assert.deepEqual(registro.map((r) => [r.email, r.estado_cliente, r.resultado]), [
+      ['ana@mail.com', 'Activo', 'Accedió'],
+      ['inactivo@mail.com', 'Inactivo', 'Sin acceso'],
+      ['deudor@mail.com', 'Deudor', 'Sin acceso'],
+      ['moroso@mail.com', 'Moroso', 'Sin acceso'],
+      ['tag@mail.com', 'Moroso', 'Sin acceso'],
+      ['nadie@mail.com', 'No registrado', 'Sin acceso']
+    ]);
+    assert.equal(registro[0].slug, 'martes-17');
+    assert.equal(registro[0].sesion_nombre, martes.nombre);
+    // el registro falla: el cliente activo igual pasa
+    store.registrarIngreso = async () => { throw new Error('tabla inexistente'); };
+    assert.equal((await v('ana@mail.com')).destino, martes.meet_url);
+  } finally { app.cerrar(); }
+});
+
+test('ingresos: el listado es sólo para Administración y respeta el rango de fechas', async () => {
+  let pedido;
+  const store = { ...storeMemoria(), listarIngresos: async (p) => { pedido = p; return [{ id: 1, email: 'a@b.com' }]; } };
+  for (const [user, esperado] of [[null, 401], [{ email: 'c@x.com', role: 'csm' }, 403]]) {
+    const s = await levantar(store, user);
+    try { assert.equal((await fetch(`${s.url}/ingresos`)).status, esperado); } finally { s.cerrar(); }
+  }
+  const s = await levantar(store, { email: 'joel@x.com', role: 'total' });
+  try {
+    const r = await fetch(`${s.url}/ingresos?desde=2026-12-01&hasta=2026-12-21`).then((x) => x.json());
+    assert.equal(r.ingresos.length, 1);
+    assert.equal(pedido.desde, '2026-12-01T03:00:00.000Z');
+    assert.equal(pedido.hasta, '2026-12-22T03:00:00.000Z');
+    const sin = await fetch(`${s.url}/ingresos?desde=malo`).then((x) => x.json());
+    assert.match(sin.desde, /^\d{4}-\d{2}-\d{2}$/);
+  } finally { s.cerrar(); }
 });
