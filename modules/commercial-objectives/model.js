@@ -8,7 +8,7 @@ function aggregate(rows){const groups=new Map();for(const row of rows){const clo
 module.exports={TEAM,fields,monthKey,validate,aggregate};
 function channelKey(value='evergreen'){if(!['evergreen','lanzamiento','total'].includes(value))throw Object.assign(new Error('Canal inválido.'),{statusCode:400});return value;}
 function channelRows(rows,channel){channelKey(channel);return rows.filter(r=>{if(r.origen===undefined)throw new Error('Falta el origen para clasificar el resultado.');if(channel==='total')return true;const launch=/webinar|lanzamiento/.test(normalize(r.origen));return channel==='lanzamiento'?launch:!launch;});}
-function leadDetails(rows,channel){return channelRows(rows,channel).filter(r=>name(r.closer)&&r.fecha_agenda).map(r=>{const call=normalize(r.llamada_meg);const status=call==='efectuada'?'Asistió':call==='no show'?'Ausente':call==='cancelado'?'Cancelada':normalize(r.agendo)==='agendo'&&normalize(r.aplica)==='aplica'&&['','pendiente'].includes(call)?'Pendiente':'Sin clasificar';return {name:r.nombre||'Sin nombre',closer:name(r.closer),agenda:r.fecha_agenda,callDate:r.fecha_llamada,status,applies:r.aplica||'Sin calificación',ghlid:r.ghlid||null};});}
+function leadDetails(rows,channel){return channelRows(rows,channel).filter(r=>name(r.closer)&&r.fecha_agenda).map(r=>{const call=normalize(r.llamada_meg);const status=call==='efectuada'?'Asistió':call==='no show'?'Ausente':call==='cancelado'?'Cancelada':normalize(r.agendo)==='agendo'&&normalize(r.aplica)==='aplica'&&['','pendiente'].includes(call)?'Pendiente':'Sin clasificar';return {name:r.nombre||'Sin nombre',closer:name(r.closer),agenda:r.fecha_agenda,callDate:r.fecha_llamada,status,applies:r.aplica||'Sin calificación',ghlid:r.ghlid||null,closerSource:r.closer_origen||null,closerField:r.closer_campo??null};});}
 Object.assign(module.exports,{channelKey,channelRows,leadDetails});
 
 const WEBINARS = [
@@ -38,11 +38,16 @@ function stageKey(value) {
   if (!STAGES.includes(value)) throw Object.assign(new Error('Etapa del embudo inválida.'), {statusCode:400});
   return value;
 }
+// Ventas: cuenta para quien figura como responsable en el comprobante; si falta, «Sin asignar»
+// (ya no cae en quien lo cargó). Pedido de Leonardo, SOL-261221-06.
+function saleCloser(row) {
+  return String(row.responsable_venta || '').trim() || 'Sin asignar';
+}
 function funnelDetails(records, channel, stage) {
   stageKey(stage);
   return channelRows(records, channel).filter(r => {
     const closer = stage === 'sales' || stage === 'billing'
-      ? name(String(r.responsable_venta || '').trim() || r.creado_por) : name(r.closer);
+      ? name(saleCloser(r)) : name(r.closer);
     if (!closer || (!['sales','billing'].includes(stage) && !r.fecha_agenda)) return false;
     if (stage === 'agendas') return r.aplica === 'Aplica';
     if (stage === 'calls') return r.aplica === 'Aplica' && r.agendo === 'Agendo' && r.llamada_meg === 'Efectuada';
@@ -51,7 +56,9 @@ function funnelDetails(records, channel, stage) {
     const sale = stage === 'sales' || stage === 'billing';
     return {
       id:r.id, name:sale?(r.cliente_format || 'Sin nombre'):(r.nombre || 'Sin nombre'),
-      closer:sale?name(String(r.responsable_venta || '').trim() || r.creado_por):name(r.closer),
+      closer:sale?name(saleCloser(r)):name(r.closer),
+      closerSource:sale?'comprobante':(r.closer_origen || null),
+      closerField:sale?null:(r.closer_campo ?? null),
       ghlid:r.ghlid || null, agenda:sale?r.fecha_de_agendamiento:r.fecha_agenda,
       date:sale?r.f_venta:r.fecha_llamada, status:sale?'Venta':(r.llamada_meg || 'Pendiente'),
       product:sale?(r.producto_format || '—'):null,
@@ -66,7 +73,7 @@ function funnelDetails(records, channel, stage) {
     };
   });
 }
-Object.assign(module.exports, {STAGES, stageKey, funnelDetails});
+Object.assign(module.exports, {STAGES, stageKey, funnelDetails, saleCloser});
 
 // Tabla Webinar 1 vs Webinar 2: mismas cuentas para los dos (pedido de Jota, 1/12/2026).
 function launchComparison(agendas, sales, today) {

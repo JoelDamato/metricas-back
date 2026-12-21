@@ -129,11 +129,16 @@ test('el resumen Total consulta solo el mes y año pedidos y su meta propia, sin
   assert.equal(body.canEdit, true);
   assert.equal(body.bookingTotals, null);
   assert.equal(body.docTotals, null);
-  assert.deepEqual([body.actual.agendas, body.actual.calls, body.actual.sales, body.actual.billing], [20, 12, 4, 12500]);
-  assert.equal(state.queries.length, 1);
-  assert.equal(state.queries[0].resource, 'agenda_detalle_por_origen_closer');
-  assert.deepEqual(state.queries[0].options.eqFilters, { anio: 2026, mes: 11 });
-  assert.equal(state.queries[0].options.limit, 1000);
+  // Se calcula por agenda y por venta del mes (closer de la cita, SOL-261221-06).
+  assert.deepEqual([body.actual.agendas, body.actual.calls, body.actual.sales, body.actual.billing], [3, 1, 3, 5500]);
+  assert.equal(body.closers.find(row => row.closer === 'Sin asignar').sales, 1, 'La venta sin responsable no se atribuye a quien la cargó');
+  assert.equal(body.appointmentClosers, false, 'Sin acceso a GoHighLevel avisa que el closer es el del campo');
+  assert.deepEqual(state.queries.map(q => q.resource).sort(), ['closer_webinar_leads', 'commercial_objectives_sales']);
+  for (const query of state.queries) {
+    assert.equal(query.options.from, '2026-11-01');
+    assert.equal(query.options.to, '2026-11-30');
+    assert.equal(query.options.limit, 1000);
+  }
   assert.equal(state.storageReads.length, 1);
   assert.match(state.storageReads[0], /\/total\/2026-11\.json$/);
   assert.deepEqual(state.external, []);
@@ -147,8 +152,8 @@ test('el historial Total usa una lectura anual y coincide con cada resumen y met
   const history = await request(state.router, '/history?channel=total&year=2026');
   assert.equal(history.status, 200);
   assert.equal(history.body.months.length, 12);
-  assert.deepEqual(state.queries[0].options.eqFilters, { anio: 2026 });
-  assert.equal(state.queries.length, 1);
+  assert.deepEqual(state.queries.map(q => [q.resource, q.options.from, q.options.to]).sort(),
+    [['closer_webinar_leads', '2026-01-01', '2026-12-31'], ['commercial_objectives_sales', '2026-01-01', '2026-12-31']]);
   for (const month of ['2026-11', '2026-12']) {
     const summary = await request(state.router, `/?channel=total&month=${month}`);
     const historical = history.body.months.find(row => row.month === month);
@@ -180,8 +185,8 @@ test('las cuatro etapas Total incluyen ambos canales y conservan el mes de agend
     assert.deepEqual(result.body.details.map(row => row.id), expected[stage]);
     assert.equal(result.body.count, expected[stage].length);
     assert.equal(result.body.total, stage === 'billing' ? 5500 : expected[stage].length);
-    const query = state.queries.at(-1);
     const saleStage = stage === 'sales' || stage === 'billing';
+    const query = state.queries.findLast(q => q.resource === (saleStage ? 'commercial_objectives_sales' : 'closer_webinar_leads'));
     assert.equal(query.resource, saleStage ? 'commercial_objectives_sales' : 'closer_webinar_leads');
     assert.equal(query.options.dateField, saleStage ? 'fecha_de_agendamiento' : 'fecha_agenda');
     assert.equal(query.options.orderBy, query.options.dateField);
@@ -191,7 +196,7 @@ test('las cuatro etapas Total incluyen ambos canales y conservan el mes de agend
     if (saleStage) {
       assert.equal(new Set(result.body.details.map(row => row.ghlid)).size, 1, 'Ventas diferentes del mismo contacto no se fusionan');
       assert.equal(result.body.details[1].closer, 'Pablo Butera');
-      assert.equal(result.body.details[2].closer, 'Patricia Conti');
+      assert.equal(result.body.details[2].closer, 'Sin asignar', 'Sin responsable no cae en quien cargó el comprobante');
       assert(result.body.details.every(row => row.date.startsWith('2026-12')), 'La venta puede ocurrir después del mes de agenda');
     }
   }
@@ -327,7 +332,7 @@ test('si falta la meta Total no reutiliza metas de canales, del evento o del leg
   assert.equal(result.status, 200);
   assert.equal(result.body.target, null);
   assert.equal(result.body.legacyTarget, null);
-  assert.equal(result.body.actual.agendas, 20);
+  assert.equal(result.body.actual.agendas, 3);
   assert.equal(state.storageReads.length, 1);
   assert.match(state.storageReads[0], /\/total\/2026-11\.json$/);
   assert.deepEqual(state.external, []);
