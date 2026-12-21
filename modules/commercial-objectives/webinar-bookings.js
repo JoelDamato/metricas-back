@@ -14,7 +14,9 @@ const CLOSERS = new Map([
   ['b4szcSZVa2zNRkx1rTB2', 'Mauro Gaitan'],
   ['frEN6iKQRyUT96jM4uvw', 'Carlos Tu'],
   ['G5OKD1JQ25SWgQ7LHVGn', 'Claudio Nicolini'],
-  ['7YHYaj99YIpxO57MMp9e', 'Walter Alegre']
+  ['7YHYaj99YIpxO57MMp9e', 'Walter Alegre'],
+  ['AlC0z8zwdCBWwj87uuUw', 'Carola Damato'],
+  ['JfNbRWZq1Wn6DfYOYbYF', 'Ignacio Joaquín Irusta']
 ]);
 const STATUS = {
   confirmed:'Pendiente', completed:'Efectuada', showed:'Efectuada',

@@ -16,7 +16,8 @@ const FIELDS = {
 };
 const CLOSERS = {
   JbSkrxtUBLrKst8jFXSY: 'Patricia Conti', b4szcSZVa2zNRkx1rTB2: 'Mauro Gaitan',
-  frEN6iKQRyUT96jM4uvw: 'Carlos Tu', G5OKD1JQ25SWgQ7LHVGn: 'Claudio Nicolini', '7YHYaj99YIpxO57MMp9e': 'Walter Alegre'
+  frEN6iKQRyUT96jM4uvw: 'Carlos Tu', G5OKD1JQ25SWgQ7LHVGn: 'Claudio Nicolini', '7YHYaj99YIpxO57MMp9e': 'Walter Alegre',
+  AlC0z8zwdCBWwj87uuUw: 'Carola Damato', JfNbRWZq1Wn6DfYOYbYF: 'Ignacio Joaquín Irusta'
 };
 const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });

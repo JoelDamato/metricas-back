@@ -68,6 +68,7 @@ const RESPONSABLE_VENTA_BY_EMAIL = {
   'tomas@romsconsultora.com': 'Tomas',
   'walteralegre56@gmail.com': 'Walter Alegre',
   'belenherrera.gestion@gmail.com': 'Belen Herrera',
+  'ignacioirusta85@gmail.com': 'Ignacio Joaquín Irusta',
   'glcosta.gc11@gmail.com': 'Gl Costa',
   'valecalmet@gmail.com': 'Vale Calmet'
 };
