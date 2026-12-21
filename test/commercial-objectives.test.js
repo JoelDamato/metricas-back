@@ -44,12 +44,13 @@ test('acceso a Agendas sin leads_raw permite ver metas y bloquea el detalle de c
   assert.equal(summary.status, 200);
   assert.equal(summary.body.canViewLeads, false);
   assert.equal((await get('/leads?month=2026-11', restrictedUser)).status, 403);
-  assert.deepEqual(calls, ['agenda_detalle_por_origen_closer']);
+  // El cuadro se calcula por agenda y venta (closer de la cita); el detalle de contactos sigue bloqueado.
+  assert.deepEqual(calls.sort(), ['closer_webinar_leads', 'commercial_objectives_sales']);
 
   const authorizedUser = { role: 'comercial', email: 'comercial@example.com' };
   assert.equal((await get('/?month=2026-11', authorizedUser)).body.canViewLeads, true);
   assert.equal((await get('/leads?month=2026-11', authorizedUser)).status, 200);
-  assert.equal(calls.at(-1), 'closer_webinar_leads');
+  assert(calls.slice(-2).includes('closer_webinar_leads'));
 });
 
 test('lanzamientos ignoran el mes y validan su etiqueta y canal',()=>{
@@ -229,4 +230,35 @@ test('cohorte viva se excluye una sola vez de otros eventos desde25Nov y conserv
  const compared=await get('/comparison');
  assert.equal(compared.webinars[1].source,'ghl');assert.equal(compared.webinars[1].liveTotals.newPeople,1);
  assert.deepEqual(compared.webinars.map(w=>[w.agendas,w.sales]),[[2,1],[2,2]]);
+});
+test('closer de la cita: toma el usuario asignado en GoHighLevel el día de la llamada (SOL-261221-06)',()=>{
+ const closers=require('../modules/commercial-objectives/appointment-closers');
+ const index=closers.indexAppointments([
+  {contactId:'lorena',assignedUserId:'G5OKD1JQ25SWgQ7LHVGn',startTime:'2026-12-07T10:30:00-03:00',appointmentStatus:'confirmed'},
+  {contactId:'mavi',assignedUserId:'7YHYaj99YIpxO57MMp9e',startTime:'2026-12-15T09:00:00-03:00',appointmentStatus:'cancelled'},
+  {contactId:'mavi',assignedUserId:'frEN6iKQRyUT96jM4uvw',startTime:'2026-12-15T11:00:00-03:00',appointmentStatus:'showed'},
+  {contactId:'tarde',assignedUserId:'JbSkrxtUBLrKst8jFXSY',startTime:'2026-12-09T22:30:00-03:00',appointmentStatus:'noshow'},
+  {contactId:'ajeno',assignedUserId:'usuario-no-closer',startTime:'2026-12-10T10:00:00-03:00'}
+ ]);
+ const rows=closers.applyIndex([
+  {ghlid:'lorena',closer:'Carlos Tu',fecha_llamada:'2026-12-07'},
+  {ghlid:'mavi',closer:'Walter Alegre',fecha_llamada:'2026-12-15'},
+  {ghlid:'tarde',closer:'Carlos Tu',fecha_llamada:'2026-12-09'},
+  {ghlid:'ajeno',closer:'Claudio Nicolini',fecha_llamada:'2026-12-10'},
+  {ghlid:'lorena',closer:'Carlos Tu',fecha_llamada:'2026-12-20'},
+  {ghlid:null,closer:'Mauro Gaitan',fecha_llamada:'2026-12-07'}
+ ],index);
+ assert.deepEqual(rows.map(r=>[r.closer,r.closer_origen,r.closer_campo]),[
+  ['Claudio Nicolini','cita','Carlos Tu'],
+  ['Carlos Tu','cita','Walter Alegre'],
+  ['Patricia Conti','cita','Carlos Tu'],
+  ['Claudio Nicolini','campo','Claudio Nicolini'],
+  ['Carlos Tu','campo','Carlos Tu'],
+  ['Mauro Gaitan','campo','Mauro Gaitan']
+ ]);
+ assert.deepEqual(closers.ranges('2026-01-01','2026-03-15').length,3);
+});
+test('ventas: sin responsable queda «Sin asignar», nunca quien cargó el comprobante',()=>{
+ assert.equal(model.saleCloser({responsable_venta:'  ',creado_por:'Patricia Conti'}),'Sin asignar');
+ assert.equal(model.saleCloser({responsable_venta:'Carlos Tu',creado_por:'Patricia Conti'}),'Carlos Tu');
 });
