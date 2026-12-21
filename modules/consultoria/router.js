@@ -29,6 +29,21 @@ const ETIQUETAS_DEUDA = new Set(['deudor', 'moroso', 'apurar', 'moroso de modulo
 const esDeudor = (row) => ESTADOS_DEUDA.has(plegar(row.estado_pago));
 const tieneEtiquetaDeuda = (tags) => (tags || []).some((t) => ETIQUETAS_DEUDA.has(plegar(t)));
 
+// Estado del cliente para el registro de ingresos (SOL-261221-16): Activo, Moroso, Deudor,
+// Inactivo (tiene ficha pero no cumple las puertas de acceso) o No registrado (el mail no existe).
+const ESTADOS_INGRESO = ['Activo', 'Moroso', 'Deudor', 'Inactivo', 'No registrado'];
+const esMorosoFicha = (row) => plegar(row.estado_pago) === 'apurar';
+const etiquetaDeudor = (tags) => (tags || []).some((t) => plegar(t) === 'deudor');
+const etiquetaMoroso = (tags) => (tags || []).some((t) => ['moroso', 'apurar', 'moroso de modulo'].includes(plegar(t)));
+
+function estadoCliente(filas, activas, etiquetas = []) {
+  if (!filas.length) return 'No registrado';
+  const tags = etiquetas.flat().filter(Boolean);
+  if (filas.some((f) => plegar(f.estado_pago) === 'deudor') || etiquetaDeudor(tags)) return 'Deudor';
+  if (filas.some(esMorosoFicha) || etiquetaMoroso(tags)) return 'Moroso';
+  return activas.length ? 'Activo' : 'Inactivo';
+}
+
 // Mismas puertas que «Acceso y soporte vigentes» de la central: con acceso, sin pausa,
 // abandono ni despedida, y con fecha final todavía vigente (si no tiene fecha, no se descarta).
 function esActivo(row, hoy = hoyArgentina()) {
@@ -106,6 +121,20 @@ function crearStore() {
         throw e;
       }
     },
+    // Registro de cada intento de ingreso (nunca debe frenar el acceso: el que llama atrapa el error).
+    async registrarIngreso(fila) {
+      await axios.post(`${url()}/consultoria_ingresos`, [fila], { headers: headers({ Prefer: 'return=minimal' }), timeout: 8000 });
+    },
+    async listarIngresos({ desde, hasta, max = 20000 }) {
+      const filas = [];
+      for (let from = 0; from < max; from += 1000) {
+        const params = { select: 'id,created_at,email,slug,sesion_nombre,estado_cliente,resultado', order: 'created_at.desc,id.desc', and: `(created_at.gte.${desde},created_at.lt.${hasta})` };
+        const { data } = await axios.get(`${url()}/consultoria_ingresos`, { headers: headers({ Range: `${from}-${from + 999}`, 'Range-Unit': 'items' }), timeout: 20000, params });
+        filas.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return filas;
+    },
     async actualizarSesion(slug, cambios) {
       const { data } = await axios.patch(`${url()}/consultoria_sesiones`, cambios, { headers: headers({ Prefer: 'return=representation' }), timeout: 15000, params: { slug: `eq.${slug}` } });
       return data?.[0] || null;
@@ -151,17 +180,42 @@ function createRouter(store = crearStore(), freno = crearFreno()) {
       if (!EMAIL.test(email)) return res.status(400).json({ ok: false, message: 'Escribí un mail válido.' });
       const filas = await store.buscarPorMail(email);
       const deuda = { ok: true, activo: false, message: 'Tu acceso a la consultoría está suspendido. Escribinos por WhatsApp para regularizarlo.' };
+      // Cada intento queda registrado (mail, sesión, estado del cliente y resultado). Si el registro falla, el acceso no se frena.
+      const registrar = async (estado, accedio) => {
+        if (!store.registrarIngreso) return;
+        try {
+          await store.registrarIngreso({ email, slug: sesion.slug, sesion_nombre: sesion.nombre, estado_cliente: estado, resultado: accedio ? 'Accedió' : 'Sin acceso' });
+        } catch (e) { console.warn('[consultoria] no se pudo registrar el ingreso', email, e.response?.status || e.message); }
+      };
       // Si cualquier ficha con ese mail está marcada como deudora, no pasa (aunque otra figure activa).
-      if (filas.some(esDeudor)) return res.json(deuda);
+      if (filas.some(esDeudor)) { await registrar(estadoCliente(filas, []), false); return res.json(deuda); }
       const activas = filas.filter((f) => esActivo(f));
       if (!activas.length) {
+        await registrar(estadoCliente(filas, activas), false);
         return res.json({ ok: true, activo: false, message: 'No encontramos un acceso activo con ese mail. Verificá que sea el mismo con el que ingresás a la plataforma o contactanos desde tu número de WhatsApp registrado para soporte.' });
       }
       // Etiquetas de GHL: si no responde, queda el control por Estado de pago de la ficha.
       const ids = [...new Set(filas.map((f) => f.ghlid).filter(Boolean))].slice(0, 5);
       const etiquetas = await Promise.all(ids.map((id) => (store.etiquetasGhl ? store.etiquetasGhl(id) : null)));
-      if (etiquetas.some(tieneEtiquetaDeuda)) return res.json(deuda);
+      if (etiquetas.some(tieneEtiquetaDeuda)) { await registrar(estadoCliente(filas, activas, etiquetas), false); return res.json(deuda); }
+      await registrar('Activo', true);
       res.json({ ok: true, activo: true, destino: sesion.meet_url });
+    } catch (e) { next(e); }
+  });
+
+  // Registro de ingresos para el panel (sólo Administración / rol total). Fechas AAAA-MM-DD en hora argentina (UTC-3).
+  router.get('/ingresos', async (req, res, next) => {
+    try {
+      if (!req.authUser) return res.status(401).json({ ok: false, message: 'Sesión requerida' });
+      if (!puedeEditar(req.authUser)) return res.status(403).json({ ok: false, message: 'Sólo administración puede ver los ingresos.' });
+      const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+      const hoy = hoyArgentina();
+      const hace90 = hoyArgentina(new Date(Date.now() - 90 * 86400000));
+      const desde = FECHA.test(String(req.query.desde || '')) ? req.query.desde : hace90;
+      const hasta = FECHA.test(String(req.query.hasta || '')) ? req.query.hasta : hoy;
+      const fin = new Date(`${hasta}T00:00:00-03:00`); fin.setUTCDate(fin.getUTCDate() + 1);
+      const ingresos = await store.listarIngresos({ desde: new Date(`${desde}T00:00:00-03:00`).toISOString(), hasta: fin.toISOString() });
+      res.json({ ok: true, desde, hasta, ingresos });
     } catch (e) { next(e); }
   });
 
@@ -212,4 +266,4 @@ function createRouter(store = crearStore(), freno = crearFreno()) {
   return router;
 }
 
-module.exports = { createRouter, crearStore, crearFreno, esActivo, esDeudor, tieneEtiquetaDeuda, tieneProducto, urlValida, normalizarSlug, slugValido, puedeEditar };
+module.exports = { ESTADOS_INGRESO, estadoCliente, createRouter, crearStore, crearFreno, esActivo, esDeudor, tieneEtiquetaDeuda, tieneProducto, urlValida, normalizarSlug, slugValido, puedeEditar };

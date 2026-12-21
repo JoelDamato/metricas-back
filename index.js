@@ -68,6 +68,12 @@ app.get(['/consultoria/panel', '/consultoria/panel/'], (req, res) => {
   if (!consultoria.puedeEditar(req.authUser)) return res.redirect('/unauthorized.html');
   res.sendFile(path.join(__dirname, 'public/consultoria/panel.html'));
 });
+app.get(['/consultoria/panel/ingresos', '/consultoria/panel/ingresos/'], (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.authUser) return res.redirect('/login.html');
+  if (!consultoria.puedeEditar(req.authUser)) return res.redirect('/unauthorized.html');
+  res.sendFile(path.join(__dirname, 'public/consultoria/ingresos.html'));
+});
 app.get(['/consultoria', '/consultoria/', '/consultoria/:slug'], (req, res) => {
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'});
   res.sendFile(path.join(__dirname, 'public/consultoria/index.html'));
