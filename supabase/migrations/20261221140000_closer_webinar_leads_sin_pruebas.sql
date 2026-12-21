@@ -1,0 +1,91 @@
+-- SOL-261221-11 (pedido de Leonardo Alaniz): las agendas de prueba (Prueba Claude, Prueba UTM,
+-- Prueba Scalo, etc.) no cuentan en Objetivos comerciales, agendas por closer ni ranking.
+-- Mismo criterio que el reporte por closer: nombre u origen con "prueba" o la palabra "test".
+-- Sólo cambia qué filas devuelve la vista; no borra nada de leads_raw ni del CRM.
+create or replace view public.closer_webinar_leads as
+ SELECT l.id,
+    l.created_time,
+    l.last_edited_time,
+    l.archived,
+    l.nombre,
+    l.dni,
+    l.mail,
+    l.telefono,
+    l.whatsapp,
+    l.instagram,
+    l.usuario_ig,
+        CASE
+            WHEN (w.agenda_date >= '2026-10-01'::date) THEN 'Webinar'::text
+            ELSE l.origen
+        END AS origen,
+    l.primer_origen,
+    l.etapa,
+    l.temperatura,
+    l.calidad_lead,
+    l.modelo_negocio,
+    l.utm_source,
+    l.utm_medium,
+    l.utm_campaign,
+    l.utm_content,
+    l.utm_term,
+    l.adname,
+    l.adset,
+    l.campaign,
+    l.responsable,
+    l.responsable_id,
+    l.setter,
+    l.closer,
+    l.aplica,
+    l.lista_negra,
+    l.recuperado,
+    l.cliente_viejo,
+        CASE
+            WHEN ((w.agenda_date >= '2026-10-01'::date) AND (l.fecha_llamada IS NOT NULL) AND (NULLIF(btrim(l.agendo), ''::text) IS NULL)) THEN 'Agendo'::text
+            ELSE l.agendo
+        END AS agendo,
+    l.facturacion,
+    l.facturacion_total,
+    l.cash_collected_total,
+    l.saldo,
+    l.inversion,
+    l.score,
+    l.fecha_llamada,
+        CASE
+            WHEN (w.agenda_date >= '2026-10-01'::date) THEN COALESCE(l.fecha_agenda, (l.fecha_llamada)::timestamp without time zone)
+            ELSE l.fecha_agenda
+        END AS fecha_agenda,
+    l.fecha_venta,
+    l.extra,
+    l.respondio_apertura,
+    l.confirmo_mensaje,
+    l.llamada_meg,
+    l.ghlid,
+    l.call_confirm,
+    l.llamada_cc,
+    l.u_product_adquirido,
+    l.f_venta_meg,
+    l.estrategia_a,
+    l.fecha_creada,
+    l.seguimiento_setting,
+    l.producto_de_interes,
+    l.embudo_meg,
+    l.embudo_club,
+    l.producto_adq,
+    l.fecha_cancelada,
+    l.fecha_rt,
+    l.nuevo_seguidor,
+    l.recurso_ig,
+    l.calendario_agendado,
+    l.primero_recurso,
+    l.ultimo_recurso,
+    l.cantidad_recursos,
+    l.formato_fuente,
+    l.recurso_tt,
+    l.monto_incobrable,
+    l.cc_whatsapp,
+    l.ultimo_origen,
+    l.origen_actual,
+    l.seguimiento
+   FROM (leads_raw l
+     LEFT JOIN closer_webinar_contacts w ON (((w.ghlid = l.ghlid) AND (metricas_normalize_closer_name(l.closer) = ANY (ARRAY['Carlos Tu'::text, 'Claudio Nicolini'::text, 'Mauro Gaitan'::text, 'Patricia Conti'::text, 'Walter Alegre'::text, 'Pablo Butera'::text])) AND (COALESCE(l.calendario_agendado, ''::text) !~* 'csm|onboarding|cashflow|seguimiento'::text))))
+ WHERE NOT ((COALESCE(l.nombre, ''::text) || ' '::text || COALESCE(l.origen, ''::text)) ~* 'prueba|\mtest\M'::text);
