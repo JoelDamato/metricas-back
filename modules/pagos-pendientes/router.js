@@ -28,10 +28,20 @@ async function readAll(table, params) {
   }
 }
 
-async function readIn(table, column, values, params) {
-  const rows = [];
-  for (let i = 0; i < values.length; i += 50) rows.push(...await readAll(table, {...params, [column]: inList(values.slice(i, i + 50))}));
-  return rows;
+// Lee en tandas de 50 valores, hasta 6 tandas a la vez (con datos reales eran 18 lecturas seguidas de leads_raw).
+async function readIn(table, column, values, params, parallel = 6) {
+  const chunks = [];
+  for (let i = 0; i < values.length; i += 50) chunks.push(values.slice(i, i + 50));
+  const results = new Array(chunks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const index = next++;
+      results[index] = await readAll(table, {...params, [column]: inList(chunks[index])});
+    }
+  };
+  await Promise.all(Array.from({length: Math.min(parallel, chunks.length)}, worker));
+  return results.flat();
 }
 
 const assigneeName = lead => String(lead?.responsable || '').trim() || CLOSER_USERS.get(lead?.responsable_id) || '';
