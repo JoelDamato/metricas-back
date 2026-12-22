@@ -89,7 +89,7 @@ test('Nahuel ve métricas propias y la evolución mensual de ventas Club', () =>
 test('muestra una bienvenida personalizada mientras termina de cargar el panel', () => {
   assert.match(html, /id="dashboardWelcomeLoader"/);
   assert.doesNotMatch(html, /id="dashboardWelcomeLoader"[^>]*hidden/);
-  assert.match(html, /Bienvenido a tu panel\./);
+  assert.match(html, /Te damos la bienvenida a tu panel\./);
   assert.match(script, /`Te damos la bienvenida, \$\{firstName\}, a tu panel\.`/);
   assert.match(script, /const requests = await Promise\.allSettled/);
   assert.match(script, /closeWelcomeLoader\(\);/);
