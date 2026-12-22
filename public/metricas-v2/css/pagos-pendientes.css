@@ -1,0 +1,18 @@
+.pp-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 12px}
+.pp-filters{display:flex;gap:8px}
+.pp-filters button{opacity:.55}
+.pp-filters button.is-active{opacity:1}
+.pp-table td{vertical-align:middle}
+.pp-id,.pp-saved{display:block;font-size:11px;opacity:.65}
+.pp-estado,.pp-obs{min-width:150px;width:100%}
+.pp-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:600;white-space:nowrap}
+.pp-none{background:#e9eef5;color:#46597a}
+.pp-info{background:#dbeafe;color:#1d4f91}
+.pp-ok{background:#dcf5e3;color:#1f6b3a}
+.pp-warn{background:#fdeccf;color:#8a5200}
+.pp-block{margin-top:24px}
+#pagosPendientes{padding:16px}
+.pp-block{padding-bottom:4px}
+.pp-filters button,.pp-filters button.is-active{color:#fff !important}
+.pp-filters button{opacity:.65}
+.pp-filters button.is-active{opacity:1}

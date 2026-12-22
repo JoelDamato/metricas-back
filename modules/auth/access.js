@@ -41,6 +41,7 @@ const PAGE_ROLE_ACCESS = {
   'carga-comprobantes.html': ['total', 'comercial', 'csm'],
   'mis-comprobantes.html': ['total', 'comercial', 'csm'],
   'medios-de-pago.html': ['total', 'comercial', 'csm'],
+  'pagos-pendientes.html': ['total', 'comercial', 'csm'],
   'estado-contacto-comisiones.html': ['total', 'comercial', 'csm'],
   'csm-tiempo.html': ['total', 'csm'],
   'csm-situacion.html': ['total', 'csm'],
@@ -518,6 +519,8 @@ function canAccessPageForUser(user, pageName) {
   // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
+  // Cada closer ve lo suyo aunque tenga accesos personalizados; el filtro por asignado lo hace la API.
+  if (pageName === 'pagos-pendientes.html') return ['total', 'comercial', 'csm'].includes(user?.role) && !isTrainingOnlyUser(user);
   // Los setters operan comprobantes aunque conserven el perfil de capacitación.
   if (['carga-comprobantes.html', 'mis-comprobantes.html'].includes(pageName)) {
     return ['total', 'comercial', 'csm'].includes(user?.role)
@@ -660,7 +663,7 @@ function canAccessFeatureForUser(user, featureName, options = {}) {
 function getUserPermissions(user) {
   const override = getUserAccessOverride(user);
   const allowedPages = override ? new Set(override.allowedPages) : null;
-  for (const page of ['carga-comprobantes.html', 'mis-comprobantes.html']) {
+  for (const page of ['carga-comprobantes.html', 'mis-comprobantes.html', 'pagos-pendientes.html']) {
     if (allowedPages && canAccessPageForUser(user, page)) allowedPages.add(page);
   }
   if (allowedPages && canAccessPageForUser(user, 'objetivos-comerciales.html')) { allowedPages.add('objetivos-comerciales.html'); allowedPages.add('reporte-closers-periodo.html'); }
