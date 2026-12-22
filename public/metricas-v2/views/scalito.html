@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scalito | Central</title>
+  <link rel="stylesheet" href="/css/styles.css?v=20261009-release-1">
+  <link rel="stylesheet" href="/css/scalito.css?v=20261207-1">
+</head>
+<body class="ranking-page scalito-page premium-navy-background">
+<main class="container">
+  <header class="scalito-header">
+    <div>
+      <p class="scalito-eyebrow">SCALO · SISTEMAS</p>
+      <h1>Scalito</h1>
+      <p>Pedile cosas al equipo de Scalo y seguí cómo va cada pedido.</p>
+    </div>
+    <span id="scalitoConexion" class="scalito-conexion" data-estado="cargando">Conectando…</span>
+  </header>
+  <div class="scalito-layout">
+    <aside class="scalito-tareas" aria-label="Tus pedidos">
+      <div class="scalito-tareas-head">
+        <h2>Pedidos</h2>
+        <span id="tareasCuenta"></span>
+      </div>
+      <div id="tareasDeQuien" class="scalito-quien" role="tablist" aria-label="De quién" hidden>
+        <button type="button" data-quien="mias" class="is-activo">Mis pedidos</button>
+        <button type="button" data-quien="todos">Todos los pedidos</button>
+      </div>
+      <div class="scalito-filtros" role="tablist" aria-label="Filtrar pedidos">
+        <button type="button" data-filtro="pendientes" class="is-activo">Pendientes</button>
+        <button type="button" data-filtro="vos">Para responder</button>
+        <button type="button" data-filtro="activas">Activas</button>
+        <button type="button" data-filtro="terminadas">Terminadas</button>
+        <button type="button" data-filtro="todas">Todas</button>
+      </div>
+      <button id="hiloGeneral" type="button" class="scalito-general is-activo">💬 Charla general</button>
+      <label class="scalito-buscar" for="buscarTareas"><span class="sr-only">Buscar pedidos</span><input id="buscarTareas" type="search" placeholder="Buscar…"></label>
+      <ul id="listaTareas" class="scalito-lista"></ul>
+      <button id="masTareas" type="button" class="scalito-mas" hidden>Mostrar más</button>
+    </aside>
+    <section class="scalito-chat" aria-label="Chat con Scalito">
+      <div class="scalito-hilo">
+        <div class="scalito-hilo-info">
+          <button id="hiloVolver" type="button" class="scalito-hilo-volver" hidden title="Volver a la charla general">←</button>
+          <div><strong id="hiloTitulo">Charla general</strong><small id="hiloSub">Pedidos nuevos, consultas y todo lo que no es de un pedido puntual.</small></div>
+        </div>
+        <button id="hiloTerminar" type="button" class="scalito-terminar" hidden>Dar por terminado</button>
+      </div>
+      <div id="chatMensajes" class="scalito-mensajes" role="log" aria-live="polite"></div>
+      <div id="chatEscribiendo" class="scalito-escribiendo" hidden><span></span><span></span><span></span> Scalito está trabajando en tu mensaje…</div>
+      <form id="chatForm" class="scalito-form">
+        <label for="chatTexto" class="sr-only">Mensaje</label>
+        <textarea id="chatTexto" rows="2" maxlength="4000" placeholder="Escribile a Scalito…" title="Enter para mandar · Shift+Enter para otra línea"></textarea>
+        <button id="chatEnviar" type="submit">Enviar</button>
+      </form>
+      <p id="chatAviso" class="scalito-aviso" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+<script src="/js/auth-shell.js?v=20261009-release-1"></script>
+<script src="/js/views/scalito.page.js?v=20261207-1"></script>
+</body></html>

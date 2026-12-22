@@ -76,7 +76,7 @@
         orderBy: 'f_acreditacion',
         orderDir: 'asc',
         limit: 1000,
-        select: 'responsable_venta,creado_por,producto_format,f_acreditacion,cash_collected_neto,cash_collected,estado'
+        select: 'responsable_venta,creado_por,producto_format,f_acreditacion,cash_collected_neto,cash_collected,estado,rebotar_pago'
       }),
       optional(window.metricasApi.fetchAllRows('kpi_closers_mensual', {
         eq_anio: year,

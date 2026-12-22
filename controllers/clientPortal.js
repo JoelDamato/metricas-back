@@ -5,12 +5,25 @@ const {buildJourney} = require('../modules/csm/program-journey');
 
 // Explicit public projection: never return CRM fields, receipts, contact details,
 // raw notes or the internal contact-status response to the client portal.
+// Module progress the client may see: dates and counts only (no NPS, platform notes or review flags).
+function publicModules(row) {
+  if (!('modulo_1' in row)) return null;
+  const p = summary.progress(row);
+  return {
+    completed: p.completed, total: p.total, current: p.current,
+    modules: p.modules.map(({number,start,end,completed}) => ({number, completed, start: start || '', end: completed ? (end || '') : ''}))
+  };
+}
+
 function publicPortal(ghlId, row, materials, hasRoadmap, sales = []) {
   const journey = buildJourney(row, materials.appointments, productsForContact(row, materials.fields || {}, sales));
   return {
     name: row.nombre || 'Tu portal',
     roadmapUrl: hasRoadmap ? `/diagnostico/?ghl_id=${encodeURIComponent(ghlId)}&vista=rumbo` : null,
-    csmProgress: journey ? {sessions:journey.sessions,program:journey.program,total:journey.total} : {sessions: summary.progress(row).sessions},
+    csmProgress: {
+      ...(journey ? {sessions:journey.sessions,program:journey.program,total:journey.total} : {sessions: summary.progress(row).sessions}),
+      moduleProgress: publicModules(row)
+    },
     csmMaterials: {
       available: materials.available,
       appointments: (journey?.appointments || materials.appointments).map(({label,date,status,links,sessionKey}) => ({

@@ -13,6 +13,28 @@ const DEFAULT_TARGET_SURVEYS = new Map([
   ['mTnXK6n1UI4EevMYrVTn', '4️⃣ Postulacion MEG - Eventos']
 ]);
 
+// Respuestas que quedan en la ficha del contacto cuando el lead llega por la página
+// /reservas (o cualquier formulario que no es una encuesta de GHL). Sin esto, el aviso
+// salía con «No completó ninguna de las 4 encuestas» y sin respuestas (SOL-261214-25).
+const CONTACT_FORM_FIELDS = [
+  ['auI2TkFngL0NXTEDjMiy', '¿Cuál es tu modelo de negocio?'],
+  ['Gt7rmJZAwQS37vKHheVH', 'Rubro del negocio'],
+  ['2sg2SekJNPo7FQMGrGJS', '¿Cómo registrás y manejás hoy las finanzas de tu empresa?'],
+  ['DKxaXQRPf3AdTwIqAXJl', '¿En tu Excel tenés cargados los datos de compras y ventas?'],
+  ['PddCUxnULUR7V2KwinRk', 'Facturación promedio mensual (USD)'],
+  ['a2H1LZ5GVQGhfqr34ZbI', '¿Cuándo te gustaría empezar a trabajar en la rentabilidad de tu empresa?'],
+  ['s1ftWyoSj9TTkKdJNNhF', '¿Qué capital estarías dispuesto a invertir?'],
+  ['8eyr5zRYlfYJY40pSqWx', '¿Decide la inversión con alguien más?'],
+  ['UEEQfDnRFOW78au7KUkV', '¿A quién van apuntadas tus ventas?'],
+  ['rpCeTGd8tgHfeV8gVaYG', '¿En qué pilar considerás que tenés más por mejorar?'],
+  ['pnFHrlXRAVN5H38D20hn', '¿Por qué decidís sumarte a esta llamada?'],
+  ['7GgGjJzeL06wGOHY4YG3', 'Instagram, sitio web o nombre del negocio'],
+  ['8YWCEVO8NMJdXay7OaYa', 'Usuario de Instagram'],
+  ['DC17cPmLtcRSKjQufUFa', 'Resultado del formulario'],
+  ['7hvQNlK6e3JGPiW1JaJ4', 'Origen']
+];
+const CONTACT_FORM_SOURCE_NAME = 'Formulario de reservas (respuestas de la ficha)';
+
 const DEFAULT_APPOINTMENT_LOOKUP_USER_IDS = new Set([
   'G5OKD1JQ25SWgQ7LHVGn',
   'frEN6iKQRyUT96jM4uvw',
@@ -496,6 +518,17 @@ function extractSurveyAnswers(submission, customFieldsByKey = new Map()) {
   });
 }
 
+function extractContactFormAnswers(contact) {
+  const values = new Map();
+  (Array.isArray(contact?.customFields) ? contact.customFields : []).forEach((field) => {
+    const value = stringifyAnswer(field?.value ?? field?.fieldValue);
+    if (field?.id && value) values.set(field.id, value);
+  });
+  return CONTACT_FORM_FIELDS.flatMap(([id, label]) => (
+    values.has(id) ? [{ key: id, label, value: values.get(id) }] : []
+  ));
+}
+
 function truncate(value, maxLength) {
   const text = String(value || '');
   if (text.length <= maxLength) return text;
@@ -574,11 +607,12 @@ function buildDiscordMessages({ appointment, contact, closer, calendar, submissi
   const dateValue = Number.isFinite(startTimestamp)
     ? `${new Intl.DateTimeFormat('es-AR', {timeZone:timezone, dateStyle:'full', timeStyle:'short', hourCycle:'h23'}).format(new Date(startTimestamp))} (${timezone === DEFAULT_TIMEZONE ? 'hora Argentina' : timezone})\n${formatDiscordTimestamp(startTimestamp, 'R')}`
     : 'Fecha no informada';
-  const surveyName = survey?.name
+  const fromContact = !submission && answers.length > 0;
+  const surveyName = fromContact ? CONTACT_FORM_SOURCE_NAME : (survey?.name
     || (typeof survey === 'string' ? survey : '')
     || submission?.others?.eventData?.parentName
     || DEFAULT_TARGET_SURVEYS.get(submission?.surveyId)
-    || 'Encuesta sin identificar';
+    || 'Encuesta sin identificar');
 
   const overviewEmbed = {
       title: '📅 Nueva agenda recibida',
@@ -589,7 +623,7 @@ function buildDiscordMessages({ appointment, contact, closer, calendar, submissi
         { name: 'Fecha de la cita', value: dateValue, inline: false },
         { name: 'Calendario', value: truncate(escapeMarkdown(calendar?.name || appointment.calendarId), 1024), inline: true },
         { name: 'Estado', value: escapeMarkdown(appointment.appointmentStatus || 'nuevo'), inline: true },
-        { name: 'Encuesta completada', value: truncate(escapeMarkdown(submission ? surveyName : 'No completó ninguna de las 4 encuestas configuradas'), 1024), inline: false },
+        { name: 'Encuesta completada', value: truncate(escapeMarkdown(submission || fromContact ? surveyName : 'No completó ninguna de las 4 encuestas configuradas'), 1024), inline: false },
         { name: 'Enlaces', value: truncate(links, 1024), inline: false }
       ],
       footer: { text: `Contacto GHL: ${appointment.contactId}` },
@@ -602,7 +636,7 @@ function buildDiscordMessages({ appointment, contact, closer, calendar, submissi
     embeds: [overviewEmbed]
   };
 
-  if (!submission) return [message];
+  if (!submission && !fromContact) return [message];
 
   const blocks = answers.length
     ? answers.map((answer) => `**${escapeMarkdown(answer.label)}**\n${escapeMarkdown(answer.value)}`)
@@ -617,7 +651,9 @@ function buildDiscordMessages({ appointment, contact, closer, calendar, submissi
     description,
     color: 0x3498DB,
     footer: {
-      text: `Respuestas de ${contactName} · Enviado ${formatDiscordTimestamp(submission.createdAt, 'f')}`
+      text: fromContact
+        ? `Respuestas de ${contactName} · tomadas de su ficha`
+        : `Respuestas de ${contactName} · Enviado ${formatDiscordTimestamp(submission.createdAt, 'f')}`
     }
   });
 
@@ -733,7 +769,9 @@ async function processAppointmentWebhook(payload, runtime = {}) {
     const customFieldsByKey = submission
       ? await fetchRelevantCustomFields(client, config.ghlLocationId, submission)
       : new Map();
-    const answers = extractSurveyAnswers(submission, customFieldsByKey);
+    const answers = submission
+      ? extractSurveyAnswers(submission, customFieldsByKey)
+      : extractContactFormAnswers(contact);
     const messages = buildDiscordMessages({
       appointment,
       contact,
@@ -768,6 +806,7 @@ async function processAppointmentWebhook(payload, runtime = {}) {
 
 module.exports = {
   buildDiscordMessages,
+  extractContactFormAnswers,
   extractSurveyAnswers,
   getConfig,
   getPayloadDiscordWebhookUrl,

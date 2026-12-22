@@ -154,11 +154,16 @@ function getMonthLabel(month) {
   return found ? found.label : String(month || '');
 }
 
+function rankingCloserName(value) {
+  const name = String(value || '').trim();
+  const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (key === 'ignacio irusta' || key === 'ignacio joaquin irusta') return 'Ignacio Joaquín Irusta';
+  return key === 'carola damato' ? 'Carola Damato' : name;
+}
+
 function populateCloserFilter(rows, selectedCloser = ALL_CLOSERS_VALUE) {
-  const closers = [...new Set((rows || [])
-    .filter((row) => hasRankingData(row))
-    .map((row) => String(row.closer || '').trim())
-    .filter(Boolean))]
+  const names = (rows || []).filter(hasRankingData).map(row => rankingCloserName(row.closer)).filter(Boolean);
+  const closers = [...new Set([...names, 'Carola Damato', 'Ignacio Joaquín Irusta'])]
     .filter((name) => !isExcludedCloser(name))
     .sort((a, b) => a.localeCompare(b, 'es'));
   const select = document.getElementById('closer');
@@ -178,7 +183,7 @@ function filterRows(rows, anio, mes, closer = ALL_CLOSERS_VALUE) {
 
     const okAnio = anio ? Number(row.anio) === Number(anio) : true;
     const okMes = mes === ALL_MONTHS_VALUE ? true : (mes ? Number(row.mes) === Number(mes) : true);
-    const okCloser = closer === ALL_CLOSERS_VALUE ? true : String(row.closer || '').trim() === closer;
+    const okCloser = closer === ALL_CLOSERS_VALUE ? true : rankingCloserName(row.closer) === closer;
     return okAnio && okMes && okCloser;
   });
 }

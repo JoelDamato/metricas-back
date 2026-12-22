@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const env = require('../config/env');
 const auditedPaymentMethods = require('../config/comprobantes-payment-methods.audit.json');
 const comprobantesLoaderService = require('./comprobantes-loader.service');
+const infoComprobantesText = require('./info-comprobantes');
 
 const LAB_ALLOWED_EMAILS = new Set([
   'matirandazzo@gmail.com',
@@ -28,7 +29,8 @@ const DEFAULT_PRODUCTS = [
     active: true,
     clubPrices: [
       { key: 'club1', label: 'Precio Club 1', amountArs: 39500 },
-      { key: 'club2', label: 'Precio Club 2', amountArs: 25000 }
+      { key: 'club2', label: 'Precio Club 2', amountArs: 25000 },
+      { key: 'club3', label: 'Precio Club 3', amountArs: 49500 }
     ]
   },
   { legacyNotionId: '29548251-7a95-80a7-859e-ec830d76e1b9', code: 'reportes-financieros', name: 'Reportes Financieros', active: true, clubPrices: [] },
@@ -793,6 +795,8 @@ async function loadConfig(options = {}) {
       responsiblePeople: stored.responsiblePeople?.length ? stored.responsiblePeople : DEFAULT_RESPONSIBLE_PEOPLE,
       rules: stored.rules || DEFAULT_RULES
     });
+    // El catálogo guardado es la fuente de verdad: no reponer precios eliminados
+    // ni agregar defaults que pueden duplicar importes ya configurados.
     return {
       ...normalized,
       migrationReady: stored.migrationReady !== false,
@@ -1314,8 +1318,32 @@ function buildRows({ normalized, config, lead, relatedSale, user, idFactory = ()
   };
 }
 
+let referenceRateCache = { value: 0, at: 0 };
+
+// El Club se carga en pesos: la persona no completa tasa de cambio. Para los
+// equivalentes en USD se usa el dólar blue venta del día (dolarapi).
+async function clubReferenceRate(options = {}) {
+  if (Number(options.clubReferenceRate) > 0) return Number(options.clubReferenceRate);
+  if (referenceRateCache.value > 0 && Date.now() - referenceRateCache.at < 10 * 60 * 1000) return referenceRateCache.value;
+  try {
+    const response = await axios.get('https://dolarapi.com/v1/dolares/blue', { timeout: 8000 });
+    const value = Number(response.data?.venta);
+    if (value > 0) {
+      referenceRateCache = { value, at: Date.now() };
+      return value;
+    }
+  } catch (_error) { /* cae al error de abajo o al último valor guardado */ }
+  if (referenceRateCache.value > 0) return referenceRateCache.value;
+  const error = new Error('No pude obtener la cotización del día para el Club. Probá de nuevo en un minuto.');
+  error.statusCode = 503;
+  throw error;
+}
+
 async function prepare(payload, user, options = {}) {
   assertOperationalAccess(user, options);
+  if (payload && payload.tipo === 'Venta' && normalizeText(payload.productName) === 'club') {
+    payload = { ...payload, tc: await clubReferenceRate(options) };
+  }
   const repository = options.repository || httpRepository;
   const configResult = options.config
     ? { ...validateConfig(options.config), migrationReady: true, source: 'test' }
@@ -1630,7 +1658,8 @@ function editableData(row = {}, bootstrap = {}) {
     productName: row.producto_format || '',
     facturacionUsd: row.facturacion ?? '',
     cantidadPagos: Number(payments) || '',
-    infoComprobantes: row.info_comprobantes || '',
+    infoComprobantes: infoComprobantesText.extractObservaciones(row.info_comprobantes),
+    observacionesMax: infoComprobantesText.OBSERVACIONES_MAX,
     mediosDePagoOptions: bootstrap.mediosDePagoOptions || [],
     products: bootstrap.products || [],
     cantidadPagosOptions: bootstrap.cantidadPagosOptions || []
@@ -1676,7 +1705,15 @@ async function updateEditableComprobante(rawId, payload, user, options = {}) {
   }
   const ivaArs = includedAmount(cashArs, payment.ivaRate);
   const commissionArs = includedAmount(cashArs, payment.commissionRate);
-  const info = String(payload.infoComprobantes ?? row.info_comprobantes ?? '').trim();
+  const info = payload.infoComprobantes === undefined || payload.infoComprobantes === null
+    ? String(row.info_comprobantes ?? '').trim()
+    : infoComprobantesText.mergeObservaciones(
+      row.info_comprobantes,
+      infoComprobantesText.validateObservaciones(
+        payload.infoComprobantes,
+        infoComprobantesText.extractObservaciones(row.info_comprobantes)
+      )
+    );
   const salePeriod = period(saleDate);
   const accreditationPeriod = period(accreditationDate);
   const patch = {

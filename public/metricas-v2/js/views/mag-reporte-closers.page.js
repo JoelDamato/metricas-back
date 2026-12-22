@@ -5,6 +5,9 @@
   const CLOSER_ALIAS_MAP = {
     'pablo butera': 'Pablo Butera',
     'pablo butera vie': 'Pablo Butera',
+    'carola damato': 'Carola Damato',
+    'ignacio joaquin irusta': 'Ignacio Joaquín Irusta',
+    'ignacio irusta': 'Ignacio Joaquín Irusta',
     'nahuel iasci': 'Nahuel Iasci'
   };
 

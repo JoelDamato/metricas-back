@@ -8,20 +8,21 @@
   <title>Tu portal | Matías Randazzo</title>
   <link rel="icon" type="image/svg+xml" href="/metricas-assets/favicon-m.svg">
   <link rel="stylesheet" href="/contacto-estado/styles.css?v=20261020-portal">
-  <link rel="stylesheet" href="/portal-cliente/styles.css?v=20261110-program-journey">
-  <script defer src="/contacto-estado/sessions.js?v=20261110-program-journey"></script>
-  <script defer src="/portal-cliente/app.js?v=20261110-program-journey"></script>
+  <link rel="stylesheet" href="/portal-cliente/styles.css?v=20261204-modulos">
+  <script defer src="/contacto-estado/sessions.js?v=20261204-modulos"></script>
+  <script defer src="/portal-cliente/app.js?v=20261204-modulos"></script>
 </head>
 <body class="contact-status-page client-portal">
   <main class="portal-shell">
     <header class="portal-header">
       <a class="portal-brand" href="#inicio" aria-label="Inicio de tu portal">Matías Randazzo<span>MI PORTAL</span></a>
-      <nav aria-label="Secciones del portal"><a href="#rumbo">Carta de rumbo</a><a href="#sesiones">Mis sesiones</a></nav>
+      <nav aria-label="Secciones del portal"><a href="#rumbo">Carta de rumbo</a><a href="#modulos">Mi avance</a><a href="#sesiones">Mis sesiones</a></nav>
     </header>
     <section class="portal-welcome" id="inicio"><p class="card-kicker">TU NEGOCIO, UN PASO MÁS ADELANTE</p><h1 id="clientName">Tu espacio de acompañamiento</h1><p>Todo tu recorrido en un solo lugar. Consultá tu carta de rumbo y volvé a los materiales de cada sesión cuando los necesites.</p></section>
     <p id="portalStatus" role="status" aria-live="polite">Cargando tu portal…</p>
     <div id="portalContent" hidden>
       <section class="portal-roadmap" id="rumbo" aria-labelledby="roadmapTitle"></section>
+      <section class="portal-modules" id="modulos" aria-labelledby="modulesTitle" hidden></section>
       <div id="sesiones"></div>
     </div>
     <footer>Matías Randazzo · Tu espacio de aprendizaje y acompañamiento</footer>

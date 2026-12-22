@@ -12,7 +12,7 @@ function setup(state) {
     refs: { welcomeLoader: loader },
     welcomeSpeechState: state, welcomeLoaderClosing: false,
     welcomeLoaderReadyToClose: false, welcomeCloseTimeout: null,
-    welcomeSpeechTimeout: null, startDashboardEffects() {},
+    welcomeSpeechTimeout: null, startDashboardEffects() {}, showBirthdays() {},
     window: {
       setTimeout(fn, delay) { timers.set(++nextId, { fn, delay }); return nextId; },
       clearTimeout(id) { timers.delete(id); },

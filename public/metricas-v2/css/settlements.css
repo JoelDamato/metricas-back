@@ -27,3 +27,10 @@
 #settlementRoot .settlement-totals tr:last-child th,#settlementRoot .settlement-totals tr:last-child td{background:#1c3d68!important;font-weight:700}
 @media(max-width:800px){#settlementRoot form[data-form]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#settlementRoot form[data-form]{grid-template-columns:minmax(0,1fr);padding:14px}#settlementRoot [data-person]{width:100%}}
+
+/* Keep the monthly bonus list inside its grid column on small screens. */
+#settlementRoot{min-width:0;max-width:100%;box-sizing:border-box}
+#settlementRoot .settlement-table-wrap{min-width:0;max-width:100%;overflow:auto}
+#settlementRoot .settlement-table-wrap table{min-width:760px}
+#settlementRoot [data-tc]{width:140px}
+#settlementRoot .settlement-table-wrap td:last-child{white-space:nowrap}

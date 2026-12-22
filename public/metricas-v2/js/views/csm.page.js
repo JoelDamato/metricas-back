@@ -321,7 +321,14 @@ function dedupeClientRows(rows) {
   return [...byIdentity.values()];
 }
 
+// Contactos de prueba del equipo (p. ej. "Prueba Claude ...", "Nadia Prueba Limpia", "Walter (prueba)", "test"): no son clientes y no cuentan en ninguna métrica.
+function isTestContact(row) {
+  const name = normalizeText(row?.nombre);
+  return /(^|[^a-z0-9])pruebas?([^a-z0-9]|$)/.test(name) || name === 'test';
+}
+
 function isCsmProduct(row) {
+  if (isTestContact(row)) return false;
   const products = normalizeText([row.productos_adquiridos, row.ultimo_producto_adquirido].filter(Boolean).join(' '));
   // Preserve legacy records without product information; exclude Club-only clients.
   return !products.includes('club') || /meg|personaliz|renov|costos rentables/.test(products);
@@ -1546,6 +1553,7 @@ function renderChart(config, infoMap = {}) {
         }
       },
       plugins: {
+        tooltip: config.tooltip || {},
         legend: {
           display: config.showLegend ?? config.datasets.length > 1
         }
@@ -2199,11 +2207,23 @@ function buildTimePageByEvent(cohortRows, context = {}) {
     moduleTrafficBaseCount: currentModuleRows.length,
     kpiKeys: ['diagnosis_total', 'diagnosis_under_7', 'diagnosis_over_7', 'pending_diagnosis'],
     chart: {
-      type: 'line',
-      title: 'Evolución mensual de sesiones',
-      description: `Conteo por fecha real de cada sesión en ${periodLabel}.`,
+      type: 'bar',
+      title: 'Sesiones por tipo y mes',
+      description: `Sesiones realizadas en ${filters.year}, según la fecha de cada sesión. Cada barra representa el total mensual; cada color, un tipo de sesión.`,
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+      tooltip: {
+        mode: 'index', intersect: false,
+        callbacks: {
+          label: (item) => {
+            const total = item.chart.data.datasets.reduce((sum, dataset) => sum + Number(dataset.data[item.dataIndex] || 0), 0);
+            const count = Number(item.raw || 0);
+            return `${item.dataset.label}: ${count} (${total ? (100 * count / total).toFixed(1) : '0'}%)`;
+          },
+          footer: (items) => `Total: ${items.reduce((sum, item) => sum + Number(item.raw || 0), 0)} sesiones`
+        }
+      },
       labels: MONTH_FILTER_OPTIONS.slice(1).map(m=>m.label),
-      datasets: sessionStats.map((session,i)=>({label:session.label,data:MONTH_FILTER_OPTIONS.slice(1).map(m=>filterRowsByDatePeriod(allRows,session.field,{year:filters.year,month:m.value}).length),borderColor:['#249df2','#1eb99a','#ab83e8','#e5a535','#ef6f91'][i],backgroundColor:'transparent',tension:.25,pointRadius:4}))
+      datasets: sessionStats.map((session,i)=>({label:session.label,data:MONTH_FILTER_OPTIONS.slice(1).map(m=>filterRowsByDatePeriod(allRows,session.field,{year:filters.year,month:m.value}).length),backgroundColor:['#249df2','#1eb99a','#ab83e8','#e5a535','#ef6f91'][i]}))
     },
     sections
   };
@@ -3388,6 +3408,7 @@ if (typeof window !== 'undefined') {
     getSupportStatus,
     hasCurrentSupport,
     isCsmProduct,
+    isTestContact,
     isInCurrentModuleCircuit,
     buildMonthlyEntryStats,
     buildModuleTraffic,

@@ -106,10 +106,11 @@ function clearCache() {
 
 if (/login/i.test(window.location.pathname)) clearCache();
 
-async function fetchJson(url) {
+async function fetchJson(url, signal) {
   const res = await fetch(url, {
     credentials: 'same-origin',
-    cache: 'no-store'
+    cache: 'no-store',
+    signal
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -118,21 +119,45 @@ async function fetchJson(url) {
   return res.json();
 }
 
+const AUTH_SESSION_URL = '/api/metricas/auth/session';
+let pendingAuthSession = null;
+let authSessionChanges = 0;
+
+async function readAuthSession() {
+  // Share only the active request in this document. No user or permission
+  // information is retained for a later request.
+  if (!pendingAuthSession) {
+    const request = fetchJson(AUTH_SESSION_URL).finally(() => {
+      if (pendingAuthSession === request) pendingAuthSession = null;
+    });
+    pendingAuthSession = request;
+  }
+  return structuredClone(await pendingAuthSession);
+}
+
 async function getJson(url, options = {}) {
+  if (url === AUTH_SESSION_URL && !options.fresh && !options.signal && !authSessionChanges) {
+    return readAuthSession();
+  }
   if (!cacheable(url) || options.fresh) {
-    const data = await fetchJson(url);
+    const data = await fetchJson(url, options.signal);
     if (cacheable(url)) writeCache(url, data);
     return data;
   }
   const cached = await readCache(url);
   if (cached) return cached;
-  const data = await fetchJson(url);
+  const data = await fetchJson(url, options.signal);
   writeCache(url, data);
   return data;
 }
 
 async function postJson(url, payload) {
   clearCache();
+  const changingSession = ['/api/metricas/auth/login', '/api/metricas/auth/logout'].includes(url);
+  if (changingSession) {
+    authSessionChanges++;
+    pendingAuthSession = null;
+  }
   const res = await fetch(url, {
     method: 'POST',
     credentials: 'same-origin',
@@ -140,6 +165,11 @@ async function postJson(url, payload) {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify(payload || {})
+  }).finally(() => {
+    if (changingSession) {
+      authSessionChanges--;
+      pendingAuthSession = null;
+    }
   });
 
   if (!res.ok) {

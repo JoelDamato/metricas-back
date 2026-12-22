@@ -1,5 +1,7 @@
 (function initDiagnosticTheme() {
   const STORAGE_KEY = 'diagnostico-theme';
+  // Tema compartido del sistema: si el usuario ya eligió claro/oscuro en la Central, se respeta acá.
+  const SYSTEM_KEY = 'metricas-theme';
 
   function normalizeTheme(value) {
     return value === 'light' ? 'light' : 'dark';
@@ -7,7 +9,7 @@
 
   function readTheme() {
     try {
-      return normalizeTheme(localStorage.getItem(STORAGE_KEY));
+      return normalizeTheme(localStorage.getItem(SYSTEM_KEY) || localStorage.getItem(STORAGE_KEY));
     } catch (_error) {
       return 'dark';
     }
@@ -30,6 +32,7 @@
     if (persist) {
       try {
         localStorage.setItem(STORAGE_KEY, theme);
+        localStorage.setItem(SYSTEM_KEY, theme);
       } catch (_error) {
         // El tema igual se aplica durante esta visita si el navegador bloquea el almacenamiento.
       }
@@ -48,7 +51,7 @@
 
   document.addEventListener('DOMContentLoaded', () => syncButtons(readTheme()));
   window.addEventListener('storage', (event) => {
-    if (event.key === STORAGE_KEY) applyTheme(event.newValue, false);
+    if (event.key === STORAGE_KEY || event.key === SYSTEM_KEY) applyTheme(event.newValue, false);
   });
 
   window.diagnosticTheme = { apply: (theme) => applyTheme(theme, true), get: readTheme };

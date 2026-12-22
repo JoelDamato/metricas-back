@@ -1,7 +1,11 @@
 const {commissionAreaForUser} = require('../metricasv2/services/commission-area-identity');
 const PAGE_ROLE_ACCESS = {
+  'objetivos-comerciales.html': ['total', 'comercial'],
+  'reporte-closers-periodo.html': ['total', 'comercial'],
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
+  'scalito.html': ['total', 'comercial', 'csm'],
+  'retargeting.html': ['total', 'comercial'],
   'dashboard.html': ['total', 'comercial', 'csm'],
   'metricas.html': ['total', 'comercial', 'csm'],
   'index.html': ['total', 'comercial', 'csm'],
@@ -36,6 +40,7 @@ const PAGE_ROLE_ACCESS = {
   'comprobantes.html': ['total', 'comercial', 'csm'],
   'carga-comprobantes.html': ['total', 'comercial', 'csm'],
   'mis-comprobantes.html': ['total', 'comercial', 'csm'],
+  'medios-de-pago.html': ['total', 'comercial', 'csm'],
   'estado-contacto-comisiones.html': ['total', 'comercial', 'csm'],
   'csm-tiempo.html': ['total', 'csm'],
   'csm-situacion.html': ['total', 'csm'],
@@ -45,9 +50,13 @@ const PAGE_ROLE_ACCESS = {
   'csm-renovaciones.html': ['total', 'comercial'],
   'csm-deudores.html': ['total', 'csm'],
   'herramientas.html': ['total', 'comercial', 'csm'],
+  'presentacion.html': ['total', 'comercial', 'csm'],
+  'propuesta-meg.html': ['total', 'comercial', 'csm'],
   'generador-params.html': ['total', 'comercial', 'csm'],
   'area-comercial.html': ['total', 'comercial'],
   'entrenamiento.html': ['total', 'comercial', 'csm'],
+  'evaluacion-meg.html': ['total', 'comercial', 'csm'],
+  'evaluacion-meg-respuestas.html': ['total', 'comercial', 'csm'],
   'guion-meg.html': ['total', 'comercial', 'csm'],
   'entrenamiento-disc.html': ['total', 'comercial'],
   'grabaciones.html': ['total', 'comercial', 'csm'],
@@ -191,6 +200,7 @@ const USER_ACCESS_OVERRIDES = {
       'comprobantes.html',
       'carga-comprobantes.html',
       'mis-comprobantes.html',
+      'medios-de-pago.html',
       'estado-contacto-comisiones.html',
       'area-comercial.html'
     ]),
@@ -223,7 +233,8 @@ const USER_ACCESS_OVERRIDES = {
       'csm-renovaciones.html',
       'comprobantes.html',
       'carga-comprobantes.html',
-      'mis-comprobantes.html'
+      'mis-comprobantes.html',
+      'medios-de-pago.html'
     ]),
     allowedResources: new Set([
       'csm',
@@ -263,6 +274,7 @@ const USER_ACCESS_OVERRIDES = {
       'comprobantes.html',
       'carga-comprobantes.html',
       'mis-comprobantes.html',
+      'medios-de-pago.html',
       'area-comercial.html',
       'herramientas.html',
       'generador-params.html'
@@ -484,7 +496,7 @@ function canAccessFeature(role, featureName) {
   return hasRoleAccess(FEATURE_ROLE_ACCESS[featureName], role);
 }
 
-const TRAINING_PAGES = new Set(['entrenamiento.html', 'guion-meg.html', 'grabaciones.html']);
+const TRAINING_PAGES = new Set(['entrenamiento.html', 'guion-meg.html', 'grabaciones.html', 'evaluacion-meg.html']);
 
 function isTrainingOnlyUser(user) {
   const config = getAccessConfig(user);
@@ -495,13 +507,29 @@ function isTrainingOnlyUser(user) {
 }
 
 function canAccessPageForUser(user, pageName) {
+  if (pageName === 'objetivos-comerciales.html' || pageName === 'reporte-closers-periodo.html') return canAccessPageForUser(user, 'mag-sistema-agendas.html');
+  if (['presentacion.html', 'propuesta-meg.html'].includes(pageName)) return canAccessPageForUser(user, 'herramientas.html');
   pageName = canonicalPageName(pageName);
+  if (pageName === 'evaluacion-meg.html') return canAccessPageForUser(user, 'entrenamiento.html');
+  if (pageName === 'evaluacion-meg-respuestas.html') return require('../training/router').canRead(user);
   if (pageName === 'mati-world.html') return user?.role === 'total' && ['agendas-totales.html','comprobantes.html','csm-cuadro.html'].every(page => canAccessPageForUser(user,page));
+  // Scalito (SOL-261204-24, Jota 07-12-2026): sólo la lista de personas del router, sin importar el rol.
+  if (pageName === 'scalito.html') return require('../scalito-chat/router').puedeUsar(user);
+  // Retargeting webinar (SOL-261207-10): los setters tienen cuenta de sólo capacitación; esta lista es la excepción.
+  if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
+  if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
+  // Los setters operan comprobantes aunque conserven el perfil de capacitación.
+  if (['carga-comprobantes.html', 'mis-comprobantes.html'].includes(pageName)) {
+    return ['total', 'comercial', 'csm'].includes(user?.role)
+      && (!isTrainingOnlyUser(user) || Boolean(require('../retargeting/router').setterDe(user)));
+  }
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
-  if (['entrenamiento.html', 'guion-meg.html'].includes(pageName)) return Boolean(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
   if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
+  if (pageName === 'medios-de-pago.html') return ['total', 'comercial', 'csm'].includes(user?.role);
+  // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
+  if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
   if (pageName === 'pdi.html') return canAccessPdiForUser(user);
   if (pageName === 'grabaciones.html') return Boolean(user) && canAccessPage(user?.role, pageName);
   if (pageName === 'comprobantes-config.html') return canAccessComprobantesLabForUser(user);
@@ -632,11 +660,17 @@ function canAccessFeatureForUser(user, featureName, options = {}) {
 function getUserPermissions(user) {
   const override = getUserAccessOverride(user);
   const allowedPages = override ? new Set(override.allowedPages) : null;
+  for (const page of ['carga-comprobantes.html', 'mis-comprobantes.html']) {
+    if (allowedPages && canAccessPageForUser(user, page)) allowedPages.add(page);
+  }
+  if (allowedPages && canAccessPageForUser(user, 'objetivos-comerciales.html')) { allowedPages.add('objetivos-comerciales.html'); allowedPages.add('reporte-closers-periodo.html'); }
+  if (allowedPages && canAccessPageForUser(user, 'presentacion.html')) allowedPages.add('presentacion.html');
+  if (allowedPages && canAccessPageForUser(user, 'propuesta-meg.html')) allowedPages.add('propuesta-meg.html');
   if (allowedPages && user && !isTrainingOnlyUser(user)) {
     allowedPages.add('tickets.html');
     allowedPages.add('estado-contacto-comisiones.html');
   }
-  for (const page of ['entrenamiento.html', 'guion-meg.html', 'entrenamiento-disc.html']) {
+  for (const page of ['entrenamiento.html', 'guion-meg.html', 'entrenamiento-disc.html', 'evaluacion-meg.html', 'evaluacion-meg-respuestas.html']) {
     if (allowedPages && canAccessPageForUser(user, page)) allowedPages.add(page);
   }
   if (allowedPages && canAccessPageForUser(user, 'dashboard.html')) {
@@ -648,6 +682,8 @@ function getUserPermissions(user) {
   if (allowedPages && canAccessPageForUser(user, 'pdi.html')) {
     allowedPages.add('pdi.html');
   }
+  if (allowedPages && canAccessPageForUser(user, 'scalito.html')) allowedPages.add('scalito.html');
+  if (allowedPages && canAccessPageForUser(user, 'retargeting.html')) allowedPages.add('retargeting.html');
   if (allowedPages) {
     for (const page of ['equipo-mr.html','tutoriales-admin.html']) {
       if (canAccessPageForUser(user, page)) allowedPages.add(page);
@@ -659,12 +695,15 @@ function getUserPermissions(user) {
   return {
     trainingOnly: isTrainingOnlyUser(user),
     canReviewDisc: require('../training/router').canRead(user),
+    canReviewMeg: require('../training/router').canRead(user),
     onlyMarketingAccess: isMarketingOnlyUser(user),
     homePath: canonicalHomePath(override?.homePath || null),
     allowedPages: allowedPages ? Array.from(allowedPages) : null,
     allowedResources: override ? Array.from(override.allowedResources) : null,
     allowedFeatures: override ? override.allowedFeatures : null,
     canAccessComisiones: canAccessPageForUser(user, 'comisiones.html'),
+    canAccessRetargeting: canAccessPageForUser(user, 'retargeting.html'),
+    canAccessScalito: canAccessPageForUser(user, 'scalito.html'),
     canAccessAdministration: canAccessAdministrationForUser(user),
     canAccessComprobantesLab: canAccessComprobantesLabForUser(user),
     canAccessLeadsBdd: canAccessPageForUser(user, 'leads-bdd.html'),

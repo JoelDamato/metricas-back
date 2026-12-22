@@ -4,7 +4,7 @@ const {metricasApiGuard,metricasPageGuard}=require('../modules/auth/middleware')
 const user={email:'student@example.com',role:'comercial',access_config:{useCustomAccess:true,homePath:'/views/entrenamiento.html',allowedPages:['entrenamiento.html','guion-meg.html','grabaciones.html'],allowedResources:[],allowedFeatures:{views:['GET']}}};
 test('capacitación no hereda páginas operativas ni respuestas DISC',()=>{
  assert(access.isTrainingOnlyUser(user));
- const expected=user.access_config.allowedPages;
+ const expected=[...user.access_config.allowedPages,'evaluacion-meg.html'];
  for(const page of Object.keys(access.PAGE_ROLE_ACCESS))assert.equal(access.canAccessPageForUser(user,page),expected.includes(page),page);
  assert.deepEqual(access.getUserPermissions(user).allowedPages,expected);
  assert.equal(access.getUserPermissions(user).trainingOnly,true);
@@ -36,5 +36,7 @@ test('regalos requieren sesión y permiso de capacitación',()=>{
  let status,data;const res={status(n){status=n;return this;},set(){return this;},json(value){data=value;}};
  handler({},res);assert.equal(status,401);
  handler({authUser:user},res);assert.equal(data.gifts.length,3);assert.deepEqual(data.gifts.map(g=>g.day),[4,7,9]);assert.equal(data.uses,7);
- handler({authUser:{...user,access_config:{...user.access_config,allowedPages:['grabaciones.html']}}},res);assert.equal(status,403);
+ status=undefined;data=undefined;
+ handler({authUser:{...user,access_config:{...user.access_config,allowedPages:['grabaciones.html']}}},res);
+ assert.equal(status,undefined);assert.equal(data.gifts.length,3);
 });

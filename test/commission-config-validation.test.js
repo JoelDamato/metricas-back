@@ -21,11 +21,13 @@ test('guardar conserva reglas no editadas, persiste el mes correcto y rechaza me
  const oldUrl=env.supabaseUrl,oldKey=env.supabaseKey;
  env.supabaseUrl='https://example.invalid';env.supabaseKey='test';t.after(()=>{env.supabaseUrl=oldUrl;env.supabaseKey=oldKey;});
  let snapshot=null,writes=0;
+ t.mock.method(require('../modules/metricasv2/services/webinar-nahuel'),'readRates',async()=>({'2026-10-28':{pct:.02,revision:1}}));
  t.mock.method(supabase,'listRows',async table=>table==='commission_settings'?[{config:DEFAULT_CONFIG}]:snapshot?[snapshot]:[]);
  t.mock.method(axios,'post',async(url,body)=>{writes++;snapshot=structuredClone(body);return {data:[snapshot]};});
  const result=await saveCommissionConfig('2026-10',{global:{defaultCloserPct:.125}},{email:'nadia.cavallini@gmail.com'});
  assert.equal(result.config.global.defaultCloserPct,.125);assert.deepEqual(result.config.closerRules,normalizeConfig(DEFAULT_CONFIG).closerRules);
  assert.equal(snapshot.month_key,'2026-10');assert.equal(snapshot.updated_by,'nadia.cavallini@gmail.com');
+ assert.equal(snapshot.config.webinarNahuelRates['2026-10-28'].pct,.02);
  snapshot.locked=true;
  await assert.rejects(saveCommissionConfig('2026-10',{global:{defaultCloserPct:.15}},{}),{statusCode:409});
  assert.equal(writes,1);

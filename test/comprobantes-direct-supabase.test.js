@@ -317,6 +317,59 @@ test('una venta Club usa el precio configurado y replica el neto de la fórmula 
   assert.match(row.info_comprobantes, /Precio Club 1: ARS 39500/);
 });
 
+test('una venta Club se carga en pesos, sin tasa de cambio: el servidor usa la cotización del día', async () => {
+  const repository = {
+    getConfig: async () => ({ migrationReady: true, ...config() }),
+    getLead: async () => lead()
+  };
+  const result = await service.preview(salePayload({
+    productName: 'Club',
+    clubPriceKey: 'club1',
+    tc: '',
+    cashCollectedArs: undefined,
+    facturacionUsd: undefined,
+    dniCuit: '',
+    submissionKey: 'direct-club-sin-tc-0001'
+  }), MATI, {
+    repository,
+    clubReferenceRate: 1700,
+    idFactory: ids('10000000-0000-4000-8000-000000000031', '20000000-0000-4000-8000-000000000031')
+  });
+  const row = result.rows[0];
+  assert.equal(row.cash_collected_ars, 39500);
+  assert.equal(row.tc, '1700');
+  assert.equal(row.facturacion, Number((39500 / 1700).toFixed(2)));
+});
+
+test('Club respeta el catálogo guardado: no duplica $49.500 ni repone un precio eliminado', async () => {
+  let stored = structuredClone(config());
+  const club = stored.products.find(product => product.code === 'club');
+  club.clubPrices = [
+    { key: 'club1', label: 'Precio Club 1', amountArs: 39500 },
+    { key: 'club2', label: 'Precio Club 2', amountArs: 49500 }
+  ];
+  const repository = {
+    getConfig: async () => ({ ...structuredClone(stored), migrationReady: true }),
+    saveConfig: async value => { stored = structuredClone(value); return stored; },
+    getLead: async () => lead()
+  };
+  const options = { repository, bypassSafety: true, clubReferenceRate: 1700 };
+  const bootstrap = await service.getBootstrap(MATI, options);
+  assert.deepEqual(bootstrap.clubPriceOptions, club.clubPrices);
+  assert.equal(bootstrap.clubPriceOptions.filter(price => price.amountArs === 49500).length, 1);
+  const payload = salePayload({ productName: 'Club', clubPriceKey: 'club2', tc: '', cashCollectedArs: undefined, facturacionUsd: undefined });
+  const preview = await service.preview(payload, MATI, options);
+  assert.equal(preview.rows[0].cash_ar, 49500);
+  await assert.rejects(service.preview({ ...payload, clubPriceKey: 'club3' }, MATI, options), /precio Club elegido no existe/i);
+
+  const edited = structuredClone(stored);
+  edited.products.find(product => product.code === 'club').clubPrices.splice(1, 1);
+  await service.saveConfig(edited, MATI, options);
+  const reloaded = await service.getBootstrap(MATI, options);
+  assert.deepEqual(reloaded.clubPriceOptions.map(price => price.key), ['club1']);
+  await assert.rejects(service.preview(payload, MATI, options), /precio Club elegido no existe/i);
+});
+
 test('conserva soporte, sesiones y bonus y calcula la renovación por meses calendario', () => {
   const normalized = require('../modules/metricasv2/services/comprobantes-loader.service')._test
     .normalizePayload(salePayload({
@@ -908,4 +961,32 @@ test('Nadia edita un comprobante ajeno sin adquirir permiso de borrado', async (
   await assert.rejects(service.deleteEditableComprobante(row.id, NADIA, options), { statusCode: 403 });
   row.rebotar_pago = true;
   assert.equal(service._test.canEditRow(row, NADIA), true);
+});
+
+test('la edición muestra sólo las observaciones del closer, con tope de 150 y sin perder la auditoría', async () => {
+  const row = {
+    id: '10000000-0000-4000-8000-000000000002', tipo: 'Venta',
+    responsable_venta: 'Otro Usuario', created_by_email: OTHER.email,
+    estado: null, f_venta: '2026-11-01', f_acreditacion: '2026-11-01',
+    info_comprobantes: '[SUPABASE DIRECT] k9 | Carga ID: k9 | Cargado por: Otro Usuario | Responsable venta: Otro Usuario | ' + 'z'.repeat(300) + ' | Meses de soporte: 6 | Adjuntos: a.pdf\nTEST_METADATA={"mode":"supabase_direct"}'
+  };
+  let saved;
+  const repository = {
+    getComprobante: async () => row,
+    getConfig: async () => config(),
+    updateComprobante: async (payload) => { saved = payload; return { row }; }
+  };
+  const options = { repository, bypassSafety: true, allowOperationalUser: true };
+  const editable = await service.getEditableComprobante(row.id, NADIA, options);
+  assert.equal(editable.infoComprobantes, 'z'.repeat(300));
+  assert.equal(editable.observacionesMax, 150);
+  // Lo ya cargado se puede guardar igual (no se toca), pero no se puede escribir algo nuevo de más de 150.
+  await service.updateEditableComprobante(row.id, salePayload({ infoComprobantes: 'z'.repeat(300) }), NADIA, options);
+  await assert.rejects(service.updateEditableComprobante(row.id, salePayload({ infoComprobantes: 'w'.repeat(151) }), NADIA, options), { statusCode: 400 });
+  await service.updateEditableComprobante(row.id, salePayload({ infoComprobantes: 'Corto' }), NADIA, options);
+  assert.equal(saved.patch.info_comprobantes, 'Carga ID: k9 | Cargado por: Otro Usuario | Responsable venta: Otro Usuario | Corto | Meses de soporte: 6 | Adjuntos: a.pdf');
+});
+
+test('la carga nueva rechaza observaciones de más de 150 caracteres', async () => {
+  await assert.rejects(service.preview(salePayload({ infoComprobantes: 'x'.repeat(151) }), MATI, { repository: { getConfig: async () => config(), getLead: async () => lead() }, bypassSafety: true, allowMissingAttachments: true }), { statusCode: 400 });
 });

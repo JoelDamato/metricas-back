@@ -4,7 +4,7 @@ test('liquidación separa comisión, bonos aprobados y retiros sin duplicar bono
  const entries=[{kind:'bono',status:'approved',amount_ars:100},{kind:'adelanto',status:'approved',amount_ars:200},{kind:'retiro',status:'void',amount_ars:999}];
  const result=ledger.calculate({summary:{totalCommission:1100},details:[{isBonus:true,commissionAmount:100}]},entries);
  assert.equal(result.commission,1000);assert.equal(result.bonuses,100);assert.equal(result.withdrawals,200);assert.equal(result.total,900);
- assert(ledger.canManage({email:'nadia.cavallini@gmail.com'}));assert(!ledger.canApprove({email:'nadia.cavallini@gmail.com'}));assert(ledger.canApprove({email:'leonardoalaniz19@gmail.com'}));
+ assert(ledger.canManage({email:'nadia.cavallini@gmail.com'}));assert(ledger.canApprove({email:'nadia.cavallini@gmail.com'}));assert(!ledger.canApprove({email:'leonardoalaniz19@gmail.com'}));
 });
 test('movimientos preservan auditoría, idempotencia, permisos y bloqueo mensual',async()=>{
  const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),db=new PGlite();

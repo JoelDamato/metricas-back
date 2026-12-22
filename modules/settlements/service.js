@@ -1,7 +1,7 @@
 const axios=require('axios'),env=require('../metricasv2/config/env');
 const email=u=>String(u?.email||'').trim().toLowerCase();
 const canManage=u=>['nadia.cavallini@gmail.com','matirandazzo@gmail.com'].includes(email(u));
-const canApprove=u=>['leonardoalaniz19@gmail.com','matirandazzo@gmail.com'].includes(email(u));
+const canApprove=u=>['nadia.cavallini@gmail.com','matirandazzo@gmail.com'].includes(email(u));
 const headers=()=>({apikey:env.supabaseKey,Authorization:'Bearer '+env.supabaseKey});
 function month(value){if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value||''))throw Object.assign(Error('Seleccioná un mes válido'),{statusCode:400});return value;}
 async function list(monthKey,personEmail){month(monthKey);const rows=[];for(let offset=0;;offset+=1000){const {data}=await axios.get(env.supabaseUrl+'/rest/v1/commission_movements',{headers:headers(),params:{month_key:'eq.'+monthKey,...(personEmail?{person_email:'eq.'+personEmail}:{}),order:'created_at.asc,id.asc',limit:1000,offset},timeout:20000});rows.push(...data);if(data.length<1000)return rows;}}

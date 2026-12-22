@@ -1,8 +1,9 @@
 const csmContactSummary = require('../modules/csm/contact-summary');
 const {fetchContactMaterials,productsForContact,contractLabel,isDebtor,isApurar} = require('../modules/csm/contact-materials');
 const {buildJourney} = require('../modules/csm/program-journey');
-const {listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance}=require('../modules/metricasv2/services/comprobantes-contacto.service');
+const {listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance,collectionAlert}=require('../modules/metricasv2/services/comprobantes-contacto.service');
 const axios = require('axios');
+const {searchContacts}=require('../modules/csm/contact-search');
 const NodeCache = require('node-cache');
 
 const responseCache = new NodeCache({
@@ -120,6 +121,7 @@ async function fetchContactByGhlId(ghlId) {
   contact.historicalOpeningBalance=historicalOpeningBalance;
   contact.comprobantes=comprobantesRows.map(r=>({...r,cash_without_iva_usd:cashWithoutIva(r),received_cash_ars:receivedCashArs(r),received_cash_usd:receivedCashUsd(r)}));
   contact.receiptTotals=receiptTotals;
+  contact.collectionAlert=collectionAlert(comprobantesRows,receiptTotals.saldo);
   contact.facturacionTotal=receiptTotals.facturacion;
   contact.cashCollectedTotal=receiptTotals.cobrado;
   contact.diagnosticUrl = diagnosticResponse.data?.length ? `/diagnostico/?ghl_id=${encodeURIComponent(ghlId)}&vista=rumbo` : null;
@@ -217,8 +219,21 @@ async function getContactStatus(req, res, next) {
   }
 }
 
+async function searchContactStatus(req, res, next) {
+  try {
+    const { supabaseUrl } = getSupabaseConfig();
+    const { query, results } = await searchContacts(req.query.q, { supabaseUrl, headers: buildHeaders() });
+    res.set('Cache-Control', 'no-store');
+    if (!query) return res.status(400).json({ ok: false, message: 'Escribí al menos 3 letras o números para buscar.' });
+    res.json({ ok: true, kind: query.kind, results });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getContactStatus,
+  searchContactStatus,
   invalidateCache:()=>responseCache.flushAll(),
   _test:{fetchContactByGhlId}
 };

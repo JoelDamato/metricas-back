@@ -290,3 +290,64 @@ test('divide encuestas extensas respetando el máximo de descripción', () => {
   assert.equal(chunks.length, 2);
   assert.ok(chunks.every((chunk) => chunk.length <= 3900));
 });
+
+test('sin encuesta de GHL toma las respuestas de la ficha (lead de /reservas, SOL-261214-25)', async () => {
+  const sent = [];
+  const ghlClient = {
+    async get(path) {
+      if (path === '/contacts/contact-reservas') {
+        return { data: { contact: {
+          name: 'Lead de reservas',
+          customFields: [
+            { id: 'auI2TkFngL0NXTEDjMiy', value: ['Reventa mayorista / distribución'] },
+            { id: 'PddCUxnULUR7V2KwinRk', value: 'Menos de 10.000 USD al mes' },
+            { id: '2sg2SekJNPo7FQMGrGJS', value: 'Solamente con sistema de gestión' },
+            { id: 's1ftWyoSj9TTkKdJNNhF', value: 'Entre USD 3.500 y 4.500.' },
+            { id: 'zzzzzzzzzzzzzzzzzzzz', value: 'campo que no es del formulario' }
+          ]
+        } } };
+      }
+      if (path === '/users/closer-r') return { data: { name: 'Closer R' } };
+      if (path === '/calendars/calendar-r') return { data: { calendar: { name: 'Landings - Aplica +' } } };
+      if (path === '/surveys/submissions') return { data: { submissions: [] } };
+      if (path === '/surveys/') return { data: { surveys: [] } };
+      throw new Error(`GET inesperado: ${path}`);
+    }
+  };
+  const result = await appointmentDiscordService.processAppointmentWebhook({
+    type: 'AppointmentCreate',
+    locationId: 'location-r',
+    appointment: {
+      id: 'appt-r', contactId: 'contact-reservas', calendarId: 'calendar-r',
+      assignedUserId: 'closer-r', startTime: '2026-12-14T11:30:00-03:00', appointmentStatus: 'confirmed'
+    }
+  }, {
+    config: {
+      ghlApiKey: 'k', ghlLocationId: 'location-r', ghlApiBase: 'https://example.test',
+      discordWebhookUrl: 'https://discord.com/api/webhooks/1/tok', closerUserIds: new Set(),
+      appointmentLookupUserIds: new Set(), surveyIds: new Set(['s'])
+    },
+    ghlClient,
+    postDiscordMessage: async (url, message) => sent.push(message)
+  });
+  assert.equal(result.notified, true);
+  const text = JSON.stringify(sent[0]);
+  assert.equal(sent[0].embeds.length, 2);
+  assert.match(text, /Reventa mayorista/);
+  assert.ok(sent[0].embeds[1].description.includes('Menos de 10\\.000 USD al mes'));
+  assert.ok(sent[0].embeds[1].description.includes('Entre USD 3\\.500 y 4\\.500'));
+  assert.match(text, /Formulario de reservas/);
+  assert.doesNotMatch(text, /No completó ninguna/);
+  assert.doesNotMatch(text, /campo que no es del formulario/);
+});
+
+test('sin encuesta y sin respuestas en la ficha mantiene el aviso simple', () => {
+  const messages = buildDiscordMessages({
+    appointment: { contactId: 'c', calendarId: 'cal', startTime: '2026-12-14T11:30:00-03:00' },
+    contact: { name: 'Sin datos' }, closer: null, calendar: null, submission: null, survey: null,
+    answers: appointmentDiscordService.extractContactFormAnswers({ customFields: [] }),
+    config: { ghlLocationId: 'loc' }
+  });
+  assert.equal(messages[0].embeds.length, 1);
+  assert.match(JSON.stringify(messages), /No completó ninguna/);
+});

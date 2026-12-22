@@ -98,6 +98,10 @@
     .wkp-dates{font-size:13px;font-weight:800;color:#f8fbff;letter-spacing:.01em;}
     .wkp-days{font-size:10px;color:#c4d0ea;margin-top:3px;}
     .wkp-meta{font-size:10px;font-family:'DM Mono',monospace;margin-top:6px;font-weight:700;}
+    body.mag-view:not(.mag-theme-dark) .wkp-dates,body.mag-view:not(.mag-theme-dark) .wkp-cash{color:var(--text);}
+    body.mag-view:not(.mag-theme-dark) .wkp-days{color:var(--muted);}
+    body.mag-view:not(.mag-theme-dark) .wkp:not(.cur) .wkp-num{color:var(--muted);}
+    body.mag-view:not(.mag-theme-dark) .wkp.cur .wkp-num{color:#2b73d2;}
     .wkp-cash{font-size:13px;font-family:'DM Mono',monospace;margin-top:8px;font-weight:800;color:#f8fbff;}
     .wkp-meta.full{color:#79f1cb;}
     .wkp-meta.part{color:#ffd06f;}
@@ -769,7 +773,7 @@
 <script src="/js/api/metricas.api.js"></script>
 <script src="/js/auth-shell.js?v=20261009-release-1"></script>
 <script src="/js/mag-theme.js"></script>
-<script src="/js/agenda-operational-alerts.js?v=20260912-2"></script>
+<script src="/js/agenda-operational-alerts.js?v=20261215-closer-roster"></script>
 <script src="/js/agenda-objective-periods.js?v=20260912-2"></script>
 <script src="/js/agenda-bonus-policy.js"></script>
 <script>
@@ -807,7 +811,10 @@ const CLOSER_ALIAS_MAP={
   'carlos tu':'Carlos Tu',
   'claudio nicolini':'Claudio Nicolini',
   'mauro gaitan':'Mauro Gaitan',
-  'walter alegre':'Walter Alegre'
+  'walter alegre':'Walter Alegre',
+  'carola damato':'Carola Damato',
+  'ignacio joaquin irusta':'Ignacio Joaquín Irusta',
+  'ignacio irusta':'Ignacio Joaquín Irusta'
 };
 
 /* ═══ STATE ═══ */
@@ -827,6 +834,8 @@ let closers=[
   {id:4,name:'Mauro Gaitan',    status:'normal',startCat:'ABC',weeks:[]},
   {id:5,name:'Pablo Butera',    status:'nuevo', startCat:'DE', weeks:[]},
   {id:6,name:'Patricia Conti',  status:'nuevo', startCat:'DE', weeks:[]},
+  {id:7,name:'Carola Damato', status:'nuevo', startCat:'DE', weeks:[]},
+  {id:8,name:'Ignacio Joaquín Irusta', status:'nuevo', startCat:'DE', weeks:[]},
 ];
 
 function previousMonthOf(year,month){

@@ -2,48 +2,70 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1625" />
     <title>Ingresar | Métricas</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/svg+xml" href="/metricas-assets/favicon-m.svg" />
-    <link rel="stylesheet" href="/css/styles.css?v=20261009-release-1" />
+    <link rel="stylesheet" href="/css/login.css?v=20261202-modern" />
   </head>
-  <body class="ranking-page auth-page login-page">
-    <main class="container auth-container">
-      <div class="metricas-login-logo" aria-hidden="true">
-        <img src="/metricas-assets/mati-randazzo-logo-web.png" alt="Mati Randazzo" />
-      </div>
-      <section class="card auth-card">
-        <form id="loginForm" class="auth-form">
-          <label>
-            <span class="auth-label-head">
-              <span class="auth-label-icon" aria-hidden="true">✉</span>
-              <span>Email</span>
-            </span>
-            <input id="email" type="email" autocomplete="username" placeholder="Ingresá tu email" required />
-          </label>
-          <label>
-            <span class="auth-label-head">
-              <span class="auth-label-icon" aria-hidden="true">🔒</span>
-              <span>Contraseña</span>
-            </span>
-            <span class="auth-password-wrap">
-              <input id="password" type="password" autocomplete="current-password" placeholder="Ingresá tu contraseña" required />
-              <span class="auth-password-icon" aria-hidden="true">◔</span>
-            </span>
-          </label>
-          <button type="submit">Ingresar</button>
-        </form>
-        <p id="authStatus"></p>
-      </section>
-      <p class="auth-login-foot">
-        <span class="auth-login-foot-icon" aria-hidden="true">🛡</span>
-        <span>Acceso seguro y monitoreado</span>
-      </p>
-    </main>
+  <body class="login-page">
+    <div class="login-shell">
+      <header class="login-header">
+        <img class="login-logo" src="/metricas-assets/mati-randazzo-logo-web.png" alt="Mati Randazzo" width="175" height="50" />
+        <span class="login-brand-tag">Central</span>
+      </header>
+      <main class="login-main">
+        <section class="login-intro" aria-labelledby="introTitle">
+          <p class="login-eyebrow">Central de métricas</p>
+          <h2 id="introTitle">Todo tu equipo.<br /><span>En un mismo lugar.</span></h2>
+          <p class="login-intro-copy">Métricas, agendas y gestión para el día a día.<br />Tu operación, conectada.</p>
+          <div class="login-modules" aria-hidden="true">
+            <div class="login-module"><span class="login-module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3" /><path d="M7.5 3v4m9-4v4M3.5 10h17M8 14h2m4 0h2m-8 3h2" /></svg></span><span>Agendas</span></div>
+            <div class="login-module"><span class="login-module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16v-4m6 4V8m6 8V4M4 7l5-3 5 1 6-3" /></svg></span><span>Ventas</span></div>
+            <div class="login-module"><span class="login-module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 9h18m-5 5h2m-12 1h4" /></svg></span><span>Comisiones</span></div>
+          </div>
+          <p class="login-intro-foot">Un espacio para el trabajo de todos los días.</p>
+        </section>
+        <section class="login-card" aria-labelledby="loginTitle">
+          <div class="login-card-heading">
+            <p class="login-eyebrow">Iniciar sesión</p>
+            <h1 id="loginTitle">Bienvenido de nuevo</h1>
+            <p>Ingresá con tu cuenta del equipo.</p>
+          </div>
+          <form id="loginForm" class="login-form" aria-busy="false">
+            <div class="login-field">
+              <label for="email">Email</label>
+              <div class="login-input-wrap">
+                <svg class="login-input-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" /></svg>
+                <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="tu@email.com" required />
+              </div>
+            </div>
+            <div class="login-field">
+              <label for="password">Contraseña</label>
+              <div class="login-input-wrap login-password-wrap">
+                <svg class="login-input-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg>
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+                <button id="togglePassword" class="login-password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="password">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /><path class="login-eye-slash" d="m4 3 16 18" /></svg>
+                </button>
+              </div>
+            </div>
+            <button id="loginSubmit" class="login-submit" type="submit">
+              <span id="loginSubmitLabel">Ingresar</span>
+              <svg class="login-submit-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
+              <span class="login-spinner" aria-hidden="true"></span>
+            </button>
+          </form>
+          <p id="authStatus" class="login-status" role="status" aria-live="polite" aria-atomic="true"></p>
+          <p class="login-help">¿Necesitás acceso?<br /><span>Consultá a tu administrador.</span></p>
+        </section>
+      </main>
+      <footer class="login-footer">Central de Métricas <span aria-hidden="true">·</span> Equipo Mati Randazzo</footer>
+    </div>
     <script src="/js/api/http.js"></script>
-    <script src="/js/auth/login.page.js?v=20260916-welcome-login-only-1"></script>
+    <script src="/js/auth/login.page.js?v=20261202-modern"></script>
   </body>
 </html>

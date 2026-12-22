@@ -56,6 +56,7 @@
     paymentAccountHint: document.getElementById('paymentAccountHint'),
     medioPago: document.getElementById('medioPago'),
     tc: document.getElementById('tc'),
+    tcField: document.getElementById('tcField'),
     ventaFields: document.getElementById('ventaFields'),
     productNameField: document.getElementById('productNameField'),
     productName: document.getElementById('productName'),
@@ -202,10 +203,9 @@
   }
 
   function effectiveFacturacionUsd() {
+    // El Club se carga en pesos: el equivalente en USD lo calcula el servidor.
     if (!isClubSale()) return parseLocaleNumber(refs.facturacionUsd?.value);
-    const tc = parseLocaleNumber(refs.tc?.value);
-    const amountArs = effectiveCashCollectedArs();
-    return tc > 0 && amountArs > 0 ? Number((amountArs / tc).toFixed(2)) : 0;
+    return 0;
   }
 
   function parseLocaleNumber(value) {
@@ -597,7 +597,7 @@
     const baseReady = clientReady
       && Boolean(tipo)
       && Boolean(refs.medioPago.value)
-      && isPositiveNumber(refs.tc.value)
+      && (isVenta || isPositiveNumber(refs.tc.value))
       && Boolean(refs.responsableVenta.value);
     const ventaReady = isVenta
       ? (
@@ -606,7 +606,8 @@
           && (isClubSale || Boolean(refs.cantidadPagos.value))
         )
       : true;
-    const cashReady = baseReady && (isClubSale
+    const tcReady = isClubSale || isPositiveNumber(refs.tc.value);
+    const cashReady = baseReady && tcReady && (isClubSale
       ? Number(selectedClubPrice?.amountArs) > 0
       : isPositiveNumber(refs.cashCollectedArs.value));
     const chequeCount = getChequeCount();
@@ -981,6 +982,8 @@
     setSectionVisibility(refs.bonusMatiField, isVenta);
     setSectionVisibility(refs.productNameField, isVenta);
     setSectionVisibility(refs.clubPriceField, isClubSale);
+    setSectionVisibility(refs.tcField, !isClubSale);
+    if (isClubSale) refs.tc.value = '';
     setSectionVisibility(refs.cantidadPagosField, isVenta && !isClubSale);
     setSectionVisibility(refs.facturacionUsdField, isDevolucion || (isVenta && !isClubSale));
 
@@ -1043,6 +1046,13 @@
     refs.cashCollectedUsd.value = tc > 0 && cashArs > 0 ? formatCurrency(cashArs / tc) : '';
     refs.cashValidationCard.className = 'carga-validation-card';
 
+    if (isClubSale() && !chequeFlow) {
+      refs.cashValidationCard.innerHTML = cashArs > 0
+        ? `<strong>Cash informativo</strong><p>El Club se carga en pesos: ${formatCurrency(cashArs, 'ARS')}. No hace falta tasa de cambio.</p>`
+        : '<strong>Cash informativo</strong><p>Elegí el precio de Club para ver el monto en pesos.</p>';
+      return;
+    }
+
     if (!(tc > 0) || !(cashArs > 0)) {
       refs.cashValidationCard.innerHTML = '<strong>Cash informativo</strong><p>Completá TC y cash ARS con valores mayores a cero para calcular el equivalente en USD.</p>';
       return;
@@ -1095,7 +1105,7 @@
     if (!isIsoDate(payload.fechaVenta)) warnings.push('Falta una fecha de venta / transacción válida.');
     if (!isIsoDate(payload.fechaAcreditacion)) warnings.push('Falta una fecha de acreditación válida.');
     if (!payload.dniCuit && !isClubSale) warnings.push('Falta el DNI / CUIT.');
-    if (!isPositiveNumber(payload.tc)) warnings.push('La tasa de cambio debe ser mayor a cero.');
+    if (!isClubSale && !isPositiveNumber(payload.tc)) warnings.push('La tasa de cambio debe ser mayor a cero.');
     if (!isPositiveNumber(payload.cashCollectedArs)) warnings.push('El cash collected ARS debe ser mayor a cero.');
     if (!payload.medioPago) warnings.push('Falta el medio de pago.');
     if (!payload.responsableVenta) warnings.push('Falta el responsable de venta.');
@@ -1107,8 +1117,8 @@
 
     if (payload.tipo === 'Venta') {
       if (!payload.productName) warnings.push('Falta elegir el producto adquirido.');
-      if (isClubSale && !payload.clubPriceKey) warnings.push('Falta elegir Precio Club 1 o Precio Club 2.');
-      if (!isPositiveNumber(payload.facturacionUsd)) warnings.push('La facturación USD debe ser mayor a cero.');
+      if (isClubSale && !payload.clubPriceKey) warnings.push('Falta elegir el precio de Club.');
+      if (!isClubSale && !isPositiveNumber(payload.facturacionUsd)) warnings.push('La facturación USD debe ser mayor a cero.');
       if (!payload.cantidadPagos) warnings.push('Falta la cantidad de pagos.');
     }
 
@@ -1150,7 +1160,7 @@
       ['Fecha de acreditación', payload.fechaAcreditacion || '-'],
       ['DNI / CUIT', payload.dniCuit || '-'],
       ['Medio de pago', payload.medioPago || '-'],
-      ['TC', payload.tc || '-'],
+      ...(isClubProduct(payload.productName) && payload.tipo === 'Venta' ? [] : [['TC', payload.tc || '-']]),
       ['Cash AR', payload.cashCollectedArs ? formatCurrency(parseLocaleNumber(payload.cashCollectedArs), 'ARS') : '-']
     ];
 
@@ -1165,7 +1175,7 @@
           ? `${getSelectedClubPrice().label} — ${formatCurrency(getSelectedClubPrice().amountArs, 'ARS')}`
           : '-']);
       }
-      rows.push(['Facturación USD', payload.facturacionUsd ? formatCurrency(parseLocaleNumber(payload.facturacionUsd)) : '-']);
+      if (!(payload.tipo === 'Venta' && isClubProduct(payload.productName))) rows.push(['Facturación USD', payload.facturacionUsd ? formatCurrency(parseLocaleNumber(payload.facturacionUsd)) : '-']);
       if (payload.tipo === 'Venta') rows.push(['Cantidad de pagos', payload.cantidadPagos || '-']);
     }
 
@@ -1550,7 +1560,7 @@
       fechaAcreditacion: refs.fechaAcreditacion.value || todayIso(),
       dniCuit: refs.dniCuit.value,
       medioPago: refs.medioPago.value,
-      tc: refs.tc.value,
+      tc: clubSale ? '' : refs.tc.value,
       productName: refs.productName.value,
       clubPriceKey: clubSale ? refs.clubPriceKey.value : '',
       facturacionUsd: clubSale ? effectiveFacturacionUsd() : refs.facturacionUsd.value,
@@ -1800,6 +1810,19 @@
       updateStepFlow();
       invalidatePreview();
     }
+  });
+
+  // Contador de caracteres de las observaciones (tope 150, SOL-261124-108).
+  function updateCharCounter(textarea) {
+    const counter = document.getElementById(textarea?.dataset?.charCounter || '');
+    if (!counter) return;
+    const max = Number(textarea.getAttribute('maxlength')) || 150;
+    const length = textarea.value.length;
+    counter.textContent = length > max ? `${length}/${max} · acortalo a ${max} para guardar cambios` : `${length}/${max}`;
+    counter.style.color = length >= max ? '#c0392b' : '';
+  }
+  document.addEventListener?.('input', (event) => {
+    if (event.target?.matches?.('textarea[data-char-counter]')) updateCharCounter(event.target);
   });
 
   syncAutomaticDates();

@@ -183,6 +183,7 @@ function normalizeAccessConfig(accessConfig = {}) {
 
   return {
     useCustomAccess: source.useCustomAccess === true,
+    ...(source.welcomeVoiceEnabled === true ? { welcomeVoiceEnabled: true } : {}),
     homePath: source.homePath ? String(source.homePath).trim() : null,
     allowedPages: Array.isArray(source.allowedPages) ? source.allowedPages.map((value) => String(value || '').trim()).filter(Boolean) : [],
     allowedResources: Array.isArray(source.allowedResources) ? source.allowedResources.map((value) => String(value || '').trim()).filter(Boolean) : [],
