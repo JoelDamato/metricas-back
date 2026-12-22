@@ -145,3 +145,38 @@ test('carga alertas y determina pendientes por fecha de llamada', async () => {
 test('no conserva referencias rotas al listado de comprobantes sin conciliar', () => {
   assert.equal((pageSource.match(/unreconciledRows/g) || []).length, 4);
 });
+
+test('sin onboarding ignora pruebas, diagnóstico hecho y onboarding Realizado (SOL-261222-27)', async () => {
+  const ids = ['status', 'alertasAreaSummary', 'alertasSummary', 'alertasSections', 'alertasFechaCorte', 'alertasLastUpdate', 'reloadAlertas', 'alertasLoading'];
+  const nodes = Object.fromEntries(ids.map((id) => [id, createNode()]));
+  const day = (offset) => {
+    const d = new Date(); d.setDate(d.getDate() + offset);
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  };
+  const base = { f_pago_con_acceso: day(-20), fecha_final: day(60), modelo_negocio: 'X' };
+  const context = {
+    console, Date, Intl, setTimeout, clearTimeout,
+    document: { getElementById(id) { return nodes[id] || null; }, body: { appendChild() {} }, createElement() { return createNode(); } },
+    window: { metricasApi: { async fetchOperationalAlerts() {
+      return { rows: { comprobantes: [], leads: [
+        { nombre: 'Prueba Claude agenda', closer: 'C', fecha_llamada: day(0).slice(0, 8) + '01', agendo: 'Agendo', aplica: 'Aplica', llamada_meg: 'Pendiente' }
+      ], csm: [
+        { ...base, nombre: 'Pendiente Real' },
+        { ...base, nombre: 'Prueba Claude uno' },
+        { ...base, nombre: 'Prueba Nadia MEG' },
+        { ...base, nombre: 'Con Realizado', onboarding: 'Realizado' },
+        { ...base, nombre: 'Con Diagnostico', f_diagnostico: day(-5) }
+      ] } };
+    } } }
+  };
+  context.globalThis = context;
+  vm.runInNewContext(pageSource, context, { filename: pagePath });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const html = nodes.alertasSections.innerHTML + nodes.alertasSummary.innerHTML;
+  assert.doesNotMatch(html, /Prueba Claude|Prueba Nadia/);
+  // «Con Realizado» sí sigue en Sin diagnóstico (no tiene diagnóstico); «Con Diagnostico» no puede estar en ninguna.
+  assert.doesNotMatch(html, /Con Diagnostico/);
+  const sinOnb = /Clientes sin onboarding[\s\S]*?(?=Sin diagn)/.exec(html)?.[0] || '';
+  assert.match(sinOnb, /Pendiente Real/);
+  assert.doesNotMatch(sinOnb, /Con Realizado/);
+});
