@@ -113,13 +113,13 @@ const MARKETING_METRIC_INFO = {
   },
   'Cash collected': {
     title: 'Cash collected',
-    viewLabel: 'Endpoint "marketing/cash-collected-agenda" sobre "comprobantes"',
+    viewLabel: 'Endpoint "marketing/cash-collected-agenda" sobre "agenda_metricas_comprobantes"',
     dateLabel: '"fecha_de_agendamiento", validando que el mes de "f_acreditacion" coincida con el mes de agenda',
     logic: 'Suma "cash_collected" de comprobantes tipo "Venta" y "Cobranza", excluyendo Club, filtrados por "fecha_de_agendamiento". Solo cuenta el cash cuyo mes de "f_acreditacion" coincide con el mes de agenda y en el mes actual corta hasta hoy Argentina. Queda alineado con "Cash Collected Agendas Mes" de Agendas Totales.'
   },
   'Facturación': {
     title: 'Facturación',
-    viewLabel: 'Endpoint "marketing/ventas-totales" sobre "comprobantes"',
+    viewLabel: 'Endpoint "marketing/ventas-totales" sobre "agenda_metricas_comprobantes"',
     dateLabel: '"fecha_de_agendamiento"',
     logic: 'Suma "facturacion" de comprobantes de "Venta" con producto válido y no Club, usando el rango por "fecha_de_agendamiento". Es la misma base de ventas totales y queda alineada con "Facturación por agenda" de Agendas Totales.'
   },
@@ -155,7 +155,7 @@ const MARKETING_METRIC_INFO = {
   },
   'AOV día 1': {
     title: 'AOV día 1',
-    viewLabel: 'Endpoint "marketing/aov-dia-1" sobre "comprobantes"',
+    viewLabel: 'Endpoint "marketing/aov-dia-1" sobre "agenda_metricas_comprobantes"',
     dateLabel: '"fecha_de_agendamiento"',
     logic: 'Promedio del primer "cash_collected" por venta, filtrando comprobantes tipo "Venta" con producto válido y no Club, y contando solo ventas donde ese primer pago supera el 30% de la "facturacion". No depende de que el pago y la llamada caigan el mismo día.'
   },
@@ -173,13 +173,13 @@ const MARKETING_METRIC_INFO = {
   },
   'Ventas CCE': {
     title: 'Ventas CCE',
-    viewLabel: '"kpi_marketing_diario"',
-    dateLabel: 'La fila usa "kpi_marketing_diario"."fecha"; esa columna nace de date("leads_raw"."fecha_agenda"), pero para esta métrica la vista cruza comprobantes donde date("fecha_de_agendamiento") = "fecha"',
-    logic: 'Suma "ventas_cce". La vista trae este total desde comprobantes agrupados por date("fecha_de_agendamiento") y origen, filtrando "estado_cc"=\'Exitoso\', y lo pega sobre la fila cuyo alias "fecha" coincide con esa fecha de agendamiento.'
+    viewLabel: 'Comprobantes de Agendas Totales',
+    dateLabel: 'Fecha de agendamiento, incluida la recuperada para Webinar',
+    logic: 'Cuenta las ventas del período con estado de confirmación "Exitoso".'
   },
   'Costo por Venta (CCE)': {
     title: 'Costo por Venta (CCE)',
-    viewLabel: 'Cálculo frontend sobre "kpi_marketing_inversiones" + "kpi_marketing_diario"',
+    viewLabel: 'Cálculo frontend sobre "kpi_marketing_inversiones" + "marketing/ventas-totales"',
     dateLabel: 'Mixta: rango de "fecha_desde"/"fecha_hasta" + "fecha"/"fecha_de_agendamiento"',
     logic: 'Se calcula como "inversion_realizada" dividido "ventas_cce". Las ventas CCE salen de comprobantes por "fecha_de_agendamiento" y "estado_cc"=\'Exitoso\'.'
   },
@@ -197,21 +197,21 @@ const MARKETING_METRIC_INFO = {
   },
   'Ventas CCNE': {
     title: 'Ventas CCNE',
-    viewLabel: '"kpi_marketing_diario"',
-    dateLabel: 'La fila usa "kpi_marketing_diario"."fecha"; esa columna nace de date("leads_raw"."fecha_agenda"), pero para esta métrica la vista cruza comprobantes donde date("fecha_de_agendamiento") = "fecha"',
-    logic: 'Suma "ventas_ccne". La vista lo trae desde comprobantes agrupados por date("fecha_de_agendamiento") y origen, filtrando "estado_cc"=\'No exitoso\', y lo pega sobre la fila cuyo alias "fecha" coincide con esa fecha.'
+    viewLabel: 'Comprobantes de Agendas Totales',
+    dateLabel: 'Fecha de agendamiento, incluida la recuperada para Webinar',
+    logic: 'Cuenta las ventas del período con estado de confirmación "No exitoso".'
   },
   'Costo por Venta (CCNE)': {
     title: 'Costo por Venta (CCNE)',
-    viewLabel: 'Cálculo frontend sobre "kpi_marketing_inversiones" + "kpi_marketing_diario"',
+    viewLabel: 'Cálculo frontend sobre "kpi_marketing_inversiones" + "marketing/ventas-totales"',
     dateLabel: 'Mixta: rango de "fecha_desde"/"fecha_hasta" + "fecha"/"fecha_de_agendamiento"',
     logic: 'Se calcula como "inversion_realizada" dividido "ventas_ccne". Las ventas CCNE salen de comprobantes por "fecha_de_agendamiento" con "estado_cc"=\'No exitoso\'.'
   },
   'Ventas totales': {
     title: 'Ventas totales',
-    viewLabel: 'Endpoint "marketing/ventas-totales" sobre "comprobantes"',
+    viewLabel: 'Endpoint "marketing/ventas-totales" sobre "agenda_metricas_comprobantes"',
     dateLabel: '"fecha_de_agendamiento"',
-    logic: 'Cuenta ventas de comprobantes por "fecha_de_agendamiento" para mantener la misma base que agendas.'
+    logic: 'Cuenta ventas por fecha de agenda. Si falta la fecha de un comprobante de Webinar, usa la fecha comercial recuperada por Agendas Totales.'
   },
   'Tasa de cierre (%)': {
     title: 'Tasa de cierre (%)',
@@ -851,10 +851,10 @@ function computeMetrics(rows, investment, extras = {}) {
   const leadsContactados = Number(extras.leadsContactados ?? sumField(rows, 'leads_contactados_cc'));
   const ccExitosos = Number(extras.ccExitosos ?? sumField(rows, 'call_confirmer_exitosos'));
   const llamadasCce = Number(extras.llamadasCce ?? sumField(rows, 'llamadas_venta_asistidas_cce'));
-  const ventasCce = sumField(rows, 'ventas_cce');
+  const ventasCce = Number(extras.ventasCce ?? sumField(rows, 'ventas_cce'));
   const ccNoExitosos = Number(extras.ccNoExitosos ?? sumField(rows, 'aplicaciones_no_calificaban_cc'));
   const llamadasCcne = Number(extras.llamadasCcne ?? sumField(rows, 'llamadas_venta_asistidas_ccne'));
-  const ventasCcne = sumField(rows, 'ventas_ccne');
+  const ventasCcne = Number(extras.ventasCcne ?? sumField(rows, 'ventas_ccne'));
   const reunionesTotales = Number(extras.reunionesTotales ?? (llamadasCce + llamadasCcne));
   const ventasTotales = Number(extras.ventasTotales ?? (ventasCce + ventasCcne));
   const aovDia1 = Number(extras.aovDia1 || 0);

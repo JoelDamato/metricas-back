@@ -56,3 +56,33 @@ test('Marketing comparte la lectura de agendas y conserva el detalle y la export
   assert.equal(result.traceability[0].calidad_lead, trace.calidad_lead);
   assert.equal(csv(result.leads, filters), csv([agenda], filters));
 });
+
+test('Marketing comparte la fecha de Webinar para ventas, AOV, cobros y campañas', async t => {
+  const axios = require('axios');
+  const service = require('../modules/metricasv2/services/supabase.service');
+  const receipts = [];
+  const sale = {
+    tipo: 'Venta', producto_format: 'MEG', estado: 'Conciliado', origen_actual: 'Webinar',
+    fecha_de_agendamiento: '2026-12-01', f_acreditacion: '2026-12-05',
+    campaign: 'Circulito rojo', facturacion: 1000, cash_collected_neto: 400,
+    estado_cc: 'Exitoso'
+  };
+  t.mock.method(axios, 'get', async (url, {params}) => {
+    if (!url.endsWith('/agenda_metricas_comprobantes')) return {data: []};
+    receipts.push(params);
+    return {data: [
+      sale, {...sale, estado_cc: 'No exitoso', f_acreditacion: '2027-01-01'},
+      {...sale, producto_format: 'Club'}, {...sale, origen_actual: 'VSL'}
+    ].map(row => Object.fromEntries(params.select.split(',').map(key => [key, row[key]])))};
+  });
+  const result = await service.getMarketingDashboard({
+    from: '2026-12-01', to: '2026-12-23', origen: 'Webinar'
+  });
+  assert.equal(receipts.length, 1);
+  assert.equal(receipts[0].order, 'fecha_de_agendamiento.desc,id.asc');
+  assert.equal(receipts[0].and, '(fecha_de_agendamiento.gte.2026-12-01,fecha_de_agendamiento.lt.2026-12-24)');
+  assert.deepEqual(result.ventas, {ventasTotales: 2, ventasCce: 1, ventasCcne: 1, facturacionVentasTotales: 2000});
+  assert.equal(result.cash.cashCollectedAgenda, 400);
+  assert.equal(result.aov.ventasDia1, 2);
+  assert.equal(result.campaigns[0].ventas, 2);
+});

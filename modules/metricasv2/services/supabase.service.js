@@ -284,6 +284,9 @@ async function listRows(resourceName, options = {}) {
     if (orderBy) {
       const direction = options.orderDir === 'asc' ? 'asc' : 'desc';
       params.order = `${orderBy}.${direction}`;
+      if (resource === 'agenda_metricas_comprobantes' && orderBy === 'fecha_de_agendamiento') {
+        params.order += ',id.asc';
+      }
     }
   }
 
@@ -2695,17 +2698,27 @@ function getNetCashCollected(row) {
   return Number(row?.cash_collected_neto ?? row?.cash_collected ?? 0);
 }
 
-async function getMarketingAovDia1({ from, to, origen, estrategia, closer, agendaDates }) {
-  validateDateRange(from, to);
-
-  const rows = await listAllRows(agendaDates === 'webinar' ? 'agenda_metricas_comprobantes' : 'comprobantes', {
-    limit: 1000,
-    from,
-    to,
+// Misma fecha que Agendas Totales, incluido Webinar, antes de filtrar y paginar.
+// listAllRows comparte esta lectura entre todos los indicadores de la solicitud.
+function listMarketingReceipts(from, to) {
+  return listAllRows('agenda_metricas_comprobantes', {
+    limit: 1000, from, to, timeoutMs: 30000,
     dateField: 'fecha_de_agendamiento',
     orderBy: 'fecha_de_agendamiento',
-    orderDir: 'desc'
+    orderDir: 'desc',
+    select: [
+      'ghlid', 'tipo', 'producto_format', 'estado', 'estado_cc', 'rebotar_pago',
+      'fecha_de_agendamiento', 'f_acreditacion', 'facturacion', 'cash_collected',
+      'cash_collected_neto', 'origen_actual', 'primer_origen', 'estrategia_a',
+      'responsable_venta', 'creado_por', 'campaign'
+    ].join(',')
   });
+}
+
+async function getMarketingAovDia1({ from, to, origen, estrategia, closer }) {
+  validateDateRange(from, to);
+
+  const rows = await listMarketingReceipts(from, to);
   const leadRows = await listMarketingOriginLeadsForRows(rows);
   const leadByGhlId = buildMarketingLeadByGhlId(leadRows);
 
@@ -2760,14 +2773,7 @@ async function getMarketingAovDia1({ from, to, origen, estrategia, closer, agend
 async function getMarketingVentasTotales({ from, to, origen }) {
   validateDateRange(from, to);
 
-  const rows = await listAllRows('comprobantes', {
-    limit: 1000,
-    from,
-    to,
-    dateField: 'fecha_de_agendamiento',
-    orderBy: 'fecha_de_agendamiento',
-    orderDir: 'desc'
-  });
+  const rows = await listMarketingReceipts(from, to);
   const leadRows = await listMarketingOriginLeadsForRows(rows);
   const leadByGhlId = buildMarketingLeadByGhlId(leadRows);
 
@@ -2819,14 +2825,7 @@ function isTodayOrPastInArgentina(dateValue) {
 async function getMarketingCashCollectedAgenda({ from, to, origen }) {
   validateDateRange(from, to);
 
-  const rows = await listAllRows('comprobantes', {
-    limit: 1000,
-    from,
-    to,
-    dateField: 'fecha_de_agendamiento',
-    orderBy: 'fecha_de_agendamiento',
-    orderDir: 'desc'
-  });
+  const rows = await listMarketingReceipts(from, to);
   const leadRows = await listMarketingOriginLeadsForRows(rows);
   const leadByGhlId = buildMarketingLeadByGhlId(leadRows);
 
@@ -2889,14 +2888,7 @@ async function getMarketingCampaignTotals({ from, to, origen }) {
 
   const [leadRows, comprobanteRows] = await Promise.all([
     listMarketingAgendaLeads(from, to),
-    listAllRows('comprobantes', {
-      limit: 1000,
-      from,
-      to,
-      dateField: 'fecha_de_agendamiento',
-      orderBy: 'fecha_de_agendamiento',
-      orderDir: 'desc'
-    })
+    listMarketingReceipts(from, to)
   ]);
 
   const linkedLeadRows = await listMarketingOriginLeadsForRows(comprobanteRows);

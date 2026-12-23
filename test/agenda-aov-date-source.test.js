@@ -14,5 +14,5 @@ test('el AOV de agendas toma la misma fecha recuperada del Webinar que sus venta
  assert.match(calls[0].url,/\/agenda_metricas_comprobantes$/);
  assert.match(calls[0].params.and,/fecha_de_agendamiento/);
  await service.getMarketingAovDia1({from:'2026-01-01',to:'2026-12-31'});
- assert(calls.some(call=>call.url.endsWith('/comprobantes_agenda_metricas')));
+ assert.equal(calls.filter(call=>call.url.endsWith('/agenda_metricas_comprobantes')).length,2);
 });
