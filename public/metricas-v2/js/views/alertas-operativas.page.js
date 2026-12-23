@@ -154,6 +154,11 @@ function getResponsibleCloser(row) {
     return normalizeText(row?.abandono).includes('abandono');
   }
 
+  // Contactos de prueba del equipo (SOL-261222-27): no cuentan en ninguna alerta.
+  function isTestContact(row) {
+    return /^prueba\s+(claude|nadia)/.test(normalizeText(row?.nombre || row?.full_name));
+  }
+
   function hasCurrentSupport(row, today) {
     const end = parseDateAsLocalDay(row?.fecha_final);
     if (!end || end <= today) return false;
@@ -273,9 +278,10 @@ function getResponsibleCloser(row) {
     const today = startOfToday();
 
     // Sólo clientes con soporte vigente (fecha final no vencida), sin pausa, despedida ni abandono.
-    const csmNormalized = normalizeCsmRows(csmRows).filter((row) => row.payDate && hasCurrentSupport(row, today) && !isAbandonmentActivity(row));
+    const csmNormalized = normalizeCsmRows((csmRows || []).filter((row) => !isTestContact(row))).filter((row) => row.payDate && hasCurrentSupport(row, today) && !isAbandonmentActivity(row));
 
     const agendaPendingRows = (leadsRows || [])
+      .filter((row) => !isTestContact(row))
       .map((row) => {
         const callDate = parseDateAsLocalDay(row.fecha_llamada);
         const agendaDate = parseDateAsLocalDay(row.fecha_agenda);
@@ -312,6 +318,8 @@ function getResponsibleCloser(row) {
 
     const noOnboardingRows = csmNormalized
       .filter((row) => !row.onboardingDate)
+      // Ya hizo el diagnóstico o tiene el onboarding en «Realizado» aunque falte la fecha: no está pendiente.
+      .filter((row) => !normalizeText(row.onboarding).includes('realizado') && !parseDateAsLocalDay(row.f_diagnostico || row.modulo_1))
       .map((row) => ({
         nombre: row.nombre || 'Sin nombre',
         ghlid: row.ghlid || '',
@@ -405,7 +413,7 @@ function getResponsibleCloser(row) {
         description: 'Clientes con soporte vigente que todavía no tienen onboarding.',
         base: `${formatInteger(noOnboardingRows.length)} clientes con soporte vigente sin onboarding`,
         fieldsLabel: '"f_pago_con_acceso", "f_acceso", "f_onboarding"',
-        logic: 'Entra todo cliente con soporte vigente (fecha final no vencida, sin pausa ni despedida), con fecha de ingreso y sin fecha de onboarding. Ordena por días transcurridos desde el ingreso.',
+        logic: 'Entra todo cliente con soporte vigente (fecha final no vencida, sin pausa ni despedida), con fecha de ingreso y sin fecha de onboarding, salvo los que ya hicieron el diagnóstico o tienen el onboarding en «Realizado». Los contactos de prueba no cuentan. Ordena por días transcurridos desde el ingreso.',
         columns: ['Cliente', 'Pago con acceso', 'Días desde ingreso', 'Modelo'],
         rows: noOnboardingRows.map((row) => [createContactCell(row.nombre, row.ghlid), formatDate(row.payDate), formatDays(row.elapsedDays), row.modelo]),
         emptyText: 'No hay clientes pendientes de onboarding.'
