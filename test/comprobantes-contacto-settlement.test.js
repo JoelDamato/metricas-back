@@ -61,3 +61,20 @@ test('sin marca: recibido con IVA = cash_ar + iva (caso María Madroñero)', () 
  assert.equal(Math.round(receivedCashArs(row)*100)/100,5346099.67);
  assert.equal(Math.round(receivedCashUsd(row)*100)/100,3778.16);
 });
+
+test('formulario directo (desde 21-09) sin marca: el cash ya trae el IVA (caso María Silvina Duran, SOL-261223-20)', () => {
+ const assert=require('node:assert/strict');
+ const {amountBasis,cashWithoutIva,receivedCashArs,receivedCashUsd,totals}=require('../modules/metricasv2/services/comprobantes-contacto.service');
+ const row={tipo:'Venta',estado:'Conciliado',rebotar_pago:'false',facturacion:3500,cash_collected:4235,cash_ar:7199500,cash_collected_ar:7199500,cash_collected_ars:7199500,iva:1249500,tc:'1700',cash_amount_basis:null,received_gross_ars:null,created_at:'2026-11-26T12:48:15.272107+00:00'};
+ assert.equal(amountBasis(row),'gross');
+ assert.equal(cashWithoutIva(row),3500);
+ assert.equal(receivedCashArs(row),7199500);
+ assert.equal(receivedCashUsd(row),4235);
+ const t=totals([row]);
+ assert.equal(t.facturacion,3500);assert.equal(t.cobrado,3500);assert.equal(t.cobradoBruto,4235);assert.equal(t.saldo,0);
+ // Un histórico (antes del 21-09) sin marca sigue tomándose sin IVA.
+ const old={...row,created_at:'2026-05-11T19:31:30Z'};
+ assert.equal(amountBasis(old),null);assert.equal(cashWithoutIva(old),4235);
+ // Una seña real de más sigue mostrando saldo a favor.
+ assert.equal(totals([{...row,cash_collected:4840,cash_ar:8228000,cash_collected_ar:8228000,cash_collected_ars:8228000,iva:1428000}]).saldo,-500);
+});
