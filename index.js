@@ -73,6 +73,9 @@ app.get(['/consultoria', '/consultoria/', '/consultoria/:slug'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public/consultoria/index.html'));
 });
 app.use('/api/consultoria', consultoria.createRouter());
+// Ticket de bienvenida: onboarding post-venta en un solo link (/bienvenida/<ID de GHL>).
+// Apagado hasta probar el contrato real: docs/ticket-de-bienvenida.md
+if (process.env.ONBOARDING_ACTIVO === '1') require('./modules/onboarding/router').montar(app);
 app.use('/portal-cliente', express.static(path.join(__dirname, 'public/portal-cliente'), {index:false,redirect:false}));
 app.get('/portal-cliente/:ghlId', (req, res) => {
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'});

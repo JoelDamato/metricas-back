@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Ticket de bienvenida: prueba local</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{margin:0;background:#e9edf3;color:#16233d;font:16px/1.45 system-ui,sans-serif}main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;padding:24px 40px;align-items:start;max-width:1280px;margin:auto}h1,h2{margin:0;line-height:1.2}h1{font-size:18px}h2{font-size:15px;margin:18px 0 8px;color:#41557f}.tel{width:390px;height:800px;border:10px solid #16233d;border-radius:38px;overflow:hidden;background:#0a1c3f}.tel iframe{width:100%;height:100%;border:0;display:block}.vacio{height:100%;display:grid;place-content:center;color:#b9cbea;text-align:center;padding:30px}
+.card{background:#fff;border-radius:12px;padding:22px 26px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button,select{font:inherit;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid #9db3d8;background:#fff;color:inherit;cursor:pointer}button.p{background:#16233d;color:#fff;border-color:#16233d}dl{display:grid;grid-template-columns:200px 1fr;margin:0;font-size:15px}dt,dd{margin:0;padding:4px 0;border-bottom:1px solid #edf1f7}dt{color:#5a6b8c}dd{font-weight:600;overflow-wrap:anywhere}dd.n{animation:n 1.8s}@keyframes n{0%,40%{background:#c9f3d8}}ul{list-style:none;margin:0;padding:0;font-size:15px}li{padding:4px 0}li time{color:#5a6b8c;margin-right:10px;font-variant-numeric:tabular-nums}a{color:#1b4fb8;overflow-wrap:anywhere}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:16px}.tel{width:100%}}</style>
+<main><div class="tel" id="tel"><div class="vacio">Creá el ticket para ver lo que recibe el cliente.</div></div>
+<div class="card"><div class="row" style="justify-content:space-between"><h1>HighLevel (simulado): <span id="nom"></span></h1><button id="re">Reiniciar</button></div>
+<h2>Lo que carga quien vende</h2><div class="row"><label for="tipo">Tipo contrato</label><select id="tipo"><option value="">Sin asignar</option><option>Contrato pago Completo</option><option>Contrato con Cuotas</option></select><button class="p" id="cr">Crear ticket</button></div><p id="link" style="margin:10px 0 0;font-size:14px"></p>
+<h2>Ficha del cliente</h2><dl id="f"></dl><h2>Actividad</h2><ul id="ev"></ul></div></main>
+<script>
+const $=i=>document.getElementById(i),post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());let antes={},n=-1;
+async function ver(){try{const d=await (await fetch('/local/ficha')).json();$('nom').textContent=d.nombre;if(document.activeElement!==$('tipo'))$('tipo').value=d['Tipo contrato'];
+ const filas=[['Contrato',d.Contrato],...d.datos,...d.colaboradores.map((c,i)=>['Colaborador '+(i+1),c.nombre+' · '+c.tel])];const ahora=Object.fromEntries(filas);
+ if(JSON.stringify(ahora)!==JSON.stringify(antes)){$('f').replaceChildren(...filas.flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v||'—';if(v&&antes[k]!==v&&n>=0)b.className='n';return[a,b]}));antes=ahora}
+ if(d.eventos.length!==n){$('ev').replaceChildren(...d.eventos.map(e=>{const l=document.createElement('li'),t=document.createElement('time');t.textContent=e.hora;l.append(t,e.texto);return l}));n=d.eventos.length}}catch{}}
+setInterval(ver,700);ver();
+$('tipo').onchange=async e=>{await post('/local/tipo',{tipo:e.target.value});e.target.blur();ver()};
+$('cr').onclick=async()=>{const r=await post('/api/onboarding',{ghlid:'ContactoDePrueba01'});$('link').innerHTML='Link del cliente: <a target="_blank"></a>';const a=$('link').lastChild;a.href=r.ruta;a.textContent=location.origin+r.ruta;$('tel').innerHTML='<iframe title="Lo que ve el cliente"></iframe>';$('tel').firstChild.src=r.ruta};
+$('re').onclick=async()=>{await post('/local/reiniciar');location.reload()};
+</script>

@@ -1,0 +1,153 @@
+{
+ "formulario": "pco262NhnpF6m8hiiP1m",
+ "campos": {
+  "empresa": "FD8pv4T66jcp4buzxQsU",
+  "cuit": "U5XKVEIo1CdQntiHqvyN",
+  "dni": "vV1B42QLt1lA3CCoZsw1",
+  "mail": "A3mo7mQ1wnEnKzvAG10L",
+  "region": "mKLgM7kth7uWIDdIWYxA",
+  "loc": "3XvZxVRCw3EBMBzW2Rt6",
+  "ig": "rlzZEuRZFkNdrPnNFt8e",
+  "desc": "xWmX5FKlAqcUaV55X6J0"
+ },
+ "pais": {
+  "id": "a1wWHnwdyxMqrVs3i9CJ",
+  "opciones": ["Argentina", "Afganistán", "Albania", "Alemania", "Andorra", "Angola", "Anguila", "Antigua y Barbuda", "Arabia Saudí", "Argelia", "Armenia", "Aruba", "Australia", "Austria", "Azerbaiyán", "Bahamas", "Bangladés", "Barbados", "Baréin", "Bélgica", "Belice", "Benín", "Bermudas", "Bielorrusia", "Bolivia", "Bosnia y Herzegovina", "Botsuana", "Brasil", "Brunéi", "Bulgaria", "Burkina Faso", "Burundi", "Bután", "Cabo Verde", "Camboya", "Camerún", "Canadá", "Caribe neerlandés", "Catar", "Chad", "Chequia", "Chile", "China", "Chipre", "Ciudad del Vaticano", "Colombia", "Comoras", "Congo", "Corea del Norte", "Corea del Sur", "Costa Rica", "Côte d’Ivoire", "Croacia", "Cuba", "Curazao", "Dinamarca", "Dominica", "Ecuador", "Egipto", "El Salvador", "Emiratos Árabes Unidos", "Eritrea", "Eslovaquia", "Eslovenia", "España", "Estados Unidos", "Estonia", "Esuatini", "Etiopía", "Filipinas", "Finlandia", "Fiyi", "Francia", "Gabón", "Gambia", "Georgia", "Ghana", "Gibraltar", "Granada", "Grecia", "Groenlandia", "Guadalupe", "Guam", "Guatemala", "Guayana Francesa", "Guernesey", "Guinea", "Guinea Ecuatorial", "Guinea-Bisáu", "Guyana", "Haití", "Honduras", "Hong Kong", "Hungría", "India", "Indonesia", "Irak", "Irán", "Irlanda", "Isla de Man", "Isla de Navidad", "Isla Norfolk", "Islandia", "Islas Aland", "Islas Caimán", "Islas Cocos", "Islas Cook", "Islas Feroe", "Islas Marianas del Norte", "Islas Marshall", "Islas Pitcairn", "Islas Salomón", "Islas Turcas y Caicos", "Islas Vírgenes Británicas", "Islas Vírgenes de EE. UU.", "Israel", "Italia", "Jamaica", "Japón", "Jersey", "Jordania", "Kazajistán", "Kenia", "Kirguistán", "Kiribati", "Kuwait", "Laos", "Lesoto", "Letonia", "Líbano", "Liberia", "Libia", "Liechtenstein", "Lituania", "Luxemburgo", "Macao", "Macedonia del Norte", "Madagascar", "Malasia", "Malaui", "Maldivas", "Mali", "Malta", "Marruecos", "Martinica", "Mauricio", "Mauritania", "Mayotte", "México", "Micronesia", "Moldavia", "Mónaco", "Mongolia", "Montenegro", "Montserrat", "Mozambique", "Myanmar (Birmania)", "Namibia", "Nauru", "Nepal", "Nicaragua", "Níger", "Nigeria", "Niue", "Noruega", "Nueva Caledonia", "Nueva Zelanda", "Omán", "Países Bajos", "Pakistán", "Palaos", "Panamá", "Papúa Nueva Guinea", "Paraguay", "Perú", "Polinesia Francesa", "Polonia", "Portugal", "Puerto Rico", "Reino Unido", "República Centroafricana", "República Democrática del Congo", "República Dominicana", "Reunión", "Ruanda", "Rumanía", "Rusia", "Sáhara Occidental", "Samoa", "Samoa Americana", "San Bartolomé", "San Cristóbal y Nieves", "San Marino", "San Martín", "San Pedro y Miquelón", "San Vicente y las Granadinas", "Santa Elena", "Santa Lucía", "Santo Tomé y Príncipe", "Senegal", "Serbia", "Seychelles", "Sierra Leona", "Singapur", "Sint Maarten", "Siria", "Somalia", "Sri Lanka", "Sudáfrica", "Sudán", "Sudán del Sur", "Suecia", "Suiza", "Surinam", "Svalbard y Jan Mayen", "Tailandia", "Taiwán", "Tanzania", "Tayikistán", "Territorios Palestinos", "Timor-Leste", "Togo", "Tokelau", "Tonga", "Trinidad y Tobago", "Túnez", "Turkmenistán", "Turquía", "Tuvalu", "Ucrania", "Uganda", "Uruguay", "Uzbekistán", "Vanuatu", "Venezuela", "Vietnam", "Wallis y Futuna", "Yemen", "Yibuti", "Zambia", "Zimbabue"]
+ },
+ "prov": {
+  "id": "8MK9VpKNao0u5ze3Fo5D",
+  "opciones": ["Buenos Aires", "Catamarca", "Chaco", "Chubut", "Ciudad Autónoma de Buenos Aires", "Córdoba", "Corrientes", "Entre Ríos", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"]
+ },
+ "dep": {
+  "Buenos Aires": {
+   "id": "PQa6oaHvTY1MkwD4Z8TH",
+   "opciones": ["25 de Mayo", "9 de Julio", "Adolfo Alsina", "Adolfo Gonzales Chaves", "Alberti", "Almirante Brown", "Arrecifes", "Avellaneda", "Ayacucho", "Azul", "Bahía Blanca", "Balcarce", "Baradero", "Benito Juárez", "Berazategui", "Berisso", "Bolívar", "Bragado", "Brandsen", "Campana", "Cañuelas", "Capitán Sarmiento", "Carlos Casares", "Carlos Tejedor", "Carmen de Areco", "Castelli", "Chacabuco", "Chascomús", "Chivilcoy", "Colón", "Coronel de Marina Leonardo Rosales", "Coronel Dorrego", "Coronel Pringles", "Coronel Suárez", "Daireaux", "Dolores", "Ensenada", "Escobar", "Esteban Echeverría", "Exaltación de la Cruz", "Ezeiza", "Florencio Varela", "Florentino Ameghino", "General Alvarado", "General Alvear", "General Arenales", "General Belgrano", "General Guido", "General Juan Madariaga", "General La Madrid", "General Las Heras", "General Lavalle", "General Paz", "General Pinto", "General Pueyrredón", "General Rodríguez", "General San Martín", "General Viamonte", "General Villegas", "Guaminí", "Hipólito Yrigoyen", "Hurlingham", "Ituzaingó", "José C. Paz", "Junín", "La Costa", "La Matanza", "La Plata", "Lanús", "Laprida", "Las Flores", "Leandro N. Alem", "Lezama", "Lincoln", "Lobería", "Lobos", "Lomas de Zamora", "Luján", "Magdalena", "Maipú", "Malvinas Argentinas", "Mar Chiquita", "Marcos Paz", "Mercedes", "Merlo", "Monte", "Monte Hermoso", "Moreno", "Morón", "Navarro", "Necochea", "Olavarría", "Patagones", "Pehuajó", "Pellegrini", "Pergamino", "Pila", "Pilar", "Pinamar", "Presidente Perón", "Puán", "Punta Indio", "Quilmes", "Ramallo", "Rauch", "Rivadavia", "Rojas", "Roque Pérez", "Saavedra", "Saladillo", "Salliqueló", "Salto", "San Andrés de Giles", "San Antonio de Areco", "San Cayetano", "San Fernando", "San Isidro", "San Miguel", "San Nicolás", "San Pedro", "San Vicente", "Suipacha", "Tandil", "Tapalqué", "Tigre", "Tordillo", "Tornquist", "Trenque Lauquen", "Tres Arroyos", "Tres de Febrero", "Tres Lomas", "Vicente López", "Villa Gesell", "Villarino", "Zárate"]
+  },
+  "Catamarca": {
+   "id": "SUOh8KH29WBVZNUrbHkk",
+   "opciones": ["Ambato", "Ancasti", "Andalgalá", "Antofagasta de la Sierra", "Belén", "Capayán", "Capital", "El Alto", "Fray Mamerto Esquiú", "La Paz", "Paclín", "Pomán", "Santa María", "Santa Rosa", "Tinogasta", "Valle Viejo"]
+  },
+  "Chaco": {
+   "id": "c9yIgSZgMH3z7Vg1Fwma",
+   "opciones": ["12 de Octubre", "1° de Mayo", "2 de Abril", "25 de Mayo", "9 de Julio", "Almirante Brown", "Bermejo", "Chacabuco", "Comandante Fernández", "Fray Justo Santa María de Oro", "General Belgrano", "General Donovan", "General Güemes", "Independencia", "Libertad", "Libertador General San Martín", "Maipú", "Mayor Luis J. Fontana", "O'Higgins", "Presidencia de la Plaza", "Quitilipi", "San Fernando", "San Lorenzo", "Sargento Cabral", "Tapenagá"]
+  },
+  "Chubut": {
+   "id": "jtYaDWJAGrYOTMUagVqr",
+   "opciones": ["Biedma", "Cushamen", "Escalante", "Florentino Ameghino", "Futaleufú", "Gaiman", "Gastre", "Languiñeo", "Mártires", "Paso de Indios", "Rawson", "Río Senguer", "Sarmiento", "Tehuelches", "Telsen"]
+  },
+  "Ciudad Autónoma de Buenos Aires": {
+   "id": "SwJ4HDWME8oMs8oM9EQu",
+   "opciones": ["Comuna 1 (Retiro, San Nicolás, Puerto Madero, San Telmo, Monserrat, Constitución)", "Comuna 2 (Recoleta)", "Comuna 3 (Balvanera, San Cristóbal)", "Comuna 4 (La Boca, Barracas, Parque Patricios, Nueva Pompeya)", "Comuna 5 (Almagro, Boedo)", "Comuna 6 (Caballito)", "Comuna 7 (Flores, Parque Chacabuco)", "Comuna 8 (Villa Soldati, Villa Riachuelo, Villa Lugano)", "Comuna 9 (Liniers, Mataderos, Parque Avellaneda)", "Comuna 10 (Villa Real, Monte Castro, Versalles, Floresta, Vélez Sarsfield, Villa Luro)", "Comuna 11 (Villa General Mitre, Villa Devoto, Villa del Parque, Villa Santa Rita)", "Comuna 12 (Coghlan, Saavedra, Villa Urquiza, Villa Pueyrredón)", "Comuna 13 (Núñez, Belgrano, Colegiales)", "Comuna 14 (Palermo)", "Comuna 15 (Chacarita, Villa Crespo, La Paternal, Villa Ortúzar, Agronomía, Parque Chas)"]
+  },
+  "Córdoba": {
+   "id": "z0wCNnxXaVhn19R9wRx8",
+   "opciones": ["Calamuchita", "Capital", "Colón", "Cruz del Eje", "General Roca", "General San Martín", "Ischilín", "Juárez Celman", "Marcos Juárez", "Minas", "Pocho", "Presidente Roque Sáenz Peña", "Punilla", "Río Cuarto", "Río Primero", "Río Seco", "Río Segundo", "San Alberto", "San Javier", "San Justo", "Santa María", "Sobremonte", "Tercero Arriba", "Totoral", "Tulumba", "Unión"]
+  },
+  "Corrientes": {
+   "id": "ktFafZoh723SKVzBOaP8",
+   "opciones": ["Bella Vista", "Berón de Astrada", "Capital", "Concepción", "Curuzú Cuatiá", "Empedrado", "Esquina", "General Alvear", "General Paz", "Goya", "Itatí", "Ituzaingó", "Lavalle", "Mburucuyá", "Mercedes", "Monte Caseros", "Paso de los Libres", "Saladas", "San Cosme", "San Luis del Palmar", "San Martín", "San Miguel", "San Roque", "Santo Tomé", "Sauce"]
+  },
+  "Entre Ríos": {
+   "id": "rOj8ispVLw7oziaYZG54",
+   "opciones": ["Colón", "Concordia", "Diamante", "Federación", "Federal", "Feliciano", "Gualeguay", "Gualeguaychú", "Islas del Ibicuy", "La Paz", "Nogoyá", "Paraná", "San Salvador", "Tala", "Uruguay", "Victoria", "Villaguay"]
+  },
+  "Formosa": {
+   "id": "tfPkKxfQkxyoh0H9y1EG",
+   "opciones": ["Bermejo", "Formosa", "Laishi", "Matacos", "Patiño", "Pilagás", "Pilcomayo", "Pirané", "Ramón Lista"]
+  },
+  "Jujuy": {
+   "id": "FYnXVEXL1jzsahFRMyQP",
+   "opciones": ["Cochinoca", "Dr. Manuel Belgrano", "El Carmen", "Humahuaca", "Ledesma", "Palpalá", "Rinconada", "San Antonio", "San Pedro", "Santa Bárbara", "Santa Catalina", "Susques", "Tilcara", "Tumbaya", "Valle Grande", "Yavi"]
+  },
+  "La Pampa": {
+   "id": "r8E2zUUTFhS0XLg4AWc5",
+   "opciones": ["Atreucó", "Caleu Caleu", "Capital", "Catriló", "Chalileo", "Chapaleufú", "Chical Co", "Conhelo", "Curacó", "Guatraché", "Hucal", "Lihuel Calel", "Limay Mahuida", "Loventué", "Maracó", "Puelén", "Quemú Quemú", "Rancul", "Realicó", "Toay", "Trenel", "Utracán"]
+  },
+  "La Rioja": {
+   "id": "DswKgcMYJzNgNsQop6nf",
+   "opciones": ["Ángel Vicente Peñaloza", "Arauco", "Capital", "Castro Barros", "Chamical", "Chilecito", "Famatina", "General Belgrano", "General Felipe Varela", "General Juan Facundo Quiroga", "General Lamadrid", "General Ortiz de Ocampo", "General San Martín", "Independencia", "Rosario Vera Peñaloza", "San Blas de Los Sauces", "Sanagasta", "Vinchina"]
+  },
+  "Mendoza": {
+   "id": "3jm1NsEDi7q19JB6pOq2",
+   "opciones": ["Capital", "General Alvear", "Godoy Cruz", "Guaymallén", "Junín", "La Paz", "Las Heras", "Lavalle", "Luján de Cuyo", "Maipú", "Malargüe", "Rivadavia", "San Carlos", "San Martín", "San Rafael", "Santa Rosa", "Tunuyán", "Tupungato"]
+  },
+  "Misiones": {
+   "id": "tXVBr60hZlTtWj5UJooV",
+   "opciones": ["25 de Mayo", "Apóstoles", "Cainguás", "Candelaria", "Capital", "Concepción", "Eldorado", "General Manuel Belgrano", "Guaraní", "Iguazú", "Leandro N. Alem", "Libertador General San Martín", "Montecarlo", "Oberá", "San Ignacio", "San Javier", "San Pedro"]
+  },
+  "Neuquén": {
+   "id": "7uCaPmLFS31xot110kFt",
+   "opciones": ["Aluminé", "Añelo", "Catán Lil", "Chos Malal", "Collón Curá", "Confluencia", "Huiliches", "Lácar", "Loncopué", "Los Lagos", "Minas", "Ñorquín", "Pehuenches", "Picún Leufú", "Picunches", "Zapala"]
+  },
+  "Río Negro": {
+   "id": "YKLyfHaLlnBmVtcuSRDH",
+   "opciones": ["25 de Mayo", "9 de Julio", "Adolfo Alsina", "Avellaneda", "Bariloche", "Conesa", "El Cuy", "General Roca", "Ñorquinco", "Pichi Mahuida", "Pilcaniyeu", "San Antonio", "Valcheta"]
+  },
+  "Salta": {
+   "id": "nuFMTMOm16HVJYtrTuV7",
+   "opciones": ["Anta", "Cachi", "Cafayate", "Capital", "Cerrillos", "Chicoana", "General Güemes", "General José de San Martín", "Guachipas", "Iruya", "La Caldera", "La Candelaria", "La Poma", "La Viña", "Los Andes", "Metán", "Molinos", "Orán", "Rivadavia", "Rosario de la Frontera", "Rosario de Lerma", "San Carlos", "Santa Victoria"]
+  },
+  "San Juan": {
+   "id": "Lmi1mzPHHrqABMzhUwZV",
+   "opciones": ["25 de Mayo", "9 de Julio", "Albardón", "Angaco", "Calingasta", "Capital", "Caucete", "Chimbas", "Iglesia", "Jáchal", "Pocito", "Rawson", "Rivadavia", "San Martín", "Santa Lucía", "Sarmiento", "Ullum", "Valle Fértil", "Zonda"]
+  },
+  "San Luis": {
+   "id": "kwVGmK9NS2sNOPA7U9xv",
+   "opciones": ["Ayacucho", "Belgrano", "Chacabuco", "Coronel Pringles", "General Pedernera", "Gobernador Dupuy", "Juan Martín de Pueyrredón", "Junín", "Libertador General San Martín"]
+  },
+  "Santa Cruz": {
+   "id": "26rMYzCIk38AMRCqyiYk",
+   "opciones": ["Corpen Aike", "Deseado", "Güer Aike", "Lago Argentino", "Lago Buenos Aires", "Magallanes", "Río Chico"]
+  },
+  "Santa Fe": {
+   "id": "aV2iOKwO57zazKic5O3N",
+   "opciones": ["9 de Julio", "Belgrano", "Caseros", "Castellanos", "Constitución", "Garay", "General López", "General Obligado", "Iriondo", "La Capital", "Las Colonias", "Rosario", "San Cristóbal", "San Javier", "San Jerónimo", "San Justo", "San Lorenzo", "San Martín", "Vera"]
+  },
+  "Santiago del Estero": {
+   "id": "IOIIduOKnAcrRje3Twc3",
+   "opciones": ["Aguirre", "Alberdi", "Atamisqui", "Avellaneda", "Banda", "Belgrano", "Capital", "Choya", "Copo", "Figueroa", "General Taboada", "Guasayán", "Jiménez", "Juan Felipe Ibarra", "Loreto", "Mitre", "Moreno", "Ojo de Agua", "Pellegrini", "Quebrachos", "Río Hondo", "Rivadavia", "Robles", "Salavina", "San Martín", "Sarmiento", "Silípica"]
+  },
+  "Tierra del Fuego": {
+   "id": "to5IJfehF5ytchWIGKNl",
+   "opciones": ["Antártida Argentina", "Islas del Atlántico Sur", "Río Grande", "Tolhuin", "Ushuaia"]
+  },
+  "Tucumán": {
+   "id": "LO1RoYPRBozXGwJPHarK",
+   "opciones": ["Burruyacú", "Capital", "Chicligasta", "Cruz Alta", "Famaillá", "Graneros", "Juan Bautista Alberdi", "La Cocha", "Leales", "Lules", "Monteros", "Río Chico", "Simoca", "Tafí del Valle", "Tafí Viejo", "Trancas", "Yerba Buena"]
+  }
+ },
+ "modelo": {
+  "id": "pGc4HWnyqDYZlu1LzuYh",
+  "opciones": ["Gastronomía", "Fabricación", "Reventa", "Servicios", "Eventos"]
+ },
+ "rubro": {
+  "Gastronomía": {
+   "id": "Znnsjrhao49MoKrxtS36",
+   "opciones": ["Restaurante y comidas", "Panadería", "Pastelería", "Cafetería", "Heladería", "Bar y bebidas", "Otros"]
+  },
+  "Fabricación": {
+   "id": "MNxCrACMLiGHaibQZrge",
+   "opciones": ["Alimentos y bebidas", "Frigorífico", "Metalúrgica", "Ferretería, herrajes y herrería", "Construcción y aberturas", "Muebles y mobiliario", "Hogar, decoración y bazar", "Cortinas y toldos", "Indumentaria, calzado y accesorios", "Cueros y marroquinería", "Plásticos, envases y bolsas", "Librería, papelería, cotillón e imprenta", "Juguetería", "Ortopedia, estética y salud", "Automotriz", "Cosmética y perfumería", "Química y productos de limpieza", "Artesanías y regalos", "Otros"]
+  },
+  "Reventa": {
+   "id": "BxdcPnDR3Km3eTPJeRnY",
+   "opciones": ["Supermercado y verdulería", "Kiosco, regalería y polirrubro", "Dietética", "Carnicería y pollería", "Indumentaria, calzado y accesorios", "Hogar, decoración y bazar", "Ferretería, pinturería y corralón", "Librería, papelería, cotillón e imprenta", "Plásticos, envases y bolsas", "Seguridad y limpieza", "Farmacia, droguería y salud", "Tecnología, computación y electro", "Automotriz", "Mascotas", "Agropecuario", "Juguetería", "Perfumería y cosmética", "Óptica, joyería y relojería", "Materiales eléctricos e iluminación", "Deportes, camping, caza y pesca", "Bebidas y vinoteca", "Vivero y florería", "Otros"]
+  },
+  "Servicios": {
+   "id": "P58rW80KJGB8iGaH9QvE",
+   "opciones": ["Financieras", "Marketing digital", "Gráfica e imprenta", "Tecnología y electricidad", "Salud y bienestar", "Clínica estética", "Odontología", "Construcción, arquitectura y reformas", "Mantenimiento y limpieza", "Climatización", "Transporte", "Estación de servicio y taller mecánico", "Agencia de viajes", "Excursiones y experiencias", "Agropecuario", "Estudios profesionales", "Educación y capacitación", "Inmobiliaria", "Peluquería y barbería", "Gimnasio y deportes", "Veterinaria", "Hotelería y alojamiento", "Otros"]
+  },
+  "Eventos": {
+   "id": "gD623hcjviGwKQx3cdtF",
+   "opciones": ["Ambientación y decoración", "Producción de espectáculos", "Salón de eventos", "Organización de eventos", "Fotografía y video", "Sonido e iluminación", "Alquiler de mobiliario y vajilla", "Otros"]
+  }
+ },
+ "canal": {
+  "id": "Xn7Rharw6GBmQSgpkHoy",
+  "opciones": ["Minorista", "Mayorista / distribuidor", "Importador / exportador", "E-commerce", "Mixto"]
+ },
+ "fiscal": {
+  "id": "pn5tk2H3yuQfe8UjW0hi",
+  "opciones": ["Monotributo", "Responsable Inscripto"]
+ }
+}

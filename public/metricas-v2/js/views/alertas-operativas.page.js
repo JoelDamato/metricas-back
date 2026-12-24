@@ -653,6 +653,20 @@ function getResponsibleCloser(row) {
     }
   }
 
-  reloadButton?.addEventListener('click', loadAlertas);
+  // Bloque aparte: sólo Administración y Leo; para el resto el servidor responde 403 y queda oculto.
+  async function loadPagosPendientes() {
+    const block = document.getElementById('pagosPendientesBloque');
+    if (!block || !window.pagosPendientes) return;
+    try {
+      const data = await window.http.getJson('/api/metricas/pagos-pendientes', { fresh: true });
+      window.pagosPendientes.mount(document.getElementById('pagosPendientes'), { clientes: data.clientes, estados: data.estados });
+      block.hidden = false;
+    } catch (error) {
+      block.hidden = true;
+    }
+  }
+
+  reloadButton?.addEventListener('click', () => { loadAlertas(); loadPagosPendientes(); });
   loadAlertas();
+  loadPagosPendientes();
 })();
