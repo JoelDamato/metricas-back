@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Contrato (simulado)</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#0c1d3f;background:#fff;padding:24px;display:grid;gap:16px}h1{font-size:24px;margin:0;line-height:1.2}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0;font-size:15px}dt{color:#4a5d85}dd{margin:0;font-weight:700;overflow-wrap:anywhere}.gap{border:1px dashed #7f95bd;border-radius:6px;padding:14px;color:#33476f;font-size:15px}canvas{width:100%;height:130px;border:1px solid #9db3d8;border-radius:8px;touch-action:none;cursor:crosshair}button{font:inherit;min-height:48px;padding:10px 20px;border-radius:8px;border:1px solid #9db3d8;background:#fff;cursor:pointer}.ok{background:#0c1d3f;color:#fff;border-color:#0c1d3f;font-weight:700}p{margin:0}.row{display:flex;gap:10px;flex-wrap:wrap}#e{color:#a3260c;min-height:24px}</style>
+<h1 id="t"></h1><dl id="d"></dl><div class="gap">Simulación. Acá va el texto completo de la plantilla que ya tienen en GoHighLevel.</div>
+<p><b>Firmá acá</b></p><canvas id="c"></canvas><p id="e" role="alert"></p><div class="row"><button class="ok" id="f">Firmar contrato</button><button id="b">Borrar</button></div>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),r=devicePixelRatio||1;let on=0,ok=0;
+fetch(location.pathname+'/datos').then(x=>x.json()).then(d=>{$('t').textContent=d.tipo;for(const [k,v] of [['Cliente',d.cliente],['DNI',d.dni],['Empresa',d.empresa],['CUIT',d.cuit],['Domicilio',d.domicilio],['Fecha de inicio',d.inicio]]){const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v||'—';$('d').append(a,b)}});
+c.width=c.clientWidth*r;c.height=130*r;const x=c.getContext('2d');x.scale(r,r);x.lineWidth=2.6;x.lineCap=x.lineJoin='round';x.strokeStyle='#0c1d3f';
+c.onpointerdown=e=>{on=1;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(e.offsetX,e.offsetY)};c.onpointermove=e=>{if(on){x.lineTo(e.offsetX,e.offsetY);x.stroke();ok=1;$('e').textContent=''}};c.onpointerup=()=>on=0;
+$('b').onclick=()=>{x.clearRect(0,0,c.width,c.height);ok=0};
+$('f').onclick=async()=>{if(!ok)return $('e').textContent='Falta tu firma.';$('f').disabled=true;await fetch(location.pathname+'/firmar',{method:'POST'});$('f').textContent='Firmado'};
+</script>
