@@ -4,6 +4,7 @@ const PAGE_ROLE_ACCESS = {
   'reporte-closers-periodo.html': ['total', 'comercial'],
   'mati-world.html': ['total'],
   'tickets.html': ['total', 'comercial', 'csm'],
+  'nuestra-empresa.html': ['total', 'comercial', 'csm'],
   'scalito.html': ['total', 'comercial', 'csm'],
   'retargeting.html': ['total', 'comercial'],
   'dashboard.html': ['total', 'comercial', 'csm'],
@@ -529,7 +530,7 @@ function canAccessPageForUser(user, pageName) {
   if (isTrainingOnlyUser(user)) return TRAINING_PAGES.has(pageName) && getAccessConfig(user).allowedPages.includes(pageName);
   if (pageName === 'entrenamiento-disc.html') return require('../training/router').canRead(user);
   if (pageName === 'area-comercial.html' && commissionAreaForUser(user)) return true;
-  if (['tickets.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
+  if (['tickets.html', 'nuestra-empresa.html', 'estado-contacto-comisiones.html'].includes(pageName)) return Boolean(user);
   if (pageName === 'medios-de-pago.html') return ['total', 'comercial', 'csm'].includes(user?.role);
   // Retargeting webinar (SOL-261207-10): administradores y los setters del webinar.
   if (pageName === 'retargeting.html') return require('../retargeting/router').puedeUsar(user);
@@ -671,6 +672,7 @@ function getUserPermissions(user) {
   if (allowedPages && canAccessPageForUser(user, 'propuesta-meg.html')) allowedPages.add('propuesta-meg.html');
   if (allowedPages && user && !isTrainingOnlyUser(user)) {
     allowedPages.add('tickets.html');
+    allowedPages.add('nuestra-empresa.html');
     allowedPages.add('estado-contacto-comisiones.html');
   }
   for (const page of ['entrenamiento.html', 'guion-meg.html', 'entrenamiento-disc.html', 'evaluacion-meg.html', 'evaluacion-meg-respuestas.html']) {

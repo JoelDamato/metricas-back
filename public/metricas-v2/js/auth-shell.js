@@ -37,6 +37,7 @@
       training: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2V5Z"/><path d="M12 7v14"/></svg>',
       recordings: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg>',
       ticket: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4V5Z"/><path d="M15 5v3m0 3v2m0 3v3"/></svg>',
+      company: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V4h9v16M14 9h5v11M3 20h18"/><path d="M8 8h3m-3 4h3m-3 4h3"/></svg>',
       split: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg>',
       growth: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18 19 4m-8 0h8v8"/></svg>',
       sparkle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9Z"/></svg>',
@@ -378,6 +379,7 @@
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/contacto-estado/')}" href="/contacto-estado/"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Estado de contacto</span></a>
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/entrenamiento.html')}" href="/views/entrenamiento.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('training')}</span><span class="auth-sidebar-label">Centro de entrenamiento</span></a>
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/tickets.html')}" href="/views/tickets.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('ticket')}</span><span class="auth-sidebar-label">Central de tickets</span></a>
+          <a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/nuestra-empresa.html')}" href="/views/nuestra-empresa.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('company')}</span><span class="auth-sidebar-label">Nuestra Empresa</span></a>
           ${permissions.canAccessScalito === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/scalito.html')}" href="/views/scalito.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('chat')}</span><span class="auth-sidebar-label">Scalito</span></a>` : ''}
           ${permissions.canAccessRetargeting === true ? `<a class="auth-shell-link auth-sidebar-item${navCurrentClass('/views/retargeting.html')}" href="/views/retargeting.html"><span class="auth-shell-link-icon" aria-hidden="true">${shellIcon('contact')}</span><span class="auth-sidebar-label">Retargeting webinar</span></a>` : ''}
           <a class="auth-shell-link auth-sidebar-item${navCurrentClass(splitToggleHref)}" href="${splitToggleHref}">
