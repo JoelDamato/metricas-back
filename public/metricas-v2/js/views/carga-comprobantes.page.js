@@ -805,6 +805,7 @@
       <span>Mail: ${escapeHtml(client.mail || '-')}</span>
       <span>Teléfono: ${escapeHtml(client.telefono || '-')}</span>
       <span>Etapa: ${escapeHtml(client.etapa || '-')}</span>
+      <span>Setter: ${escapeHtml(client.setter === null ? 'No pude consultarlo' : client.setter || 'Sin setter en GHL')}</span>
     `;
 
     const suggestedSale = client.latestSale;
@@ -1155,6 +1156,7 @@
       ['Page ID CRM 2.0', payload.clientPageId || '-'],
       ['Identificador', payload.identificador || '-'],
       ['Responsable venta', payload.responsableVenta || '-'],
+      ['Setter', state.client?.setter === null ? 'No pude consultarlo' : state.client?.setter || 'Sin setter'],
       ['Tipo', payload.tipo || '-'],
       ['Fecha de venta', payload.fechaVenta || '-'],
       ['Fecha de acreditación', payload.fechaAcreditacion || '-'],
@@ -1225,6 +1227,8 @@
       ? `<strong>Revisá esto antes de confirmar</strong><ul>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join('')}</ul>`
       : `<strong>Todo listo.</strong><p>No vi inconsistencias obvias en la carga previa.</p><p>Esta confirmación va a crear ${operationCount} ${operationCount === 1 ? 'registro' : 'registros'}.</p>`;
 
+    refs.previewAlerts.innerHTML += missingSetterNotice(payload);
+
     refs.previewGrid.innerHTML = previewRowsFromPayload(payload)
       .map(([label, value]) => `
         <article class="carga-preview-item">
@@ -1240,6 +1244,12 @@
     refs.confirmSubmitBtn.disabled = state.isSubmitting || warnings.length > 0;
     refs.editPreviewBtn.disabled = state.isSubmitting;
     refs.previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Avisa pero no bloquea: quien entra solo por una landing no tiene setter.
+  function missingSetterNotice(payload) {
+    if (state.client?.setter !== '' || payload.tipo === 'Devolución') return '';
+    return `<div class="carga-setter-notice" role="alert"><strong>Este cliente no tiene setter</strong><p>El comprobante se va a guardar sin setter y no se completa solo después. Si alguien lo agendó, cargá el setter en GHL, esperá unos minutos y volvé a buscar al cliente. Si entró por su cuenta, podés confirmar.</p></div>`;
   }
 
   function closeSuccessPopup() {

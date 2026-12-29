@@ -66,4 +66,8 @@ async function attachWebinarSetters(rows) {
   }
   return rows.map(row => ({ ...row, webinarSetters: byId.get(String(row.ghlid || '').toLowerCase()) || row.webinarSetters || [] }));
 }
-module.exports = { extractWebinarSetters, extractWebinarContact, webinarCampaign, effectiveSetter, belongsToOtherWebinarSetter, isNahuelClubSale, attachWebinarSetters, retryRead, isNahuel };
+async function readWebinarSetter(ghlid) {
+  const [row] = await attachWebinarSetters([{ ghlid }]);
+  return effectiveSetter(row);
+}
+module.exports = { readWebinarSetter, extractWebinarSetters, extractWebinarContact, webinarCampaign, effectiveSetter, belongsToOtherWebinarSetter, isNahuelClubSale, attachWebinarSetters, retryRead, isNahuel };

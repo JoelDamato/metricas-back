@@ -4,6 +4,7 @@ const env = require('../config/env');
 const auditedPaymentMethods = require('../config/comprobantes-payment-methods.audit.json');
 const comprobantesLoaderService = require('./comprobantes-loader.service');
 const infoComprobantesText = require('./info-comprobantes');
+const { readWebinarSetter } = require('./webinar-setter.service');
 
 const LAB_ALLOWED_EMAILS = new Set([
   'matirandazzo@gmail.com',
@@ -318,6 +319,8 @@ const httpRepository = {
     });
     return response.data?.[0] || null;
   },
+
+  getWebinarSetter: readWebinarSetter,
 
   async getLeadById(id) {
     const response = await axios.get(`${env.supabaseUrl}/rest/v1/leads_raw`, {
@@ -967,6 +970,17 @@ async function resolveLead(repository, ghlId) {
   };
 }
 
+// '' = el cliente no tiene setter; null = no se pudo saber (no se avisa de más).
+async function resolveSetter(repository, lead, ghlId) {
+  const setter = String(lead.setter || '').trim();
+  if (setter || typeof repository.getWebinarSetter !== 'function') return setter;
+  try {
+    return String(await repository.getWebinarSetter(ghlId) || '').trim();
+  } catch (_error) {
+    return null;
+  }
+}
+
 async function lookupClient(rawGhlId, user, options = {}) {
   assertOperationalAccess(user, options);
   const repository = options.repository || httpRepository;
@@ -982,7 +996,10 @@ async function lookupClient(rawGhlId, user, options = {}) {
     error.statusCode = 404;
     throw error;
   }
-  const latestSale = await repository.getSale(null, ghlId);
+  const [latestSale, setter] = await Promise.all([
+    repository.getSale(null, ghlId),
+    resolveSetter(repository, lead, ghlId)
+  ]);
   return {
     pageId: lead.id || null,
     pageIds: [lead.id].filter(Boolean),
@@ -991,6 +1008,7 @@ async function lookupClient(rawGhlId, user, options = {}) {
     mail: lead.mail || '',
     telefono: lead.telefono || lead.whatsapp || '',
     etapa: lead.etapa || '',
+    setter,
     source: 'leads_raw',
     latestSale: saleForClient(latestSale),
     latestSaleLookupError: null
