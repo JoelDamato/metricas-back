@@ -419,3 +419,5 @@ details.csm-appointment { display:block; padding:0; overflow:hidden; }
 .search-stage.is-client { color: #bff3d6; background: rgba(46, 184, 114, 0.16); }
 .search-more { margin: 14px 0 0; color: var(--contact-muted); font-size: 0.88rem; }
 @media (max-width: 640px) { .search-item { flex-wrap: wrap; } .search-stage { max-width: 100%; } }
+
+.receipt-saldo{flex-basis:100%;display:flex;align-items:baseline;gap:12px;padding:14px 18px;border:2px solid #80baff;border-radius:12px;background:#14233b;font-size:18px;color:#c5d6ef}.receipt-saldo b{font-size:30px;line-height:1.1;color:#fff}
