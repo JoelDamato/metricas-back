@@ -39,12 +39,15 @@ test('la revisión avisa si falta el setter, sin impedir confirmar', () => {
   for (const tipo of ['Venta', 'Cobranza']) {
     const refs = preview({ setter: '' }, tipo);
     assert.match(refs.previewAlerts.innerHTML, /no tiene setter/);
+    assert.equal(refs.previewAlerts.hidden, false);
     assert.equal(refs.confirmSubmitBtn.disabled, false);
   }
 });
 
 test('la revisión no avisa con setter, sin dato confirmado o en devoluciones', () => {
   for (const [client, tipo] of [[{ setter: 'Nahuel Iasci' }, 'Venta'], [{ setter: null }, 'Venta'], [{ setter: '' }, 'Devolución'], [null, 'Venta']]) {
-    assert.doesNotMatch(preview(client, tipo).previewAlerts.innerHTML, /no tiene setter/);
+    const { previewAlerts } = preview(client, tipo);
+    assert.doesNotMatch(previewAlerts.innerHTML, /no tiene setter/);
+    assert.equal(previewAlerts.hidden, true);
   }
 });

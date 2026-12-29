@@ -1221,13 +1221,14 @@
   function renderPreview(payload) {
     const warnings = buildPreviewWarnings(payload);
     const operationCount = countDraftOperations(payload);
-    refs.previewAlerts.hidden = warnings.length === 0;
+    const setterNotice = missingSetterNotice(payload);
+    refs.previewAlerts.hidden = warnings.length === 0 && !setterNotice;
     refs.previewAlerts.className = `carga-preview-alerts ${warnings.length ? 'has-warnings' : ''}`;
     refs.previewAlerts.innerHTML = warnings.length
       ? `<strong>Revisá esto antes de confirmar</strong><ul>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join('')}</ul>`
       : `<strong>Todo listo.</strong><p>No vi inconsistencias obvias en la carga previa.</p><p>Esta confirmación va a crear ${operationCount} ${operationCount === 1 ? 'registro' : 'registros'}.</p>`;
 
-    refs.previewAlerts.innerHTML += missingSetterNotice(payload);
+    refs.previewAlerts.innerHTML += setterNotice;
 
     refs.previewGrid.innerHTML = previewRowsFromPayload(payload)
       .map(([label, value]) => `
