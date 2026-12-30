@@ -989,154 +989,80 @@
     return detail?.role === 'Setter' && normalizeText(detail.person) === normalizeText(setterName) && detail.category === 'MEG';
   }
 
-  function getSettingComprobantesForPerson(person) {
-    const normalizedPerson = normalizeText(person);
-    const rows = getAllCommissionDetails().filter((detail) => (
-      normalizeText(detail.person) === normalizedPerson
-      && detail.role === 'Setter'
-      && detail.category === 'MEG'
-      && String(detail.tipo || '').trim().toLowerCase() === 'venta'
-      && qualifiesForSettingCount(detail, person)
-    ));
-
-    const uniqueRows = new Map();
-    rows.forEach((detail) => {
-      const key = String(detail.transactionId || '').trim();
-      if (!key || uniqueRows.has(key)) return;
-      uniqueRows.set(key, detail);
-    });
-
-    return [...uniqueRows.values()].sort((a, b) => {
-      return String(b.date || '').localeCompare(String(a.date || '')) || String(a.clientName || '').localeCompare(String(b.clientName || ''), 'es');
-    });
+  function commissionConcept(line) {
+    if (line.isBonus || line.category === 'Bono') return 'Bono';
+    if (line.isRenewal || line.role === 'Renovaciones') return 'Renovaciones';
+    if (line.role === 'Setter') return line.sector === 'webinar' ? 'Setting Webinar' : 'Setting';
+    return 'Cierre';
   }
 
-  function getSettingCommissionDetailsForPerson(person) {
-    const normalizedPerson = normalizeText(person);
-    const rows = getAllCommissionDetails().filter((detail) => {
-      const type = normalizeText(detail.tipo);
-      return normalizeText(detail.person) === normalizedPerson
-        && detail.role === 'Setter'
-        && detail.category === 'MEG'
-        && (type === 'venta' || type === 'cobranza');
-    });
-
-    const uniqueRows = new Map();
-    rows.forEach((detail) => {
-      const key = String(detail.transactionId || detail.id || '').trim();
-      if (!key || uniqueRows.has(key)) return;
-      uniqueRows.set(key, detail);
-    });
-
-    return [...uniqueRows.values()].sort((a, b) => {
-      const aDate = String(a.acreditacionDate || a.date || '');
-      const bDate = String(b.acreditacionDate || b.date || '');
-      return bDate.localeCompare(aDate) || String(a.clientName || '').localeCompare(String(b.clientName || ''), 'es');
-    });
+  function renderMemberLine(line) {
+    const bonus = commissionConcept(line) === 'Bono';
+    const url = window.metricasGhl?.buildContactUrl?.(line.ghlid);
+    const client = escapeHtml(line.clientName || (bonus ? 'Bono aprobado' : 'Sin nombre'));
+    const label = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${client}</a>` : client;
+    const campaign = line.sector === 'webinar' ? webinarCampaignLabel(getWebinarCampaign(line)) : '';
+    const counterpart = line.role === 'Setter' ? line.closer : line.setter;
+    const role = line.role === 'Setter' ? 'Closer' : 'Setter';
+    return `<tr>
+      <td><strong>${label}</strong><small>${escapeHtml([line.tipo, line.product].filter(Boolean).join(' · '))}</small>
+        ${bonus ? '' : renderWebinarReceiptLink(line)}</td>
+      <td><strong>${formatCurrency(line.commissionAmount)}</strong><small>${line.commissionPct == null || bonus ? '' : formatPercent(line.commissionPct)}</small></td>
+      <td>${commissionConcept(line)}<small>${escapeHtml(line.person)}</small>
+        ${counterpart ? `<small>${role} · ${escapeHtml(counterpart)}</small>` : ''}
+        ${campaign ? `<small>${escapeHtml(campaign)}</small>` : ''}</td>
+      <td>${escapeHtml(formatDetailDate(line.acreditacionDate || line.date) || '—')}
+        ${line.date ? `<small>Venta · ${escapeHtml(formatDetailDate(line.date))}</small>` : ''}
+        <small>${escapeHtml(line.status || '')}</small></td>
+      <td>${bonus ? '—' : formatCurrency(line.grossArs ?? line.grossCashArs ?? line.cashArs)}${renderWebinarClubDeductions(line)}</td>
+      <td>${bonus ? '—' : formatCurrency(line.baseAmount)}</td>
+    </tr>`;
   }
 
-  function renderSettingCommissionItem(detail, person) {
-    const type = normalizeText(detail.tipo);
-    const isCollection = type === 'cobranza';
-    const contactUrl = window.metricasGhl?.buildContactUrl?.(detail.ghlid);
-    const clientLabel = escapeHtml(detail.clientName || 'Sin nombre');
-    const clientHtml = contactUrl
-      ? `<a class="comisiones-external-link" href="${escapeHtml(contactUrl)}" target="_blank" rel="noreferrer">${clientLabel}</a>`
-      : clientLabel;
-    const accreditationDate = formatDetailDate(detail.acreditacionDate || detail.date);
-    const saleDate = formatDetailDate(detail.date);
-    const dateLabel = isCollection
-      ? `Acreditada: ${escapeHtml(accreditationDate || '-')}${saleDate && saleDate !== accreditationDate ? ` · Venta original: ${escapeHtml(saleDate)}` : ''}`
-      : escapeHtml(saleDate || accreditationDate || '-');
-
-    return `
-      <li>
-        <div class="comisiones-setting-item-head">
-          <strong>${clientHtml}</strong>
-          <span class="comisiones-setting-badge ${isCollection ? 'is-collection' : 'is-sale'}">${isCollection ? 'Cobranza' : 'Venta'}</span>
-        </div>
-        <span class="sales-analysis-detail-meta">
-          ${dateLabel} · ${escapeHtml(detail.product || (isCollection ? 'Cobranza' : '-'))} · Closer: ${escapeHtml(detail.closer || '-')}
-        </span>
-        <span class="sales-analysis-detail-meta">
-          Primer origen: ${escapeHtml(detail.firstOrigin || '-')} · Origen actual: ${escapeHtml(detail.origin || '-')}
-        </span>
-        <span class="sales-analysis-detail-meta">
-          Cash collected neto: ${escapeHtml(formatDetailCurrency(detail.baseAmount) || '$ 0,00')} · Comisión ${escapeHtml(person)}: ${escapeHtml(formatDetailPercent(detail.commissionPct) || '0,00%')} · <strong>${escapeHtml(formatDetailCurrency(detail.commissionAmount) || '$ 0,00')}</strong>
-        </span>
-      </li>
-    `;
+  function showMemberCommissions(row) {
+    const lines = [...row.lines].sort((a,b) => String(b.acreditacionDate || b.date || '').localeCompare(String(a.acreditacionDate || a.date || '')));
+    const groups = new Map();
+    const receipts = new Set();
+    for (const line of lines) {
+      const concept = commissionConcept(line);
+      if (line.transactionId) receipts.add(line.transactionId);
+      groups.set(concept, (groups.get(concept) || 0) + Number(line.commissionAmount || 0));
+    }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'commission-area-audit commission-member';
+    dialog.setAttribute('aria-labelledby', 'commission-member-name');
+    dialog.innerHTML = `
+      <header><div><h2 id="commission-member-name">${escapeHtml(row.person)}</h2>
+        <small>${escapeHtml(getMonthLabel(state.month))} · ${receipts.size} ${receipts.size === 1 ? 'comprobante' : 'comprobantes'}</small></div>
+        <button type="button" class="button-secondary" data-close-member autofocus>Cerrar</button></header>
+      <div class="commission-member-totals">
+        <div>Total a cobrar<strong>${formatCurrency(row.total)}</strong></div>
+        ${[...groups].map(([label,amount]) => `<div>${label}<strong>${formatCurrency(amount)}</strong></div>`).join('')}
+      </div>
+      <div class="commission-area-audit-table" tabindex="0" role="region" aria-label="Desglose de comisiones">
+        <table><thead><tr><th>Cliente / comprobante</th><th>Comisión ARS</th><th>Concepto</th><th>Acreditación</th>
+          <th>Cobrado ARS</th><th>Base comisionable ARS</th></tr></thead>
+          <tbody>${lines.map(renderMemberLine).join('')}</tbody>
+          <tfoot><tr><td>Total a cobrar</td><td colspan="5">${formatCurrency(row.total)}</td></tr></tfoot>
+        </table>
+      </div>`;
+    const trigger = document.activeElement;
+    dialog.querySelector('[data-close-member]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { dialog.remove(); trigger?.focus(); }, { once: true });
+    document.body.appendChild(dialog);
+    dialog.showModal();
   }
 
   function renderSettingCountButton(person, count) {
     const safeCount = Number(count || 0);
     if (safeCount <= 0) return '';
-    return `<button class="comisiones-inline-link comisiones-setting-link" type="button" data-setting-person="${escapeHtml(person)}">${formatInteger(safeCount)}</button>`;
+    return `<button class="comisiones-inline-link comisiones-setting-link" type="button" data-person="${escapeHtml(person)}">${formatInteger(safeCount)}</button>`;
   }
 
   function renderSettingCommissionButton(person, amount) {
     const safeAmount = Number(amount || 0);
     if (safeAmount <= 0) return '';
-    return `<button class="comisiones-inline-link comisiones-setting-link" type="button" data-setting-person="${escapeHtml(person)}">${escapeHtml(formatCurrency(safeAmount))}</button>`;
-  }
-
-  function showSettingComprobantesPopup(person) {
-    const existing = document.getElementById('commissionSettingDetailPopup');
-    if (existing) existing.remove();
-
-    const qualifiedSales = getSettingComprobantesForPerson(person);
-    const commissionDetails = getSettingCommissionDetailsForPerson(person);
-    const sales = qualifiedSales;
-    const collections = commissionDetails.filter((detail) => (
-      normalizeText(detail.tipo) === 'cobranza' && qualifiesForSettingCount(detail, person)
-    ));
-    const visibleDetails = [...sales, ...collections];
-    const settingChannelsLabel = 'de Setting';
-    const totalCommission = visibleDetails.reduce((sum, detail) => sum + Number(detail.commissionAmount || 0), 0);
-    const itemsHtml = visibleDetails.length
-      ? `
-        <div class="comisiones-setting-summary">
-          <span><strong>${formatInteger(sales.length)}</strong> ventas ${settingChannelsLabel}</span>
-          <span><strong>${formatInteger(collections.length)}</strong> cobranzas ${settingChannelsLabel}</span>
-          <span><strong>${formatInteger(visibleDetails.length)}</strong> comprobantes mostrados</span>
-          <span><strong>${escapeHtml(formatCurrency(totalCommission))}</strong> comisión detallada</span>
-        </div>
-        <div class="comisiones-setting-detail-body">
-          <section class="comisiones-setting-detail-section">
-            <h4>Ventas de setting del mes (${formatInteger(sales.length)})</h4>
-            ${sales.length
-              ? `<ol class="sales-analysis-detail-list">${sales.map((detail) => renderSettingCommissionItem(detail, person)).join('')}</ol>`
-              : `<p>No hay ventas ${settingChannelsLabel} que sumen en la columna Setting este mes.</p>`}
-          </section>
-          <section class="comisiones-setting-detail-section">
-            <h4>Cobranzas ${settingChannelsLabel} acreditadas en el mes (${formatInteger(collections.length)})</h4>
-            ${collections.length
-              ? `<ol class="sales-analysis-detail-list">${collections.map((detail) => renderSettingCommissionItem(detail, person)).join('')}</ol>`
-              : `<p>No hay cobranzas ${settingChannelsLabel} acreditadas en este mes.</p>`}
-          </section>
-        </div>
-      `
-      : '<p>No encontré comprobantes de Setting para este mes.</p>';
-
-    const popup = document.createElement('div');
-    popup.id = 'commissionSettingDetailPopup';
-    popup.className = 'kpi-popup metric-info-popup';
-    popup.innerHTML = `
-      <div class="kpi-popup-card sales-analysis-detail-card">
-        <h3>Setting · ${escapeHtml(person)}</h3>
-        <p>Ventas y cobranzas asignadas a ${escapeHtml(person)}, incluidas las de webinar. Cada comprobante muestra su porcentaje y comisión correspondientes.</p>
-        ${itemsHtml}
-        <button id="commissionSettingDetailPopupClose" type="button">Cerrar</button>
-      </div>
-    `;
-
-    document.body.appendChild(popup);
-
-    const close = () => popup.remove();
-    popup.addEventListener('click', (event) => {
-      if (event.target === popup) close();
-    });
-    document.getElementById('commissionSettingDetailPopupClose')?.addEventListener('click', close);
+    return `<button class="comisiones-inline-link comisiones-setting-link" type="button" data-person="${escapeHtml(person)}">${escapeHtml(formatCurrency(safeAmount))}</button>`;
   }
 
   function getSetterSummaryPct(person, agendas, fallback) {
@@ -1157,12 +1083,14 @@
     const rowsMap = new Map();
 
     (details || []).forEach((detail) => {
-      const person = detail.person || '-';
+      // La cuenta de Brenda figura como Carola en los cierres. Agrupar sólo en la vista general.
+      const person = normalizeText(detail.person) === 'carola damato' ? 'Brenda Damato' : (detail.person || '-');
       const key = normalizeText(person) || person;
       const current = rowsMap.get(key) || {
         type: 'setters',
         role: 'Setters',
         person,
+        lines: [],
         hasCloserRole: false,
         hasSetterRole: false,
         hasRenewalRole: false,
@@ -1182,6 +1110,7 @@
         total: 0
       };
 
+      current.lines.push(detail);
       if (detail.role === 'Renovaciones') current.hasRenewalRole = true;
       if (detail.role === 'Closer') current.hasCloserRole = true;
       if (detail.role === 'Setter') current.hasSetterRole = true;
@@ -1239,7 +1168,7 @@
       }
 
       if (detail.role === 'Setter') {
-        current.agendas = Math.max(current.agendas, getAgendaRowsCountForPerson(detail.person));
+        current.agendas = Math.max(current.agendas, getAgendaRowsCountForPerson(person));
       }
 
       current.total += Number(detail.commissionAmount || 0);
@@ -1416,6 +1345,7 @@
               </table>
             </div>
 
+            <small class="commission-member-hint">Tocá el nombre o el total para ver cierres, setting, Webinar y bonos por comprobante.</small>
             <div class="comisiones-sheet-table-wrap">
               <table class="comisiones-sheet-table">
                 <thead>
@@ -1438,7 +1368,13 @@
                 <tbody>
                   ${rows.map((row) => `
                     <tr>
-                      <td><button class="comisiones-inline-link comisiones-sheet-link" type="button" data-person="${escapeHtml(row.person)}">${escapeHtml(row.person)}</button></td>
+                      <td>
+                        <button class="comisiones-inline-link comisiones-sheet-link" type="button" data-person="${escapeHtml(row.person)}" aria-haspopup="dialog">
+                          ${escapeHtml(row.person)}
+                          ${row.lines.some(line => normalizeText(line.person) === 'carola damato') ? '<small>Carola Damato</small>' : ''}
+                          <span class="commission-member-compact-total">${formatCurrency(row.total)}</span>
+                        </button>
+                      </td>
                       <td>${formatSheetInteger(row.ventasMeg)}</td>
                       <td>${formatSheetInteger(row.ventasClub)}</td>
                       <td>${renderSettingCountButton(row.person, row.ventasSetting) || formatSheetInteger(row.ventasSetting)}</td>
@@ -1450,7 +1386,7 @@
                       <td>${formatSheetCurrency(row.comisionClubArs)}</td>
                       <td>${renderSettingCommissionButton(row.person, row.comisionSetting) || formatSheetCurrency(row.comisionSetting)}</td>
                       <td>${formatSheetUsd(row.bonoUsd)}</td>
-                      <td>${formatSheetCurrency(row.total)}</td>
+                      <td><button type="button" class="comisiones-inline-link" data-person="${escapeHtml(row.person)}" aria-label="Ver total y detalle de ${escapeHtml(row.person)}">${formatCurrency(row.total)}</button></td>
                     </tr>
                   `).join('')}
                   <tr class="comisiones-sheet-total-row">
@@ -1491,18 +1427,9 @@
       button.addEventListener('click', () => showAreaAudit(button.dataset.areaAudit));
     });
 
-    node.querySelectorAll('[data-person]').forEach((button) => {
-      button.addEventListener('click', () => {
-        openPersonComprobantes(button.dataset.person);
-      });
-    });
-
-    node.querySelectorAll('[data-setting-person]').forEach((button) => {
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        showSettingComprobantesPopup(button.dataset.settingPerson);
-      });
+    const members = new Map(rows.map(row => [row.person, row]));
+    node.querySelectorAll('[data-person]').forEach(button => {
+      button.addEventListener('click', () => showMemberCommissions(members.get(button.dataset.person)));
     });
 
     node.querySelectorAll('[data-agenda-person]').forEach((button) => {
@@ -1832,21 +1759,6 @@
       });
     });
   }
-
-  function openPersonComprobantes(person = '') {
-    state.selectedPerson = person || '';
-    if (personSelect) personSelect.value = state.selectedPerson;
-    queueCommissionPanel('person');
-    setActiveTab('person');
-    window.requestAnimationFrame(() => {
-      document.getElementById('commissionPersonDetails')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-      });
-    });
-  }
-
-  const displayPct = value => Number((Number(value || 0) * 100).toFixed(6));
 
   function createScaleRowMarkup(type, index, row) {
     return `

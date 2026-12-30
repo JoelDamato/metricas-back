@@ -125,7 +125,7 @@ test('Sebastián: aparece en setting de Nahuel por webinar y respeta 3% especial
  const sale='10000000-0000-4000-8000-000000000097';
  const details=buildTransactionDetails({monthKey:'2026-10',config,comprobantesRows:[{...base,id:sale,setter:'',origen_actual:'Webinar',primer_origen:'WEBINAR 28/10',webinarSetters:['Nahuel Iasci']}],settersRows:[],commissionOverrides:[{sale_id:sale,setter_pct:.03}]});
  const setting=details.filter(d=>d.role==='Setter');assert.equal(setting.length,1);assert.equal(setting[0].person,'Nahuel Iasci');assert.equal(setting[0].commissionPct,.03);
- const fs=require('fs'),vm=require('vm');const source=fs.readFileSync('public/metricas-v2/js/views/comisiones.page.js','utf8');const start=source.indexOf('  function qualifiesForSettingCount('),end=source.indexOf('  function getSettingComprobantesForPerson(',start);
+ const fs=require('fs'),vm=require('vm');const source=fs.readFileSync('public/metricas-v2/js/views/comisiones.page.js','utf8');const start=source.indexOf('  function qualifiesForSettingCount('),end=source.indexOf('  function commissionConcept(',start);
  const qualifies=vm.runInNewContext(source.slice(start,end)+';qualifiesForSettingCount',{normalizeText:v=>String(v||'').toLowerCase()});assert.equal(qualifies(setting[0]),true);
 });
 

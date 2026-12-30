@@ -53,3 +53,55 @@
 #commissionWebinarPanel .comisiones-webinar-marketing td{vertical-align:top}
 #commissionWebinarPanel .nahuel-pending{padding:14px;border:1px solid #a77d32;border-radius:10px;background:#352b19;color:#f8dc9a}
 #commissionWebinarPanel .nahuel-receipts summary{cursor:pointer;padding:12px 0}
+
+.comisiones-sheet-link small { display: block; font-weight: 400; opacity: .85; }
+.commission-member-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+.commission-member-totals > div {
+  padding: 12px 16px;
+  border: 1px solid #375375;
+  border-radius: 12px;
+  background: #152b48;
+  color: #c0d6f2;
+  font-size: .88rem;
+}
+.commission-member-totals > div:first-child { background: #204d7e; border-color: #588bc5; color: white; }
+.commission-member-totals strong { display: block; font-size: 1.2rem; color: white; margin-top: 4px; overflow-wrap: anywhere; }
+.commission-member table { min-width: 960px; font-variant-numeric: tabular-nums; }
+.commission-member td:first-child { min-width: 180px; max-width: 240px; white-space: normal; overflow-wrap: anywhere; }
+.commission-member td:nth-child(2) { white-space: nowrap; }
+.commission-member td:nth-child(3), .commission-member td:nth-child(4) { white-space: normal; min-width: 130px; }
+@media (max-width: 700px) {
+  .commission-member-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .commission-member-totals > div:first-child { grid-column: 1/-1; }
+  .commission-member-totals > div { padding: 10px; }
+  .commission-member-totals strong { font-size: 1rem; }
+  .commission-member .commission-area-audit-table { max-height: none; }
+  .commission-member table, .commission-member tbody { display: block; min-width: 0; }
+  .commission-member thead, .commission-member tfoot { display: none; }
+  .commission-member tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px 0;
+    gap: 12px;
+    border-top: 1px solid #436181;
+  }
+  .commission-member tbody tr td:nth-child(n) {
+    min-width: 0; max-width: none; overflow-wrap: anywhere; white-space: normal;
+    padding: 0; border: none; font-size: .87rem;
+  }
+  .commission-member td::before { display: block; margin-bottom: 3px; color: #bcd2ed; font-size: .75rem; }
+  .commission-member td:nth-child(2)::before { content: 'Comisión ARS'; }
+  .commission-member td:nth-child(4)::before { content: 'Acreditación'; }
+  .commission-member td:nth-child(5)::before { content: 'Cobrado ARS'; }
+  .commission-member td:nth-child(6)::before { content: 'Base ARS'; }
+}
+.commission-member-hint { margin-bottom: -8px; line-height: 1.45; }
+.commission-member-compact-total { display: none; }
+@media (max-width: 900px) {
+  .commission-member-compact-total { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+}
