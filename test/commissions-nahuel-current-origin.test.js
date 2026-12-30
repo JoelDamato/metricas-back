@@ -318,6 +318,20 @@ test('la tabla inferior muestra el área Marketing recibida desde el backend', (
   assert.match(html, /comisiones\.page\.js\?v=[^"\s]+/);
 });
 
+test('la agenda APSET de Daiana cuenta una vez para Nahuel sin modificar el webinar', () => {
+  const row = agenda({
+    id: '83b33819-5d08-49cc-a8dc-32614726c8eb', fecha_agenda: '2026-12-16',
+    origen_actual: 'Postulación MEG - APSET', webinarSetters: ['Brenda Damato']
+  });
+  const rest = Array.from({length: 16}, (_, i) => ({ ...row, id: String(i), webinarSetters: [] }));
+  const counts = buildLiveAgendaCountMap([...rest, row], '2026-12');
+  assert.equal(counts.get('nahuel iasci').agendo, 17);
+  assert.equal(counts.size, 1);
+  assert.deepEqual(row.webinarSetters, ['Brenda Damato']);
+  assert.equal(buildLiveAgendaCountMap([{...row, id: 'otra'}], '2026-12').get('brenda damato').agendo, 1);
+  assert.equal(buildLiveAgendaCountMap([{...row, aplica: 'No aplica'}], '2026-12').size, 0);
+});
+
 test('crédito puntual ORG IG usa la escala de Nahuel sin atribuir VSL ni cambiar otras ventas', () => {
   const config = commissionsService.normalizeConfig({
     global: { includeOnlyVerified: false, vslFirstOriginSetterPct: 0.045 },
@@ -341,6 +355,11 @@ test('crédito puntual ORG IG usa la escala de Nahuel sin atribuir VSL ni cambia
   assert.equal(details[0].commissionAmount, 5500);
   assert.match(details[0].sourceRule, /ORG IG/);
   assert.equal(details[0].counters.agendas, 16);
+  const federico = {...sale, id: '9940775c-d8cf-4bcc-a812-d6b50cfbb09e',
+    primer_origen: sale.origen_actual, producto_format: 'Meg 2.1', cash_ar: 1977500};
+  assert.deepEqual(run(federico, 17).map(d => [d.person, d.commissionAmount, d.counters.agendas]),
+    [['Nahuel Iasci', 108762.5, 17]]);
+  assert.deepEqual(run({...federico, id: 'otra'}), []);
   assert.equal(run({...sale, primer_origen: ''})[0].commissionPct, 0.055);
   assert.equal(run(sale, 15)[0].commissionPct, 0.045);
   assert.equal(sale.setter, null);

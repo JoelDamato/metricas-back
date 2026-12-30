@@ -19,6 +19,11 @@ const { buildMarketingLeadByGhlId } = require('./marketing-origin.service');
 const comprobantesLoaderService = require('./comprobantes-loader.service');
 const readConcurrentCommissionRows = require('./concurrent-read').createConcurrentRead();
 
+const NAHUEL_DECEMBER_ORG_IG_SALES = new Set([
+  '504794e4-139e-4317-8be1-1682dcfc29f9', // Gimena Pastoriza
+  '9940775c-d8cf-4bcc-a812-d6b50cfbb09e'  // Federico Martínez Pastur
+]);
+
 const DEFAULT_CONFIG = {
   version: 1,
   global: {
@@ -789,10 +794,17 @@ function resolveAgendaDateForMonth(rawDate, monthKey, row) {
   return '';
 }
 
+function commissionAgendaSetter(row, monthKey) {
+  // La agenda APSET de Daiana es de Nahuel. Se conserva la atribución del webinar para ventas.
+  if (monthKey === '2026-12' && row.id === '83b33819-5d08-49cc-a8dc-32614726c8eb'
+      && isNahuelSetter(row.setter) && hasCommissionAgendaSignals(row)) return 'Nahuel Iasci';
+  return effectiveSetter(row);
+}
+
 function buildLiveAgendaCountMap(agendaRows, monthKey) {
   const map = new Map();
   (agendaRows || []).forEach((row) => {
-    const setter = titleCaseName(effectiveSetter(row));
+    const setter = titleCaseName(commissionAgendaSetter(row, monthKey));
     if (!setter) return;
     const agendaDate = resolveAgendaDateForMonth(row?.fecha_agenda, monthKey, row);
     if (!agendaDate) return;
@@ -1446,7 +1458,7 @@ function buildTransactionDetails({ monthKey, config, comprobantesRows, settersRo
 
     if (row.excludedSetter) return;
     // Crédito puntual de setting por ORG IG. No reasigna el comprobante ni sus cobranzas.
-    const orgIgCredit = row.id === '504794e4-139e-4317-8be1-1682dcfc29f9'
+    const orgIgCredit = NAHUEL_DECEMBER_ORG_IG_SALES.has(row.id)
       && type === 'venta' && !isClub && monthKey === '2026-12'
       && (!row.setter || isNahuelSetter(row.setter))
       && /(?:^|[^a-z])org ig$/.test(normalizeText(row.origen_actual));
@@ -1999,7 +2011,7 @@ async function buildCommissionDashboard(monthKey, options = {}) {
     areaCommissions: buildAreaCommissionData(details, marketingArea, comprobantesRows, safeMonth, config),
     details: details.map(detail => { const net=personalNetFinancials(detail); return {...detail, cashArs:net.cashArs, cashUsd:net.cashUsd, grossCashArs:net.grossCashArs, grossCashUsd:net.grossCashUsd}; })
   };
-  if (options.includeAgendaRows === true) result.agendaRows = enrichedAgendas.map(row => ({ ...row, setter: effectiveSetter(row) }));
+  if (options.includeAgendaRows === true) result.agendaRows = enrichedAgendas.map(row => ({ ...row, setter: commissionAgendaSetter(row, safeMonth) }));
   if (options.includeSourceRows === true) result.sourceComprobantesRows = comprobantesRows;
   return result;
 }
