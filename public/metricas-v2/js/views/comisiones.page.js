@@ -811,6 +811,7 @@
         person: closerName,
         role: detail.isRenewal ? 'Renovaciones' : 'Responsable de venta',
         totalCommission: 0,
+        otherSetterCommission: 0,
         totalBase: 0,
         transactionCount: 0,
         agendas: 0,
@@ -818,7 +819,11 @@
         seenTransactions: new Set()
       };
 
-      current.totalCommission += Number(detail.commissionAmount || 0);
+      if (detail.role === 'Setter' && normalizeText(detail.person) !== key) {
+        current.otherSetterCommission += Number(detail.commissionAmount || 0);
+      } else {
+        current.totalCommission += Number(detail.commissionAmount || 0);
+      }
       const transactionKey = String(detail.transactionId || detail.id || '').trim();
       if (transactionKey && !current.seenTransactions.has(transactionKey)) {
         current.seenTransactions.add(transactionKey);
@@ -835,6 +840,7 @@
         person: person.person,
         role: person.role,
         totalCommission: person.totalCommission,
+        otherSetterCommission: person.otherSetterCommission,
         totalBase: person.totalBase,
         transactionCount: person.transactionCount,
         agendas: person.agendas,
@@ -1097,7 +1103,7 @@
         </div>
         <div class="comisiones-setting-detail-body">
           <section class="comisiones-setting-detail-section">
-            <h4>Ventas MEG del mes (${formatInteger(sales.length)})</h4>
+            <h4>Ventas de setting del mes (${formatInteger(sales.length)})</h4>
             ${sales.length
               ? `<ol class="sales-analysis-detail-list">${sales.map((detail) => renderSettingCommissionItem(detail, person)).join('')}</ol>`
               : `<p>No hay ventas ${settingChannelsLabel} que sumen en la columna Setting este mes.</p>`}
@@ -1415,14 +1421,14 @@
                 <thead>
                   <tr>
                     <th>Integrante</th>
-                    <th>Meg</th>
+                    <th>MEG y Costos Rentables</th>
                     <th>Club</th>
                     <th title="Para Nahuel también se incluyen sus asignaciones de Setting / Setter webinar.">Setting</th>
                     <th>Agendas</th>
                     <th>% Setting</th>
                     <th>Facturación</th>
                     <th>Cash collected neto</th>
-                    <th>Comisión<br>Meg</th>
+                    <th>Comisión<br>MEG y Costos Rentables</th>
                     <th>Comisión<br>Club</th>
                     <th>Comisión<br>Setting</th>
                     <th>Bono<br>USD</th>
@@ -1558,7 +1564,8 @@
           <h3>${escapeHtml(person.person)}</h3>
           <p>${escapeHtml(person.area)} · ${escapeHtml(person.role)}</p>
           <div class="comisiones-person-kpis">
-            <span><strong>${formatCurrency(person.totalCommission)}</strong> comisión total</span>
+            <span><strong>${formatCurrency(person.totalCommission)}</strong> comisión propia</span>
+            ${person.otherSetterCommission ? `<span><strong>${formatCurrency(person.otherSetterCommission)}</strong> comisión de otros setters</span>` : ''}
             <span><strong>${formatCurrency(person.totalBase)}</strong> CC tomado</span>
             <span><strong>${formatInteger(uniqueTransactionCount)}</strong> transacciones</span>
             ${agendaCountMarkup}

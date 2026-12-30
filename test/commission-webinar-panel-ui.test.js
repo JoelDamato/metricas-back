@@ -348,3 +348,24 @@ test('Club muestra bruto, descuentos y 15% sobre el neto en comprobantes y venta
   assert.match(html, /Cash cobrado ARS/);
   assert.doesNotMatch(harness.renderWebinarReceipts([receipt({ ...financials, product: 'MEG' })]), /Gastos de cobro:/);
 });
+
+test('la venta Club de Luis aparece en diciembre bajo María Eugenia aunque no haya campaña fechada', () => {
+  const service = require('../modules/metricasv2/services/commissions.service');
+  const month = '2026-12';
+  const details = service._test.buildTransactionDetails({
+    monthKey: month, config: service.normalizeConfig(service.DEFAULT_CONFIG), settersRows: [],
+    comprobantesRows: [{
+      id: '9be3b145-09f6-4034-ade7-a78beaa0248f', ghlid: '5Zg2KYOyXVKZxdCo2wlc',
+      cliente_format: 'Luis Ovando', responsable_venta: 'Carola Damato', producto_format: 'Club',
+      tipo: 'Venta', estado: 'Conciliado', f_venta: '2026-12-17', f_acreditacion: '2026-12-17',
+      medios_de_pago_format: 'Mercado Pago', cash_ar: 39500, origen_actual: 'Reservas · /metodomeg'
+    }]
+  });
+  const harness = makeHarness({ details, month });
+  harness.renderWebinarPanel();
+  const panel = harness.element('commissionWebinarPanel').innerHTML;
+  assert.match(panel, /María Eugenia Soliz/);
+  assert.match(panel, /4417\.31/);
+  assert.doesNotMatch(panel, /14724\.36/);
+  assert.match(harness.element('commissionWebinarBreakdown').innerHTML, /Luis Ovando/);
+});

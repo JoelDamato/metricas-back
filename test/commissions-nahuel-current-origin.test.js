@@ -317,3 +317,36 @@ test('la tabla inferior muestra el área Marketing recibida desde el backend', (
   assert.doesNotMatch(source, /label: 'VSL \+ RT'/);
   assert.match(html, /comisiones\.page\.js\?v=[^"\s]+/);
 });
+
+test('crédito puntual ORG IG usa la escala de Nahuel sin atribuir VSL ni cambiar otras ventas', () => {
+  const config = commissionsService.normalizeConfig({
+    global: { includeOnlyVerified: false, vslFirstOriginSetterPct: 0.045 },
+    agendaScale: [{ min: 0, pct: 0.045 }, { min: 16, pct: 0.055 }]
+  });
+  const sale = {
+    id: '504794e4-139e-4317-8be1-1682dcfc29f9', tipo: 'Venta', estado: 'Conciliado',
+    producto_format: 'Consultoria', responsable_venta: 'Patricia Conti', setter: null,
+    f_venta: '2026-12-09', f_acreditacion: '2026-12-09', cash_ar: 100000,
+    origen_actual: 'Postulación MEG - ORG IG', primer_origen: 'Postulación MEG - VSL'
+  };
+  const run = (row, count = 16) => buildTransactionDetails({
+    monthKey: '2026-12', config, comprobantesRows: [row], settersRows: [],
+    agendaRows: Array.from({length: count}, (_, i) => agenda({
+      ghlid: String(i), origen_actual: 'APSET', fecha_agenda: '2026-12-02'
+    }))
+  }).filter(d => d.role === 'Setter' && !d.isBonus);
+  const details = run(sale);
+  assert.equal(details.length, 1);
+  assert.equal(details[0].person, 'Nahuel Iasci');
+  assert.equal(details[0].commissionAmount, 5500);
+  assert.match(details[0].sourceRule, /ORG IG/);
+  assert.equal(details[0].counters.agendas, 16);
+  assert.equal(run({...sale, primer_origen: ''})[0].commissionPct, 0.055);
+  assert.equal(run(sale, 15)[0].commissionPct, 0.045);
+  assert.equal(sale.setter, null);
+  assert.deepEqual(run({...sale, id: 'otra'}), []);
+  assert.deepEqual(run({...sale, origen_actual: 'VSL'}), []);
+  assert.deepEqual(run({...sale, estado: 'Pendiente'}), []);
+  assert.deepEqual(run({...sale, tipo: 'Cobranza'}), []);
+  assert.equal(run({...sale, id: 'otra', setter: 'Nahuel Iasci'})[0].commissionPct, 0.045);
+});
