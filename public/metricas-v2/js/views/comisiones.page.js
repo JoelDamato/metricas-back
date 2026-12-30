@@ -1008,8 +1008,8 @@
       <td><strong>${label}</strong><small>${escapeHtml([line.tipo, line.product].filter(Boolean).join(' · '))}</small>
         ${bonus ? '' : renderWebinarReceiptLink(line)}</td>
       <td><strong>${formatCurrency(line.commissionAmount)}</strong><small>${line.commissionPct == null || bonus ? '' : formatPercent(line.commissionPct)}</small></td>
-      <td>${commissionConcept(line)}<small>${escapeHtml(line.person)}</small>
-        ${counterpart ? `<small>${role} · ${escapeHtml(counterpart)}</small>` : ''}
+      <td>${commissionConcept(line)}<small>${escapeHtml(sheetDisplayName(line.person))}</small>
+        ${counterpart ? `<small>${role} · ${escapeHtml(sheetDisplayName(counterpart))}</small>` : ''}
         ${campaign ? `<small>${escapeHtml(campaign)}</small>` : ''}</td>
       <td>${escapeHtml(formatDetailDate(line.acreditacionDate || line.date) || '—')}
         ${line.date ? `<small>Venta · ${escapeHtml(formatDetailDate(line.date))}</small>` : ''}
@@ -1019,15 +1019,81 @@
     </tr>`;
   }
 
-  function showMemberCommissions(row) {
-    const lines = [...row.lines].sort((a,b) => String(b.acreditacionDate || b.date || '').localeCompare(String(a.acreditacionDate || a.date || '')));
+  function renderNahuelItem(detail) {
+    if (detail.isBonus || detail.category === 'Bono') {
+      return `<li>${escapeHtml(detail.sourceRule || 'Bono aprobado')} · <strong>${formatCurrency(detail.commissionAmount)}</strong></li>`;
+    }
+    const type = normalizeText(detail.tipo);
+    const isCollection = type === 'cobranza';
+    const contactUrl = window.metricasGhl?.buildContactUrl?.(detail.ghlid);
+    const clientLabel = escapeHtml(detail.clientName || 'Sin nombre');
+    const clientHtml = contactUrl
+      ? `<a class="comisiones-external-link" href="${escapeHtml(contactUrl)}" target="_blank" rel="noreferrer">${clientLabel}</a>`
+      : clientLabel;
+    const accreditationDate = formatDetailDate(detail.acreditacionDate || detail.date);
+    const saleDate = formatDetailDate(detail.date);
+    const dateLabel = isCollection
+      ? `Acreditada: ${escapeHtml(accreditationDate || '-')}${saleDate && saleDate !== accreditationDate ? ` · Venta original: ${escapeHtml(saleDate)}` : ''}`
+      : escapeHtml(saleDate || accreditationDate || '-');
+
+    return `
+      <li>
+        <div class="comisiones-setting-item-head">
+          <strong>${clientHtml}</strong>
+          <span class="comisiones-setting-badge ${isCollection ? 'is-collection' : 'is-sale'}">${isCollection ? 'Cobranza' : 'Venta'}</span>
+        </div>
+        <span class="sales-analysis-detail-meta">
+          ${dateLabel} · ${escapeHtml(detail.product || (isCollection ? 'Cobranza' : '-'))} · Closer: ${escapeHtml(sheetDisplayName(detail.closer) || '-')}
+        </span>
+        <span class="sales-analysis-detail-meta">
+          Primer origen: ${escapeHtml(detail.firstOrigin || '-')} · Origen actual: ${escapeHtml(detail.origin || '-')}
+          ${detail.sourceRule ? ` · ${escapeHtml(detail.sourceRule)}` : ''}
+        </span>
+        <span class="sales-analysis-detail-meta">
+          Cash collected neto: ${escapeHtml(formatDetailCurrency(detail.baseAmount) || '$ 0,00')} · Comisión ${escapeHtml(detail.person)}: ${escapeHtml(formatDetailPercent(detail.commissionPct) || '0,00%')} · <strong>${escapeHtml(formatDetailCurrency(detail.commissionAmount) || '$ 0,00')}</strong>
+        </span>
+      </li>
+    `;
+  }
+
+  function nahuelSection(line) {
+    if (line.isBonus || line.category === 'Bono') return 'Bonos';
+    if (line.category === 'Club') return 'Ventas de Club';
+    if (qualifiesForSettingCount(line)) {
+      return normalizeText(line.tipo) === 'cobranza' ? 'Cobranzas de setting' : 'Ventas de setting';
+    }
+    return commissionConcept(line);
+  }
+
+  function renderNahuelSections(lines) {
+    const sections = new Map([['Ventas de setting', []], ['Cobranzas de setting', []]]);
+    for (const line of lines) {
+      const label = nahuelSection(line);
+      if (!sections.has(label)) sections.set(label, []);
+      sections.get(label).push(line);
+    }
+    return `<div class="comisiones-setting-detail-body">${[...sections].map(([label, items]) => {
+      const subtotal = items.reduce((sum, item) => sum + Number(item.commissionAmount || 0), 0);
+      return `<section class="comisiones-setting-detail-section">
+        <h4>${label} (${items.length}) · ${formatCurrency(subtotal)}</h4>
+        ${items.length ? `<ol class="sales-analysis-detail-list">${items.map(renderNahuelItem).join('')}</ol>`
+          : '<p>Sin movimientos este mes.</p>'}
+      </section>`;
+    }).join('')}</div>`;
+  }
+
+  function showMemberCommissions(row, settingOnly = false) {
+    const nahuel = isNahuelSetter(row.person);
+    const selected = nahuel && settingOnly ? row.lines.filter(line => qualifiesForSettingCount(line)) : row.lines;
+    const lines = [...selected].sort((a,b) => String(b.acreditacionDate || b.date || '').localeCompare(String(a.acreditacionDate || a.date || '')));
     const groups = new Map();
     const receipts = new Set();
     for (const line of lines) {
-      const concept = commissionConcept(line);
+      const concept = nahuel ? nahuelSection(line) : commissionConcept(line);
       if (line.transactionId) receipts.add(line.transactionId);
       groups.set(concept, (groups.get(concept) || 0) + Number(line.commissionAmount || 0));
     }
+    const total = selected.reduce((sum, line) => sum + Number(line.commissionAmount || 0), 0);
     const dialog = document.createElement('dialog');
     dialog.className = 'commission-area-audit commission-member';
     dialog.setAttribute('aria-labelledby', 'commission-member-name');
@@ -1036,16 +1102,16 @@
         <small>${escapeHtml(getMonthLabel(state.month))} · ${receipts.size} ${receipts.size === 1 ? 'comprobante' : 'comprobantes'}</small></div>
         <button type="button" class="button-secondary" data-close-member autofocus>Cerrar</button></header>
       <div class="commission-member-totals">
-        <div>Total a cobrar<strong>${formatCurrency(row.total)}</strong></div>
+        <div>${nahuel && settingOnly ? 'Total de setting' : 'Total a cobrar'}<strong>${formatCurrency(total)}</strong></div>
         ${[...groups].map(([label,amount]) => `<div>${label}<strong>${formatCurrency(amount)}</strong></div>`).join('')}
       </div>
-      <div class="commission-area-audit-table" tabindex="0" role="region" aria-label="Desglose de comisiones">
+      ${nahuel ? renderNahuelSections(lines) : `<div class="commission-area-audit-table" tabindex="0" role="region" aria-label="Desglose de comisiones">
         <table><thead><tr><th>Cliente / comprobante</th><th>Comisión ARS</th><th>Concepto</th><th>Acreditación</th>
           <th>Cobrado ARS</th><th>Base comisionable ARS</th></tr></thead>
           <tbody>${lines.map(renderMemberLine).join('')}</tbody>
           <tfoot><tr><td>Total a cobrar</td><td colspan="5">${formatCurrency(row.total)}</td></tr></tfoot>
         </table>
-      </div>`;
+      </div>`}`;
     const trigger = document.activeElement;
     dialog.querySelector('[data-close-member]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => { dialog.remove(); trigger?.focus(); }, { once: true });
@@ -1177,6 +1243,7 @@
 
     rowsMap.forEach((row) => {
       if (row.hasSetterRole) row.settingPct = getSetterSummaryPct(row.person, row.agendas, row.settingPct);
+      row.person = sheetDisplayName(row.person);
       if (row.hasRenewalRole && !row.hasCloserRole && !row.hasSetterRole) {
         row.type = 'renewals';
         row.role = 'Renovaciones';
@@ -1198,6 +1265,10 @@
       if (roleDiff) return roleDiff;
       return a.person.localeCompare(b.person, 'es');
     });
+  }
+
+  function sheetDisplayName(name) {
+    return normalizeText(name) === 'brenda damato' ? 'Carola Damato' : name;
   }
 
   function renderAreaAuditRows(area, query = '') {
@@ -1371,7 +1442,6 @@
                       <td>
                         <button class="comisiones-inline-link comisiones-sheet-link" type="button" data-person="${escapeHtml(row.person)}" aria-haspopup="dialog">
                           ${escapeHtml(row.person)}
-                          ${row.lines.some(line => normalizeText(line.person) === 'carola damato') ? '<small>Carola Damato</small>' : ''}
                           <span class="commission-member-compact-total">${formatCurrency(row.total)}</span>
                         </button>
                       </td>
@@ -1429,7 +1499,7 @@
 
     const members = new Map(rows.map(row => [row.person, row]));
     node.querySelectorAll('[data-person]').forEach(button => {
-      button.addEventListener('click', () => showMemberCommissions(members.get(button.dataset.person)));
+      button.addEventListener('click', () => showMemberCommissions(members.get(button.dataset.person), button.classList.contains('comisiones-setting-link')));
     });
 
     node.querySelectorAll('[data-agenda-person]').forEach((button) => {

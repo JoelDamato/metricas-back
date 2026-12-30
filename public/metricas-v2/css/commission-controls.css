@@ -105,3 +105,10 @@
 @media (max-width: 900px) {
   .commission-member-compact-total { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
 }
+.commission-member .comisiones-setting-detail-section h4,
+.commission-member .sales-analysis-detail-list :is(li, strong) { color: #edf4ff; }
+.commission-member .sales-analysis-detail-meta { color: #bdd2ec; line-height: 1.55; }
+.commission-member .comisiones-setting-detail-section { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .commission-member .comisiones-setting-detail-body { max-height: none; }
+}

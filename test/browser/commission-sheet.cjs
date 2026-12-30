@@ -63,6 +63,14 @@ const puppeteer = require('puppeteer');
         commissionPct:role==='Closer'?.5:category==='Club'?.15:.03,
         acreditacionDate:'2026-12-17',date:'2026-12-17',cashArs:39500,baseAmount:29448.72
       }));
+      const nahuel = {person:'Nahuel Iasci', role:'Setter', category:'MEG', tipo:'Venta',
+        date:'2026-12-09', acreditacionDate:'2026-12-09', commissionPct:.055};
+      details.push(
+        {...nahuel, transactionId:'gp', clientName:'Gimena Pastoriza', origin:'ORG IG', firstOrigin:'VSL',
+          sourceRule:'ORG IG · Escala por agendas', baseAmount:10887500, commissionAmount:598812.5},
+        {...nahuel, transactionId:'payment', clientName:'Cuota anterior', tipo:'Cobranza', commissionAmount:100},
+        {...nahuel, transactionId:'club', clientName:'Socio Club', category:'Club', commissionAmount:200}
+      );
       window.loads = 0;
       window.metricasApi = {
         fetchCommissionsDashboard:async month=>{window.loads++;return {month,details,config:{},agendaRows:[]};},
@@ -71,12 +79,15 @@ const puppeteer = require('puppeteer');
     });
     page.on('pageerror', e=>console.error(e.message));
     await page.addScriptTag({content:read('js/views/comisiones.page.js')});
-    const brenda = '[data-person="Brenda Damato"]';
-    await page.waitForSelector(brenda,{timeout:3000});
-    assert.equal(await page.$$eval('.comisiones-sheet-link', els=>els.length),2);
+    const carola = '[data-person="Carola Damato"]';
+    await page.waitForSelector(carola,{timeout:3000});
+    const name = await page.$eval('.comisiones-sheet-link'+carola, el => el.innerText.trim());
+    assert.equal(name, 'Carola Damato');
+    assert.doesNotMatch(await page.$eval('.comisiones-sheet-table', el => el.innerText), /Brenda Damato/);
+    assert.equal(await page.$$eval('.comisiones-sheet-link', els=>els.length),3);
     for (const width of [1440,375]) {
       await page.setViewport({width,height:820});
-      for (const button of ['.comisiones-sheet-link'+brenda, 'td:last-child '+brenda]) {
+      for (const button of ['.comisiones-sheet-link'+carola, 'td:last-child '+carola]) {
         await page.click(button);
         await page.waitForSelector('dialog.commission-member[open]',{timeout:2000});
         const report = await page.$eval('dialog.commission-member', el=>({
@@ -85,6 +96,7 @@ const puppeteer = require('puppeteer');
           luis:[...el.querySelectorAll('tbody tr')].filter(tr=>tr.textContent.includes('Luis Ovando')).map(tr=>tr.textContent),
           overflow:el.scrollWidth-el.clientWidth
         }));
+        assert.doesNotMatch(await page.$eval('dialog.commission-member', el => el.innerText), /Brenda Damato/);
         assert.equal(report.count,5);
         assert.equal(report.luis.length,1);
         assert.match(report.luis[0],/14\.724,36/);
@@ -94,9 +106,29 @@ const puppeteer = require('puppeteer');
         await page.keyboard.press('Escape');
         await page.waitForSelector('dialog.commission-member',{hidden:true});
       }
-      console.log(width,'Brenda: 5 comprobantes, total y subtotales correctos');
+      const selector = '[data-person="Nahuel Iasci"]';
+      for (const cell of ['td:first-child','td:nth-child(4)','td:nth-child(11)','td:last-child']) {
+        await page.click(cell+' '+selector);
+        await page.waitForSelector('dialog.commission-member[open]',{timeout:2000});
+        const groups = await page.$$eval('.comisiones-setting-detail-section', els=>els.map(el=>el.innerText));
+        const onlySetting = cell.includes('nth-child');
+        assert.equal(groups.length,onlySetting ? 2 : 3);
+        assert.match(groups[0],/Ventas de setting \(1\)/);
+        assert.match(groups[0],/Gimena Pastoriza/);
+        assert.match(groups[0],/ORG IG/);
+        assert.doesNotMatch(groups[0],/Cuota anterior|Socio Club/);
+        assert.match(groups[1],/Cobranzas de setting \(1\)/);
+        assert.match(groups[1],/Cuota anterior/);
+        if (!onlySetting) assert.match(groups[2],/Socio Club/);
+        const amount = await page.$eval('.commission-member-totals strong', el=>el.innerText);
+        assert.ok(amount.includes(onlySetting ? '598.912,50' : '599.112,50'),amount);
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('dialog.commission-member',{hidden:true});
+      }
+      console.log(width,'Nahuel: setting separado, Pastoriza incluida');
+      console.log(width,'Carola: 5 comprobantes, total y subtotales correctos');
     }
-    assert.match(await page.$eval(brenda+' .commission-member-compact-total', el => el.innerText), /68\.758,53/);
+    assert.match(await page.$eval(carola+' .commission-member-compact-total', el => el.innerText), /68\.758,53/);
     await page.click('.comisiones-sheet-link[data-person="María Eugenia Soliz"]');
     const maria = await page.$eval('dialog.commission-member', el => el.innerText);
     assert.match(maria, /Luis Ovando/);
