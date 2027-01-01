@@ -301,7 +301,7 @@
                   <td><div class="conciliacion-row-actions"><button type="button" class="metricas-secondary-button conciliacion-open-file" data-open-files="${escapeHtml(row.id)}" aria-label="Ver comprobante de ${escapeHtml(row.cliente_format || 'cliente')}">Ver comprobante</button>${state.canEditOthers ? `<a class="metricas-secondary-button" href="/views/mis-comprobantes.html?editar=${encodeURIComponent(row.id)}&desde=conciliacion">Editar</a>` : ''}${state.canEditOthers && ['venta', 'cobranza'].includes(String(row.tipo).toLowerCase()) ? `<button type="button" class="metricas-secondary-button" data-sale-commission="${escapeHtml(row.id)}">Comisión especial</button>` : ''}</div></td>
                   <td>${escapeHtml(row.dni_cuit || 'Sin informar')}</td>
                   <td>${row.mail ? `<a href="mailto:${escapeHtml(row.mail)}">${escapeHtml(row.mail)}</a>` : '—'}</td>
-                  <td>${escapeHtml(row.responsable_venta || row.creado_por || '—')}</td>
+                  <td>${escapeHtml(row.responsable_venta || row.creado_por || '—')}<br><small>${row.setter ? `Setter: ${escapeHtml(row.setter)}` : '⚠ Comprobante sin setter'}</small></td>
                   <td>${escapeHtml(row.tipo || '—')}</td>
                   <td>${escapeHtml(row.producto_format || '—')}</td>
                   <td>${escapeHtml(formatDate(row.f_acreditacion))}</td>

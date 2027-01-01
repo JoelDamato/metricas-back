@@ -189,7 +189,7 @@ function renderContact(contact) {
         <span class="status-pill ${statusTone}">${safeStatus}</span>
       </div>
 
-      ${contact.collectionAlert ? `<p class="collection-alert" role="status"><strong>Revisar cobranza:</strong> quedan ${escapeHtml(formatAmount(contact.collectionAlert.balance))} USD de saldo y pasaron ${escapeHtml(contact.collectionAlert.days)} días desde el último comprobante (${escapeHtml(contact.collectionAlert.lastDate)}).</p>` : ''}
+      ${contact.seguimientoPago ? `<p class="collection-alert" role="status"><strong>Pago pendiente:</strong> quedan ${escapeHtml(formatAmount(contact.seguimientoPago.saldo))} USD y pasaron ${escapeHtml(contact.seguimientoPago.dias)} días desde el último comprobante. <strong>Seguimiento:</strong> ${contact.seguimientoPago.disponible ? escapeHtml(contact.seguimientoPago.estado) + (contact.seguimientoPago.observaciones ? ' — ' + escapeHtml(contact.seguimientoPago.observaciones) : '') : 'no disponible'}.</p>` : ''}
       <section class="metric-strip">
         <article class="metric-tile">
           <span>Facturación total</span>

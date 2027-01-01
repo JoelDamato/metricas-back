@@ -1,8 +1,9 @@
 const csmContactSummary = require('../modules/csm/contact-summary');
 const {fetchContactMaterials,productsForContact,contractLabel,isDebtor,isApurar} = require('../modules/csm/contact-materials');
 const {buildJourney} = require('../modules/csm/program-journey');
-const {listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance,collectionAlert}=require('../modules/metricasv2/services/comprobantes-contacto.service');
+const {listContactReceipts,totals,cashWithoutIva,receivedCashArs,receivedCashUsd,openingBalance}=require('../modules/metricasv2/services/comprobantes-contacto.service');
 const axios = require('axios');
+const pagosPendientes = require('../modules/pagos-pendientes/model');
 const {searchContacts}=require('../modules/csm/contact-search');
 const NodeCache = require('node-cache');
 
@@ -121,14 +122,24 @@ async function fetchContactByGhlId(ghlId) {
   contact.historicalOpeningBalance=historicalOpeningBalance;
   contact.comprobantes=comprobantesRows.map(r=>({...r,cash_without_iva_usd:cashWithoutIva(r),received_cash_ars:receivedCashArs(r),received_cash_usd:receivedCashUsd(r)}));
   contact.receiptTotals=receiptTotals;
-  contact.collectionAlert=collectionAlert(comprobantesRows,receiptTotals.saldo);
+  const pago = pagosPendientes.evaluate(comprobantesRows, historicalOpeningBalance);
+  contact.seguimientoPago = null;
+  if (pago?.pending) {
+    // Si el seguimiento no se puede leer, la ficha carga igual.
+    const saved = await axios.get(`${supabaseUrl}/rest/v1/pagos_pendientes_seguimiento`, {
+      headers: buildHeaders(), timeout: 10000, params: {select: '*', ghlid: `eq.${ghlId}`, limit: 1}
+    }).then(r => r.data?.[0] || null, () => undefined);
+    contact.seguimientoPago = {saldo: pago.saldo, dias: pago.days, disponible: saved !== undefined,
+      ...pagosPendientes.followupFor(saved, pago.lastReceiptId)};
+  }
   contact.facturacionTotal=receiptTotals.facturacion;
   contact.cashCollectedTotal=receiptTotals.cobrado;
   contact.diagnosticUrl = diagnosticResponse.data?.length ? `/diagnostico/?ghl_id=${encodeURIComponent(ghlId)}&vista=rumbo` : null;
   contact.csmProgress = csmContactSummary.progress(csmRow);
   contact.csmMaterials = materials;
-  contact.deudor = isDebtor(materials.fields);
-  contact.apurar = !contact.deudor && isApurar(materials.fields);
+  const sinMora = pagosPendientes.hidesDebtLabels(comprobantesRows, historicalOpeningBalance);
+  contact.deudor = !sinMora && isDebtor(materials.fields);
+  contact.apurar = !sinMora && !contact.deudor && isApurar(materials.fields);
   contact.products = productsForContact(csmRow, materials.fields, comprobantesRows);
   // Same journey as the client portal: Costos Rentables (4 sessions), MEG (7) or the upgrade (8),
   // so each appointment lands on its own card instead of the MEG-only layout.

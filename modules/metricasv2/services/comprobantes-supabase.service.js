@@ -1,6 +1,7 @@
 const axios = require('axios');
 const env = require('../config/env');
 const direct = require('./comprobantes-direct.service');
+const { readWebinarSetter } = require('./webinar-setter.service');
 const META = '\nTEST_METADATA=';
 const CONFIG_BUCKET = 'comprobantes-test-local'; // Keep the saved catalog; no historical file migration.
 const metadata = row => { try { return JSON.parse(String(row?.info_comprobantes || '').split(META)[1] || 'null'); } catch { return null; } };
@@ -42,6 +43,7 @@ const repository = {
   configCache={value:config,until:Date.now()+30000};return structuredClone(config);
  },
  async getLead(ghlid){return (await read('leads_raw',{ghlid:`eq.${ghlid}`,select:'*',order:'last_edited_time.desc.nullslast',limit:1}))[0]||null;},
+ getWebinarSetter:readWebinarSetter,
  async getLeadById(id){return(await read('leads_raw',{id:`eq.${id}`,select:'*',limit:1}))[0]||null;},
  async getCsm(ghlid){return(await read('csm',{ghlid:`eq.${ghlid}`,select:'*',limit:1}))[0]||null;},
  async getSale(id,ghlid){return(await read('comprobantes',{select:'*',tipo:'eq.Venta',...(id?{id:`eq.${id}`}:{ghlid:`eq.${ghlid}`,order:'f_venta.desc.nullslast,fecha_creado.desc.nullslast'}),limit:1}))[0]||null;},

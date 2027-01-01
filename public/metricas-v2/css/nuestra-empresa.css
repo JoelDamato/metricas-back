@@ -1,0 +1,22 @@
+html{scroll-behavior:smooth}
+body.empresa-page{background:radial-gradient(ellipse at 85% 5%,#193a704d,transparent 48%),#071326;color:#e8f1ff;min-height:100vh}
+.empresa-page .container{max-width:960px;padding-bottom:64px}
+.empresa-header{padding:16px 0 18px}
+.empresa-header a{color:#a8c6e9;font-size:13px;text-decoration:none}
+.empresa-header h1{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.03em;margin:8px 0 0;color:#f2f7ff}
+.empresa-nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.empresa-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #35577c;border-radius:9px;background:#153252;color:#d7eaff;font-size:14px;text-decoration:none}
+.empresa-nav a:hover{background:#1c426b}
+.empresa-page a:focus-visible{outline:2px solid #9ed5ff;outline-offset:3px}
+.empresa-panel{background:#0e2039d9;border:1px solid #365a824f;border-radius:18px;padding:clamp(20px,3vw,30px);margin-bottom:18px;scroll-margin-top:76px}
+.empresa-panel h2{font-size:21px;margin:0 0 12px;color:#eaf3ff}
+.empresa-panel p{margin:0;max-width:68ch;font-size:16px;line-height:1.65;color:#d3e2f5}
+.empresa-panel ul,.empresa-panel ol{margin:0}
+.empresa-valores{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.empresa-valores li{padding:16px 10px;border-radius:10px;background:#153252;color:#f2f7ff;font-size:17px;font-weight:600;text-align:center}
+.empresa-cultura{columns:2;column-gap:40px;padding-left:26px;font-size:16px;line-height:1.5;color:#d3e2f5}
+.empresa-cultura li{break-inside:avoid;padding:0 0 12px 6px}
+.empresa-cultura li::marker{color:#7fb6ee;font-weight:600}
+.empresa-panel .empresa-pendiente{max-width:none;padding:40px 16px;border:1px dashed #4a6f99;border-radius:12px;text-align:center;color:#a8c6e9}
+@media(max-width:700px){.empresa-valores{grid-template-columns:repeat(2,minmax(0,1fr))}.empresa-cultura{columns:1}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

@@ -79,3 +79,5 @@
 .carga-submit-feedback{flex:1;min-width:0}.carga-submit-issues{margin:10px 0 0;padding-left:20px;font-size:13px;line-height:1.6;color:#f1c58b}.carga-submit-issues li+li{margin-top:4px}.carga-renovada #submitComprobanteBtn{flex-shrink:0}
 
 .carga-char-count { display:block; margin-top:4px; font-size:12px; opacity:.75; text-align:right; }
+
+.carga-setter-notice{margin-top:12px;padding:12px 14px;border:1px solid #a8823a;border-radius:10px;background:#3a3020;color:#f5d9a0}.carga-setter-notice p{margin:4px 0 0}
