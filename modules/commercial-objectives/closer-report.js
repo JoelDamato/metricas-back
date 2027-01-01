@@ -1,9 +1,9 @@
 // Reporte por closer con filtro desde/hasta (SOL-261216-29, pedido de Leonardo Alaniz).
 // Evergreen + Webinar juntos. Agendas por FECHA DE LLAMADA; ventas por FECHA DE VENTA.
 // Sólo lecturas: no escribe nada en el CRM, los comprobantes ni las comisiones.
-const TEAM = ['Walter Alegre', 'Carlos Tu', 'Claudio Nicolini', 'Mauro Gaitan', 'Pablo Butera', 'Patricia Conti'];
+const TEAM = ['Walter Alegre', 'Carlos Tu', 'Claudio Nicolini', 'Mauro Gaitan', 'Pablo Butera', 'Patricia Conti', 'Carola Damato', 'Ignacio Joaquín Irusta'];
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
-const ALIAS = new Map([['pablo butera vie', 'Pablo Butera']]);
+const ALIAS = new Map([['pablo butera vie', 'Pablo Butera'], ['ignacio irusta', 'Ignacio Joaquín Irusta'], ['ignacio joaquin irusta', 'Ignacio Joaquín Irusta']]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function canonicalCloser(value) {
